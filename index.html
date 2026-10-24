@@ -1566,9 +1566,10 @@ body.logged-in .hero-scroll{display:none}
         </div>
         <div>
           <label class="cc-label">Pour te rejoindre</label>
-          <input class="cc-inp" id="cc-name" placeholder="Ton nom">
-          <input class="cc-inp" id="cc-contact" placeholder="Téléphone ou courriel">
-          <input class="cc-inp" id="cc-address" placeholder="📍 Ton adresse">
+          <input class="cc-inp" id="cc-name" placeholder="Ton nom *">
+          <input class="cc-inp" id="cc-phone" placeholder="Téléphone *" type="tel" inputmode="tel" autocomplete="tel" onblur="vPhone(this)">
+          <input class="cc-inp" id="cc-email" placeholder="Courriel *" type="email" inputmode="email" autocomplete="email" onblur="vEmail(this)">
+          <input class="cc-inp" id="cc-address" placeholder="📍 Ton adresse complète (numéro, rue, ville) *">
         </div>
       </div>
 
@@ -2358,7 +2359,8 @@ function ccPrefillIfLoggedIn(){
   var set = function(id,val){ var e=document.getElementById(id); if(e && val && !e.value) e.value=val; };
   var fullName = [cd.prenom, cd.nom].filter(Boolean).join(' ');
   set('cc-name', fullName);
-  set('cc-contact', cd.phone || cd.email || '');
+  set('cc-phone', cd.phone || '');
+  set('cc-email', cd.email || '');
   set('cc-address', cd.address || '');
   var vehicles = cd.vehicles || [];
   if(vehicles.length){
@@ -2542,27 +2544,34 @@ async function ccSubmit(){
   var year = (document.getElementById('cc-year').value||'').trim();
   var km = (document.getElementById('cc-km').value||'').trim();
   var name = (document.getElementById('cc-name').value||'').trim();
-  var contact = (document.getElementById('cc-contact').value||'').trim();
+  var phone = (document.getElementById('cc-phone').value||'').trim();
+  var email = (document.getElementById('cc-email').value||'').trim();
   var address = (document.getElementById('cc-address').value||'').trim();
   var desc = (document.getElementById('cc-desc').value||'').trim();
 
-  // Validation minimale : il faut savoir quoi + comment rejoindre + où
+  // Validation complète : nom, téléphone ET courriel (vrai format vérifié), adresse complète.
+  // Avant, un seul champ "téléphone ou courriel" suffisait et l'adresse n'était jamais
+  // vérifiée — ça laissait passer des demandes du genre "Xxx" / "Yyyyy" / juste un code
+  // postal, impossibles à rappeler. On exige maintenant les 3, avec un vrai format.
   if(!_ccProblem && !desc){ ccToast('Dis-nous au moins ton problème 🔧'); return; }
-  if(!name || !contact){ ccToast('On a besoin de ton nom pis un moyen de te rejoindre'); return; }
-  if(!address){ ccToast('Ton adresse nous aide à trouver les garages proches 📍'); return; }
+  if(!name){ ccToast('On a besoin de ton nom'); return; }
+  var pClean = phone.replace(/[\s\-\(\)\.]/g,"").replace(/^\+1/,"");
+  var pOk = /^[2-9]\d{2}[2-9]\d{6}$/.test(pClean) && pClean.length===10;
+  if(!phone || !pOk){ ccToast('Un numéro de téléphone valide (10 chiffres) 📱'); return; }
+  var isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email);
+  if(!email || !isEmail){ ccToast('Un courriel valide ✉️'); return; }
+  if(!address || address.length < 8){ ccToast('Ton adresse complète (numéro, rue, ville) nous aide à trouver les garages proches 📍'); return; }
 
   var btn = document.getElementById('cc-cta');
   btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Envoi...';
 
-  // Détecter si le contact est un email ou un téléphone
-  var isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(contact);
   var code = 'GZ-' + Math.floor(Math.random()*90000+10000);
   // On relit le statut membre à jour depuis Firestore (au cas où il vient d'être activé)
   await refreshMemberStatus();
   var member = isMember();
 
   // Combien de demandes cette personne a-t-elle DÉJÀ faites (avant celle-ci) ?
-  var priorCount = await getDemandeCount(isEmail ? contact : '');
+  var priorCount = await getDemandeCount(email);
   var isFirstFree = (priorCount === 0);   // 1re demande = gratuite
 
   // Statut : membre OU 1re demande → on traite. Sinon → en attente d'abonnement.
@@ -2572,8 +2581,8 @@ async function ccSubmit(){
     var leadData = {
       type:'client', source:'conciergerie',
       client_name:name,
-      client_phone: isEmail ? '' : contact,
-      client_email: isEmail ? contact : '',
+      client_phone: phone,
+      client_email: email,
       address:address,
       vehicle_make:vehicle, vehicle_year:year, vehicle_km:km,
       problem:_ccProblem||'Non précisé',
