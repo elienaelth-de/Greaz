@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
+<script src="greaz-environment.js"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Greaz — La mécanique, réinventée</title>
@@ -1857,6 +1858,7 @@ body.logged-in .hero-scroll{display:none}
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
 <script>
+GreazEnvironment.configureEmail();
 emailjs.init({ publicKey: "wVQqsSCjIEvcucyEc" });
 var EMAILJS_SERVICE_ID = "service_2v5zpll";
 var EMAILJS_TEMPLATE_ID = "template_b0le5ae";
@@ -1871,7 +1873,7 @@ function notifierNouvelleDemandeClient(data){
   }).catch(function(e){ console.log("EmailJS:", e); });
 }
 
-firebase.initializeApp({
+GreazEnvironment.initializeFirebase({
   apiKey:"AIzaSyAbvCBM1J-LL5B5_v5rqjbGcM8geufmbxs",
   authDomain:"greaz-4b00c.firebaseapp.com",
   projectId:"greaz-4b00c",
@@ -1889,7 +1891,7 @@ var db = firebase.firestore();
    que ce soit — même niveau de sécurité qu'avant, sans carte de crédit.
    À REMPLACER : mets ici l'URL de TA fonction et ta clé publique "anon"
    une fois ton projet Supabase créé (Project Settings → API). */
-var SUPABASE_FUNCTION_URL = 'https://cvgdrhxkevneswowtxrt.supabase.co/functions/v1/upload-file';
+var SUPABASE_FUNCTION_URL = GreazEnvironment.serviceUrl('upload-file', 'https://cvgdrhxkevneswowtxrt.supabase.co/functions/v1/upload-file');
 var SUPABASE_ANON_KEY = 'sb_publishable_q0SPPhiweAWf3WNULK-7qQ_n2O_9IgG';
 
 function uploadViaFunction(file, purpose, targetUid, extra){
@@ -1921,7 +1923,7 @@ function uploadViaFunction(file, purpose, targetUid, extra){
    déjà affichée dans le panneau. Appel "fire-and-forget" : si ça échoue
    (pas de connexion, fonction pas encore déployée, etc.), ça ne bloque
    jamais l'envoi de la demande du client — on avale l'erreur en silence. */
-var SUPABASE_SEND_PUSH_URL = 'https://cvgdrhxkevneswowtxrt.supabase.co/functions/v1/send-push';
+var SUPABASE_SEND_PUSH_URL = GreazEnvironment.serviceUrl('send-push', 'https://cvgdrhxkevneswowtxrt.supabase.co/functions/v1/send-push');
 function notifyAdminsPush(purpose, name, extra){
   try {
     fetch(SUPABASE_SEND_PUSH_URL, {
@@ -1936,10 +1938,10 @@ function notifyAdminsPush(purpose, name, extra){
    Même mécanique que côté admin : le client accepte une fois de recevoir
    des notifications, son téléphone/ordi s'abonne, et le garage peut
    ensuite lui envoyer une vraie alerte même si l'app est fermée. */
-var SUPABASE_SAVE_SUBSCRIPTION_URL = 'https://cvgdrhxkevneswowtxrt.supabase.co/functions/v1/save-push-subscription';
+var SUPABASE_SAVE_SUBSCRIPTION_URL = GreazEnvironment.serviceUrl('save-push-subscription', 'https://cvgdrhxkevneswowtxrt.supabase.co/functions/v1/save-push-subscription');
 var VAPID_PUBLIC_KEY = 'BGR9yNl_mysEQ7LHPMnzipdqlp7s6AmrQC1_xBcZxlQtz1yCAwvmF7e0ppvbn73XXSDF3J9QwTXwMCEQNXfRfvQ';
-var SUPABASE_GAS_PRICES_URL = 'https://cvgdrhxkevneswowtxrt.supabase.co/functions/v1/nearby-gas-prices';
-var SUPABASE_EV_CHARGING_URL = 'https://cvgdrhxkevneswowtxrt.supabase.co/functions/v1/nearby-ev-charging';
+var SUPABASE_GAS_PRICES_URL = GreazEnvironment.serviceUrl('nearby-gas-prices', 'https://cvgdrhxkevneswowtxrt.supabase.co/functions/v1/nearby-gas-prices');
+var SUPABASE_EV_CHARGING_URL = GreazEnvironment.serviceUrl('nearby-ev-charging', 'https://cvgdrhxkevneswowtxrt.supabase.co/functions/v1/nearby-ev-charging');
 
 function urlBase64ToUint8Array(base64String){
   var padding = '='.repeat((4 - base64String.length % 4) % 4);
@@ -2448,7 +2450,7 @@ function ccToggleMic(){
    Mets ton lien Stripe entre les guillemets (garde les guillemets).
    Le client s'abonne de chez lui, facturé automatiquement chaque mois.
    ════════════════════════════════════════════════════════════ */
-var SQUARE_SUB_LINK = 'https://buy.stripe.com/8x2aEQ1ehbZCdZ81JH0gw00';
+var SQUARE_SUB_LINK = GreazEnvironment.paymentUrl('https://buy.stripe.com/8x2aEQ1ehbZCdZ81JH0gw00');
 var GREAZ_PRICE = '14,99 $';
 /* ════════════════════════════════════════════════════════════ */
 
@@ -2948,7 +2950,7 @@ document.addEventListener('DOMContentLoaded', markRecommendedDlCard);
    publiée, on force le navigateur à vérifier (updateViaCache:'none'), et
    dès qu'elle prend le contrôle, on recharge la page une seule fois pour
    que le client voie tout de suite la nouvelle version. */
-if('serviceWorker' in navigator){
+if(!GreazEnvironment.local && 'serviceWorker' in navigator){
   var _swRefreshing = false;
   navigator.serviceWorker.addEventListener('controllerchange', function(){
     if(_swRefreshing) return;

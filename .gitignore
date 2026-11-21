@@ -1,0 +1,7 @@
+/docs/
+/output/
+/outputs/
+/tmp/
+/node_modules/
+/*-debug.log*
+/.firebase/

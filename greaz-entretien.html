@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
+<script src="greaz-environment.js"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>Greaz — Plan d'entretien</title>
@@ -378,11 +379,11 @@ var firebaseConfig = {
   messagingSenderId: "165170790975",
   appId: "1:165170790975:web:38fe20428046e6328b6e8a"
 };
-try { firebase.initializeApp(firebaseConfig); } catch(e){}
+try { GreazEnvironment.initializeFirebase(firebaseConfig); } catch(e){}
 var _db = null;
 try { _db = firebase.firestore(); } catch(e){}
 // Lien d'abonnement Stripe (récurrent 14,99$/mois)
-var GREAZ_SUB_LINK = 'https://buy.stripe.com/8x2aEQ1ehbZCdZ81JH0gw00';
+var GREAZ_SUB_LINK = GreazEnvironment.paymentUrl('https://buy.stripe.com/8x2aEQ1ehbZCdZ81JH0gw00');
 // ═══════════ FIABILITÉ DE LA CAPTURE DE PROSPECT ═══════════
 // Si l'envoi vers Firestore échoue (panne réseau passagère, Firebase lent, etc.),
 // on garde quand même le prospect — localement, dans ce navigateur — au lieu de le

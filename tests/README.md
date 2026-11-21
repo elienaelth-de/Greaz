@@ -1,0 +1,35 @@
+# Tests de régression
+
+Depuis la racine du dépôt, avec Node.js 18 ou supérieur :
+
+```sh
+node --test tests/cc-submit.test.cjs
+```
+
+## GZ-01 — Enregistrement des demandes
+
+Les tests exécutent les fonctions du fichier `index.html` dans un contexte isolé,
+avec un formulaire simulé et des substituts pour Firestore, les notifications et
+le stockage local. Aucun SDK Firebase n'est chargé et aucun appel réseau n'est
+effectué.
+
+Scénarios vérifiés :
+
+- Refus d'enregistrement, conservation des champs et nouvelle tentative pour une
+  première demande gratuite, un membre et une demande suivante d'un non-membre.
+- Absence de confirmation, d'offre d'abonnement, de notification, de points et
+  d'incrément du compteur local après un refus d'enregistrement.
+- Confirmation après enregistrement, statut `nouveau` ou `attente_abonnement`,
+  courriel transmis à l'écran d'abonnement et message d'attente explicite.
+- Blocage des envois simultanés et restauration du bouton après une erreur de
+  préparation.
+- Confirmation conservée après un échec synchrone ou asynchrone de notification.
+
+Le contrôle navigateur de la première demande gratuite et de la connexion locale
+a été effectué dans l'environnement décrit dans [DEVELOPMENT.md](../DEVELOPMENT.md).
+Les autres parcours navigateur restent à compléter. `npm run test:integration`
+vérifie également les refus et nouvelles tentatives contre Firestore Emulator.
+Ces tests ne valident ni les règles
+Firestore déployées, ni la réception administrative, ni les paiements. GZ-01 est
+implémenté localement ; la validation complète des parcours et de la réception
+administrative reste nécessaire avant clôture.
