@@ -2568,6 +2568,8 @@ function openSquareCheckout(){
 }
 
 async function ccSubmit(){
+  var btn = document.getElementById('cc-cta');
+  if(!btn || btn.disabled) return;
   var vehicle = (document.getElementById('cc-vehicle').value||'').trim();
   var year = (document.getElementById('cc-year').value||'').trim();
   var km = (document.getElementById('cc-km').value||'').trim();
@@ -2590,23 +2592,24 @@ async function ccSubmit(){
   if(!email || !isEmail){ ccToast('Un courriel valide ✉️'); return; }
   if(!address || address.length < 8){ ccToast('Ton adresse complète (numéro, rue, ville) nous aide à trouver les garages proches 📍'); return; }
 
-  var btn = document.getElementById('cc-cta');
+  var buttonLabel = btn.innerHTML;
   btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Envoi...';
 
   var code = 'GZ-' + Math.floor(Math.random()*90000+10000);
-  // On relit le statut membre à jour depuis Firestore (au cas où il vient d'être activé)
-  await refreshMemberStatus();
-  var member = isMember();
-
-  // Combien de demandes cette personne a-t-elle DÉJÀ faites (avant celle-ci) ?
-  var priorCount = await getDemandeCount(email);
-  var isFirstFree = (priorCount === 0);   // 1re demande = gratuite
-
-  // Statut : membre OU 1re demande → on traite. Sinon → en attente d'abonnement.
-  var willProcess = member || isFirstFree;
-
+  var member, isFirstFree, leadData;
   try {
-    var leadData = {
+    // On relit le statut membre à jour depuis Firestore (au cas où il vient d'être activé)
+    await refreshMemberStatus();
+    member = isMember();
+
+    // Combien de demandes cette personne a-t-elle DÉJÀ faites (avant celle-ci) ?
+    var priorCount = await getDemandeCount(email);
+    isFirstFree = (priorCount === 0);   // 1re demande = gratuite
+
+    // Statut : membre OU 1re demande → on traite. Sinon → en attente d'abonnement.
+    var willProcess = member || isFirstFree;
+
+    leadData = {
       type:'client', source:'conciergerie',
       client_name:name,
       client_phone: phone,
@@ -2624,10 +2627,20 @@ async function ccSubmit(){
       created_at:firebase.firestore.FieldValue.serverTimestamp(),
     };
     await db.collection('leads').add(leadData);
+  } catch(e){
+    console.error('Sauvegarde demande:', e);
+    btn.disabled = false;
+    btn.innerHTML = buttonLabel;
+    ccToast('Ta demande n’a pas pu être enregistrée. Tes informations sont conservées. Réessaie.');
+    return;
+  }
+
+  // La demande est enregistrée : un échec de notification ne doit pas inviter à la renvoyer.
+  try {
     if(typeof notifierNouvelleDemandeClient === 'function'){
-      try{ notifierNouvelleDemandeClient(leadData); }catch(e){}
+      try{ Promise.resolve(notifierNouvelleDemandeClient(leadData)).catch(function(){}); }catch(e){}
     }
-    notifyAdminsPush('new_lead', leadData.client_name, [leadData.vehicle_make,leadData.vehicle_year].filter(Boolean).join(' '));
+    try{ Promise.resolve(notifyAdminsPush('new_lead', leadData.client_name, [leadData.vehicle_make,leadData.vehicle_year].filter(Boolean).join(' '))).catch(function(){}); }catch(e){}
     if(typeof clientUser!=='undefined' && clientUser && clientData){
       try{
         if(address && address !== clientData.address){
@@ -2638,7 +2651,7 @@ async function ccSubmit(){
       }catch(e){}
     }
   } catch(e){
-    console.error('Sauvegarde demande:', e);
+    console.error('Suivi demande:', e);
   }
 
   // Incrémente le compteur local (pour les gens pas connectés)
@@ -2650,7 +2663,7 @@ async function ccSubmit(){
   } else if(isFirstFree){
     ccShowSuccess(code, address, true);               // 1re demande gratuite → confirmation + offre soft
   } else {
-    ccShowPaywall(name, isEmail ? contact : '');      // 2e+ → abonnement bloquant
+    ccShowPaywall(name, email);                       // 2e+ → abonnement bloquant
   }
 }
 
@@ -2690,6 +2703,7 @@ function ccShowPaywall(name, email){
     '<div class="pw">'
     + '<div class="pw-ic">🛡️</div>'
     + '<div class="pw-tag">✓ Ta demande est enregistrée, '+firstName+'</div>'
+    + '<p class="pw-sub">Ta demande est en attente d’abonnement. Elle sera traitée après l’activation de ton abonnement.</p>'
     + '<div class="pw-collection">Greaz Collection</div>'
     + '<div class="pw-title">Ta voiture.<br>Notre priorité.</div>'
     + '<p class="pw-sub">Greaz t\'accompagne pour entretenir ton auto, trouver de meilleurs prix pis gérer les imprévus — pour t\'aider à la garder plus longtemps.</p>'
