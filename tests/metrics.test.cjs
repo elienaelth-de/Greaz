@@ -1,0 +1,147 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const { createTracker } = require('../greaz-metrics.js');
+const { summarize } = require('../scripts/metrics-report.cjs');
+
+test('measurements reject arbitrary fields, personal data and raw errors', () => {
+  const tracker = createTracker({ enabled: true });
+  for (const payload of [
+    { email: 'private@example.test' }, { contact: 'private@example.test' },
+    { phone: '5145551234' }, { description: 'private text' },
+    { group: 'VIN-ABC123' }, { status: 'permission denied for user ABC' },
+    { password: 'secret' }, { file: '/private/invoice.pdf' }, { toString: 'unsafe' }
+  ]) assert.equal(tracker.record('concierge', 'record_saved', payload), false);
+  assert.equal(tracker.record('private@example.test', 'record_saved'), false);
+  assert.equal(tracker.record('concierge', 'error: private details'), false);
+  assert.equal(tracker.snapshot().events.length, 0);
+  tracker.record('concierge', 'submit_attempted', Object.create({ contact: 'private@example.test' }));
+  let reads = 0;
+  tracker.record('concierge', 'submit_attempted', {
+    get contact() { return ++reads === 1 ? 'email' : 'private@example.test'; }
+  });
+  assert.equal(reads, 1);
+  assert.doesNotMatch(JSON.stringify(tracker.snapshot()), /private@example/);
+});
+
+test('failed save and retry stay in one flow and do not inflate conversion', () => {
+  let now = 1000;
+  const tracker = createTracker({ enabled: true, device: 'mobile', now: () => now });
+  tracker.record('concierge', 'flow_started');
+  tracker.record('concierge', 'flow_started');
+  tracker.record('concierge', 'submit_attempted', { contact: 'phone' });
+  tracker.record('concierge', 'validation_failed', { contact: 'phone', group: 'contact' });
+  tracker.record('concierge', 'submit_attempted', { contact: 'phone' });
+  tracker.record('concierge', 'record_failed');
+  now += 1234;
+  tracker.record('concierge', 'submit_attempted', { contact: 'phone' });
+  tracker.record('concierge', 'record_saved', { contact: 'phone', status: 'attente_abonnement' });
+  const snapshot = tracker.snapshot();
+  assert.equal(snapshot.events.at(-1).elapsed_ms, 1200);
+  const report = summarize(snapshot);
+  assert.equal(report.production_events_present, false);
+  assert.equal(report.segments.length, 1);
+  assert.deepEqual(report.segments[0].saved_by_status, { attente_abonnement: 1 });
+  assert.equal(report.segments[0].started, 1);
+  assert.equal(report.segments[0].submit_attempts, 3);
+  assert.equal(report.segments[0].saved_flows, 1);
+  assert.equal(report.segments[0].save_failure_events, 1);
+  assert.equal(report.segments[0].saved_per_started, 1);
+  assert.equal(report.segments[0].validation_errors.contact, 1);
+  tracker.record('concierge', 'submit_attempted', { contact: 'email' });
+  assert.equal(new Set(tracker.snapshot().events.map(row => row.flow)).size, 2);
+});
+
+test('disabled collection, bounded buffer, copied snapshots and clear work', () => {
+  const disabled = createTracker({ enabled: false, environment: 'production' });
+  disabled.record('signup', 'signup_completed');
+  assert.equal(disabled.snapshot().events.length, 0);
+  const tracker = createTracker({ enabled: true });
+  for (let i = 0; i < 600; i++) tracker.record('concierge', 'submit_attempted');
+  const snapshot = tracker.snapshot();
+  assert.equal(snapshot.events.length, 500);
+  assert.equal(snapshot.dropped_events, 101);
+  assert.equal(summarize(snapshot).incomplete, true);
+  snapshot.events.length = 0;
+  assert.equal(tracker.snapshot().events.length, 500);
+  tracker.clear();
+  assert.equal(tracker.snapshot().dropped_events, 0);
+  assert.equal(tracker.snapshot().events.length, 0);
+});
+
+test('a queued lead, Auth-only account and appointment request are distinct outcomes', () => {
+  const tracker = createTracker({ enabled: true });
+  tracker.record('maintenance_simulator', 'submit_attempted', { contact: 'email' });
+  tracker.record('maintenance_simulator', 'record_queued', { contact: 'email' });
+  tracker.record('signup', 'auth_created', { contact: 'email' });
+  tracker.record('signup', 'signup_failed', { contact: 'email', group: 'account' });
+  tracker.record('booking', 'record_saved', { contact: 'both', status: 'en_attente' });
+  const report = summarize(tracker.snapshot());
+  assert.equal(report.segments[0].saved_flows, 0);
+  assert.equal(report.segments[0].queued_events, 1);
+  assert.equal(report.segments[1].auth_created_flows, 1);
+  assert.equal(report.segments[1].signup_completed_flows, 0);
+  assert.equal(report.segments[1].signup_failure_events, 1);
+  assert.deepEqual(report.segments[2].saved_by_status, { en_attente: 1 });
+  assert.ok(report.unavailable_backend_measures.includes('appointment_confirmed'));
+  assert.equal(summarize({ schema_version: 1, environment: 'local', dropped_events: 0, events: [] }).segments.length, 0);
+});
+
+test('report refuses unsafe input and does not echo it into output', () => {
+  const tracker = createTracker({ enabled: true });
+  tracker.record('concierge', 'flow_started');
+  const snapshot = tracker.snapshot();
+  snapshot.events[0].email = 'secret@example.test';
+  assert.throws(() => summarize(snapshot), /Invalid or unsafe/);
+  delete snapshot.events[0].email;
+  snapshot.customer = 'secret@example.test';
+  assert.throws(() => summarize(snapshot), /Unexpected snapshot/);
+});
+
+test('browser tracker is disabled in production and handles focus without reading values', () => {
+  const handlers = {};
+  const context = vm.createContext({
+    document: { addEventListener: (name, fn) => { handlers[name] = fn; } },
+    GreazEnvironment: { local: false }, innerWidth: 375
+  });
+  context.window = context;
+  const source = fs.readFileSync(path.join(__dirname, '../greaz-metrics.js'), 'utf8');
+  vm.runInContext(source, context);
+  context.greazMeasure('concierge', 'record_saved', 'phone');
+  assert.equal(context.GreazMetrics.snapshot().events.length, 0);
+  context.GreazEnvironment.local = true;
+  vm.runInContext(source, context);
+  handlers.focusin({ target: { id: 'cc-name', get value() { throw new Error('Value must not be read'); } } });
+  assert.equal(context.GreazMetrics.snapshot().events[0].event, 'flow_started');
+  assert.equal(context.GreazMetrics.snapshot().events[0].device, 'mobile');
+});
+
+test('signup completion is emitted only after the profile write succeeds', async () => {
+  const html = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
+  const start = html.indexOf('async function finalizeSignup(){');
+  const end = html.indexOf('var HIST_Q2_OPTIONS', start);
+  for (const failure of ['auth', 'profile', null]) {
+    const tracker = createTracker({ enabled: true });
+    const context = vm.createContext({
+      document: { getElementById: () => ({ style: {} }), querySelector: () => null },
+      greazMeasure: (entry, event, contact, group) => tracker.record(entry, event, { contact: contact || 'unknown', group: group || 'unknown' }),
+      _signupData: { prenom: 'Fictif', email: 'test@example.test', pass: 'not-exported', phone: '5145551234', address: 'Lieu fictif' },
+      SIGNUP_BONUS_PTS: 10, isChauffeurUsage: () => false, getReferralCode: () => '',
+      firebase: {
+        auth: () => ({ createUserWithEmailAndPassword: async () => { if (failure === 'auth') throw new Error('private error'); return { user: { uid: 'private-uid' } }; } }),
+        firestore: { FieldValue: { serverTimestamp: () => null } }
+      },
+      db: { collection: () => ({ doc: () => ({ set: async () => { if (failure === 'profile') throw new Error('private profile error'); } }) }) },
+      loadClientProfile: async () => {}, renderAccount() {}, setTimeout() {}, toast() {}
+    });
+    vm.runInContext(html.slice(start, end), context);
+    await context.finalizeSignup();
+    const events = tracker.snapshot().events.map(row => row.event);
+    assert.equal(events.includes('auth_created'), failure !== 'auth');
+    assert.equal(events.includes('signup_completed'), !failure);
+    assert.equal(events.includes('signup_failed'), !!failure);
+    assert.doesNotMatch(JSON.stringify(tracker.snapshot()), /test@example|private-|not-exported|Lieu fictif/);
+  }
+});

@@ -3,13 +3,15 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
-const { seed, firestore, PASSWORD } = require('../../scripts/seed-local.cjs');
+const { seed, firestore, firestoreOrigin, authOrigin, PASSWORD } = require('../../scripts/seed-local.cjs');
+const { createTracker } = require('../../greaz-metrics.js');
 
 test('local accounts, saved requests, denied writes and retries against emulators', async () => {
   assert.equal(process.env.GCLOUD_PROJECT, 'demo-greaz');
-  assert.equal(process.env.FIRESTORE_EMULATOR_HOST, '127.0.0.1:8080');
+  assert.equal(process.env.FIRESTORE_EMULATOR_HOST, '127.0.0.1:18080');
+  assert.equal(process.env.FIREBASE_AUTH_EMULATOR_HOST, '127.0.0.1:19099');
   await seed();
-  const response = await fetch('http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=demo-api-key', {
+  const response = await fetch(`${authOrigin}/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=demo-api-key`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ email: 'client@example.test', password: PASSWORD, returnSecureToken: true })
   });
@@ -23,6 +25,7 @@ test('local accounts, saved requests, denied writes and retries against emulator
   const start = html.indexOf('async function ccSubmit(){');
   const end = html.indexOf('function ccShowSuccess(', start);
   for (const scenario of [{ member: false, count: 0 }, { member: true, count: 2 }, { member: false, count: 1 }]) {
+    const metrics = createTracker({ enabled: true });
     let denied = true, counter = scenario.count;
     const success = [], toast = [], saved = [];
     const elements = Object.fromEntries(Object.entries({
@@ -39,6 +42,9 @@ test('local accounts, saved requests, denied writes and retries against emulator
       getReferralCode: () => '', GREAZ_PRICE: '14,99 $',
       firebase: { firestore: { FieldValue: { serverTimestamp: () => new Date().toISOString() } } },
       ccShowSuccess: (...args) => success.push(args), ccToast: text => toast.push(text),
+      greazMeasure: (entry, event, contact, group, status) => metrics.record(entry, event, {
+        contact: contact || 'unknown', group: group || 'unknown', status: status || 'unknown'
+      }),
       notifyAdminsPush() {}, notifierNouvelleDemandeClient() {},
       db: { collection: collection => ({ add: async data => {
         assert.equal(collection, 'leads');
@@ -51,7 +57,7 @@ test('local accounts, saved requests, denied writes and retries against emulator
         });
         if (!result.ok) { assert.equal(result.status, 403); throw new Error('permission-denied'); }
         const stored = await result.json(); saved.push(stored);
-        const readback = await fetch(`http://127.0.0.1:8080/v1/${stored.name}`);
+        const readback = await fetch(`${firestoreOrigin}/v1/${stored.name}`);
         assert.equal(readback.status, 200);
         assert.equal((await readback.json()).fields.booking_code.stringValue, data.booking_code);
       } }) }
@@ -60,6 +66,7 @@ test('local accounts, saved requests, denied writes and retries against emulator
     vm.runInContext(html.slice(start, end), ctx);
     await ctx.ccSubmit();
     assert.equal(saved.length, 0);
+    assert.equal(metrics.snapshot().events.filter(row => row.event === 'record_saved').length, 0);
     assert.equal(success.length, 0);
     assert.equal(counter, scenario.count);
     assert.equal(elements['cc-form'].innerHTML, 'form');
@@ -68,6 +75,8 @@ test('local accounts, saved requests, denied writes and retries against emulator
     denied = false;
     await ctx.ccSubmit();
     assert.equal(saved.length, 1);
+    assert.equal(metrics.snapshot().events.filter(row => row.event === 'record_saved').length, 1);
+    assert.doesNotMatch(JSON.stringify(metrics.snapshot()), /client@example|Camille|123 rue|514555/);
     assert.equal(counter, scenario.count + 1);
     assert.equal(saved[0].fields.status.stringValue, !scenario.member && scenario.count ? 'attente_abonnement' : 'nouveau');
     if (!scenario.member && scenario.count) assert.match(elements['cc-form'].innerHTML, /en attente d’abonnement/);

@@ -21,7 +21,7 @@ function setup({ member = false, count = 0, signedIn = false } = {}) {
   elements['cc-cta'] = { disabled: false, innerHTML: 'Envoyer ma demande →' };
   elements['cc-form'] = { innerHTML: 'formulaire original', scrollIntoView() {} };
   const stored = new Map([['greaz_dem_count', String(count)]]);
-  const calls = { writes: [], success: [], toast: [], notifications: 0, points: 0 };
+  const calls = { writes: [], success: [], toast: [], notifications: 0, points: 0, metrics: [] };
   let fail = false;
   let save = async () => { if (fail) throw new Error('permission-denied'); };
   const ctx = vm.createContext({
@@ -42,6 +42,7 @@ function setup({ member = false, count = 0, signedIn = false } = {}) {
     getReferralCode: () => '', GREAZ_PRICE: '14,99 $',
     ccShowSuccess: (...args) => calls.success.push(args),
     ccToast: message => calls.toast.push(message),
+    greazMeasure: (...args) => calls.metrics.push(args),
     notifierNouvelleDemandeClient: () => { calls.notifications++; },
     notifyAdminsPush: () => { calls.notifications++; },
     awardPoints: async () => { calls.points++; },
@@ -66,6 +67,8 @@ for (const scenario of [
     assert.equal(app.stored.get('greaz_dem_count'), String(scenario.count));
     assert.equal(app.calls.notifications, 0);
     assert.equal(app.calls.points, 0);
+    assert.equal(app.calls.metrics.filter(row => row[1] === 'record_saved').length, 0);
+    assert.equal(app.calls.metrics.filter(row => row[1] === 'record_failed').length, 1);
     assert.equal(app.elements['cc-cta'].disabled, false);
     assert.equal(app.elements['cc-cta'].innerHTML, label);
     assert.match(app.calls.toast[0], /n’a pas pu être enregistrée/);
@@ -74,6 +77,7 @@ for (const scenario of [
     app.setFailure(false);
     await app.ctx.ccSubmit();
     assert.equal(app.calls.writes.length, 2);
+    assert.equal(app.calls.metrics.filter(row => row[1] === 'record_saved').length, 1);
     assert.equal(app.elements['cc-cta'].disabled, true);
     if (!scenario.member && scenario.count > 0) {
       assert.equal(app.calls.success.length, 0);

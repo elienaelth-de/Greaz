@@ -6,6 +6,14 @@ Prérequis : Node.js 22 ou supérieur (version 24 indiquée dans `.nvmrc`), npm 
 Java 21 ou supérieur pour Firestore. Ne pas utiliser un simple serveur de fichiers
 pour les tests d'intégration : `npm run dev` ajoute les restrictions réseau.
 
+Vérifier `java -version` dans le terminal utilisé. Sur macOS, si plusieurs JDK
+sont installés et qu'un ancien est sélectionné :
+
+```sh
+export JAVA_HOME="$(/usr/libexec/java_home -v 21+)"
+export PATH="$JAVA_HOME/bin:$PATH"
+```
+
 ```sh
 npm ci
 npm run emulators
@@ -44,7 +52,8 @@ npm test
 ```
 
 Pour lancer un cycle d'intégration avec démarrage et arrêt automatiques des
-émulateurs (arrêter auparavant les émulateurs démarrés manuellement) :
+émulateurs sur les ports distincts 18080 et 19099, sans arrêter une session de
+développement sur 8080/9099 :
 
 ```sh
 npm run test:integration
@@ -56,6 +65,10 @@ demandes enregistrées et provoquent un refus par règle puis une nouvelle tenta
 pour les trois parcours : première demande gratuite, membre et non-membre ayant
 déjà fait une demande. Les tests rapides couvrent l'isolation et le double clic.
 Ils ne remplacent pas un test navigateur du SDK Firebase.
+
+La mesure des parcours GZ-04 est décrite dans [MEASUREMENT.md](MEASUREMENT.md) :
+événements locaux en mémoire, exemple JSON synthétique et commande de rapport.
+Elle est désactivée en production.
 
 Pour un contrôle manuel : envoyer une demande avec un compte fictif, vérifier la
 confirmation puis la liste dans Mon espace. Pour tester le refus, arrêter

@@ -2,6 +2,7 @@
 <html lang="fr">
 <head>
 <script src="greaz-environment.js"></script>
+<script src="greaz-metrics.js"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Greaz — La mécanique, réinventée</title>
@@ -2572,6 +2573,7 @@ function openSquareCheckout(){
 async function ccSubmit(){
   var btn = document.getElementById('cc-cta');
   if(!btn || btn.disabled) return;
+  greazMeasure('concierge', 'submit_attempted', 'both');
   var vehicle = (document.getElementById('cc-vehicle').value||'').trim();
   var year = (document.getElementById('cc-year').value||'').trim();
   var km = (document.getElementById('cc-km').value||'').trim();
@@ -2585,14 +2587,14 @@ async function ccSubmit(){
   // Avant, un seul champ "téléphone ou courriel" suffisait et l'adresse n'était jamais
   // vérifiée — ça laissait passer des demandes du genre "Xxx" / "Yyyyy" / juste un code
   // postal, impossibles à rappeler. On exige maintenant les 3, avec un vrai format.
-  if(!_ccProblem && !desc){ ccToast('Dis-nous au moins ton problème 🔧'); return; }
-  if(!name){ ccToast('On a besoin de ton nom'); return; }
+  if(!_ccProblem && !desc){ greazMeasure('concierge', 'validation_failed', 'both', 'problem'); ccToast('Dis-nous au moins ton problème 🔧'); return; }
+  if(!name){ greazMeasure('concierge', 'validation_failed', 'both', 'identity'); ccToast('On a besoin de ton nom'); return; }
   var pClean = phone.replace(/[\s\-\(\)\.]/g,"").replace(/^\+1/,"");
   var pOk = /^[2-9]\d{2}[2-9]\d{6}$/.test(pClean) && pClean.length===10;
-  if(!phone || !pOk){ ccToast('Un numéro de téléphone valide (10 chiffres) 📱'); return; }
+  if(!phone || !pOk){ greazMeasure('concierge', 'validation_failed', 'both', 'contact'); ccToast('Un numéro de téléphone valide (10 chiffres) 📱'); return; }
   var isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email);
-  if(!email || !isEmail){ ccToast('Un courriel valide ✉️'); return; }
-  if(!address || address.length < 8){ ccToast('Ton adresse complète (numéro, rue, ville) nous aide à trouver les garages proches 📍'); return; }
+  if(!email || !isEmail){ greazMeasure('concierge', 'validation_failed', 'both', 'contact'); ccToast('Un courriel valide ✉️'); return; }
+  if(!address || address.length < 8){ greazMeasure('concierge', 'validation_failed', 'both', 'location'); ccToast('Ton adresse complète (numéro, rue, ville) nous aide à trouver les garages proches 📍'); return; }
 
   var buttonLabel = btn.innerHTML;
   btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Envoi...';
@@ -2629,7 +2631,9 @@ async function ccSubmit(){
       created_at:firebase.firestore.FieldValue.serverTimestamp(),
     };
     await db.collection('leads').add(leadData);
+    greazMeasure('concierge', 'record_saved', 'both', 'unknown', leadData.status);
   } catch(e){
+    greazMeasure('concierge', 'record_failed', 'both');
     console.error('Sauvegarde demande:', e);
     btn.disabled = false;
     btn.innerHTML = buttonLabel;
@@ -4334,6 +4338,7 @@ function vEmail(el){
 }
 
 async function submitBooking(){
+  greazMeasure('booking', 'submit_attempted', 'both');
   var errEl=document.getElementById('booking-err'), btn=document.getElementById('booking-submit-btn');
   errEl.style.display='none';
   var date=document.getElementById('b_date').value;
@@ -4345,16 +4350,18 @@ async function submitBooking(){
   var addr=isGarage?'':(document.getElementById('b_addr')?document.getElementById('b_addr').value.trim():'');
   var vtype=document.getElementById('b_vtype').value||'';
   if(!date||!selSlot||!prenom||!phone||!email||!vtype||(!isGarage&&!addr)){
+    greazMeasure('booking', 'validation_failed', 'both', !date||!selSlot ? 'availability' : !prenom ? 'identity' : !phone||!email ? 'contact' : !vtype ? 'vehicle' : 'location');
     errEl.textContent="Veuillez remplir tous les champs obligatoires (*), incluant le type de véhicule."; errEl.style.display='block'; return;
   }
   var eOk=/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email);
   var pClean=phone.replace(/[\s\-\(\)\.]/g,"").replace(/^\+1/,"");
   var pOk=/^[2-9]\d{2}[2-9]\d{6}$/.test(pClean)&&pClean.length===10;
-  if(!eOk){ errEl.textContent="Courriel invalide."; errEl.style.display='block'; return; }
-  if(!pOk){ errEl.textContent="Numéro canadien invalide."; errEl.style.display='block'; return; }
+  if(!eOk){ greazMeasure('booking', 'validation_failed', 'both', 'contact'); errEl.textContent="Courriel invalide."; errEl.style.display='block'; return; }
+  if(!pOk){ greazMeasure('booking', 'validation_failed', 'both', 'contact'); errEl.textContent="Numéro canadien invalide."; errEl.style.display='block'; return; }
   var code="GZ-"+Math.floor(Math.random()*90000+10000);
   var assistVals = readAssistValues('bk');
   btn.disabled=true; btn.innerHTML='<span class="spinner"></span> Envoi...';
+  var metricSaved = false;
   try {
     await db.collection('appointments').add({
       mechanic_id:currentProfile.id, mechanic_name:currentProfile.name, mechanic_type:currentProfile.type,
@@ -4374,6 +4381,8 @@ async function submitBooking(){
       client_uid: clientUser ? clientUser.uid : '',
       created_at:firebase.firestore.FieldValue.serverTimestamp(),
     });
+    metricSaved = true;
+    greazMeasure('booking', 'record_saved', 'both', 'unknown', 'en_attente');
     notifyAdminsPush('new_appointment', prenom+' '+nom, currentProfile.name);
     if(clientUser) await awardPoints();
     await mergeAssistIntoProfile(assistVals);
@@ -4394,6 +4403,7 @@ async function submitBooking(){
       +'</div>';
     spawnConfetti(document.querySelector('#overlay-booking .drawer'));
   } catch(e){
+    if(!metricSaved) greazMeasure('booking', 'record_failed', 'both');
     errEl.textContent="Erreur : "+e.message; errEl.style.display='block';
     btn.disabled=false; btn.textContent="Envoyer ma demande →";
   }
@@ -4581,6 +4591,8 @@ function pickClientVehicle(idx){
 }
 
 async function submitClient(){
+  var metricContact = _contact_pref === 'sms' ? 'phone' : _contact_pref === 'email' ? 'email' : 'both';
+  greazMeasure('client_drawer', 'submit_attempted', metricContact);
   var errEl=document.getElementById("client-err"), btn=document.getElementById("client-submit-btn");
   errEl.style.display="none";
   var prenom=(document.getElementById("c_prenom").value||"").trim();
@@ -4588,18 +4600,19 @@ async function submitClient(){
   var phone=(document.getElementById("c_phone").value||"").trim();
   var email=(document.getElementById("c_email").value||"").trim();
   var addr=(document.getElementById("c_addr").value||"").trim();
-  if(!prenom||!phone||!email||!addr){ errEl.textContent="Veuillez remplir tous les champs (*)."; errEl.style.display="block"; return; }
+  if(!prenom||!phone||!email||!addr){ greazMeasure('client_drawer', 'validation_failed', metricContact, !prenom ? 'identity' : !phone||!email ? 'contact' : 'location'); errEl.textContent="Veuillez remplir tous les champs (*)."; errEl.style.display="block"; return; }
   var eOk=/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email);
   var pClean=phone.replace(/[\s\-\(\)\.]/g,"").replace(/^\+1/,"");
   var pOk=/^[2-9]\d{2}[2-9]\d{6}$/.test(pClean)&&pClean.length===10;
-  if(!eOk){ errEl.textContent="Courriel invalide."; errEl.style.display="block"; document.getElementById("c_email").style.borderColor="#D93025"; return; }
-  if(!pOk){ errEl.textContent="Numéro canadien invalide."; errEl.style.display="block"; document.getElementById("c_phone").style.borderColor="#D93025"; return; }
+  if(!eOk){ greazMeasure('client_drawer', 'validation_failed', metricContact, 'contact'); errEl.textContent="Courriel invalide."; errEl.style.display="block"; document.getElementById("c_email").style.borderColor="#D93025"; return; }
+  if(!pOk){ greazMeasure('client_drawer', 'validation_failed', metricContact, 'contact'); errEl.textContent="Numéro canadien invalide."; errEl.style.display="block"; document.getElementById("c_phone").style.borderColor="#D93025"; return; }
   var date=document.getElementById("c_date").value||"";
   var time=document.getElementById("c_time").value||"";
   var urgLabel=_urgency==="asap"?"Dès que possible":_urgency==="24h"?"Sous 24h":_urgency==="date"?(date+" à "+time):"Non précisé";
   var code="GZ-"+Math.floor(Math.random()*90000+10000);
   var assistVals = readAssistValues('cl');
   btn.disabled=true; btn.innerHTML='<span class="spinner"></span> Envoi en cours...';
+  var metricSaved = false;
   try {
     var leadData={
       type:"client", client_name:prenom+" "+nom, client_phone:phone, client_email:email, address:addr,
@@ -4620,6 +4633,8 @@ async function submitClient(){
       created_at:firebase.firestore.FieldValue.serverTimestamp(),
     };
     await db.collection("leads").add(leadData);
+    metricSaved = true;
+    greazMeasure('client_drawer', 'record_saved', metricContact, 'unknown', 'nouveau');
     notifierNouvelleDemandeClient(leadData);
     notifyAdminsPush('new_lead', leadData.client_name, [leadData.vehicle_make,leadData.vehicle_year].filter(Boolean).join(' '));
 
@@ -4652,6 +4667,7 @@ async function submitClient(){
       +'</div>';
     spawnConfetti(document.querySelector('#overlay-client .drawer'));
   } catch(e){
+    if(!metricSaved) greazMeasure('client_drawer', 'record_failed', metricContact);
     errEl.textContent="Erreur : "+e.message; errEl.style.display="block";
     btn.disabled=false; btn.textContent="Envoyer ma demande →";
   }
@@ -4801,6 +4817,7 @@ function lpEstimate(km, vehicle){
   return { items: items.slice(0,3), annual: annual };
 }
 async function lpSubmit(){
+  greazMeasure('maintenance_popup', 'submit_attempted', 'email');
   var vehicle = (document.getElementById('lp-vehicle').value||'').trim();
   var year = document.getElementById('lp-year').value||'';
   var km = (document.getElementById('lp-km').value||'').trim();
@@ -4809,11 +4826,12 @@ async function lpSubmit(){
   var err = document.getElementById('lp-err');
   var btn = document.getElementById('lp-btn');
   var isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email);
-  if(!vehicle){ err.textContent='Dis-nous quelle auto tu as.'; err.style.display='block'; return; }
-  if(!name){ err.textContent='Mets ton nom.'; err.style.display='block'; return; }
-  if(!isEmail){ err.textContent='Mets un courriel valide.'; err.style.display='block'; return; }
+  if(!vehicle){ greazMeasure('maintenance_popup', 'validation_failed', 'email', 'vehicle'); err.textContent='Dis-nous quelle auto tu as.'; err.style.display='block'; return; }
+  if(!name){ greazMeasure('maintenance_popup', 'validation_failed', 'email', 'identity'); err.textContent='Mets ton nom.'; err.style.display='block'; return; }
+  if(!isEmail){ greazMeasure('maintenance_popup', 'validation_failed', 'email', 'contact'); err.textContent='Mets un courriel valide.'; err.style.display='block'; return; }
   err.style.display='none';
   btn.disabled=true; btn.textContent='Un instant...';
+  var metricSaved = false;
   try {
     await db.collection('leads').add({
       type:'client', source:'popup-auto',
@@ -4825,8 +4843,10 @@ async function lpSubmit(){
       status:'nouveau',
       created_at: firebase.firestore.FieldValue.serverTimestamp(),
     });
+    metricSaved = true;
+    greazMeasure('maintenance_popup', 'record_saved', 'email', 'unknown', 'nouveau');
     notifyAdminsPush('new_lead', name, vehicle);
-  } catch(e){ console.log('Pop-up lead:', e && e.message); }
+  } catch(e){ if(!metricSaved) greazMeasure('maintenance_popup', 'record_failed', 'email'); console.log('Pop-up lead:', e && e.message); }
   var est = lpEstimate(km, vehicle);
   var fmt = function(n){ return n.toLocaleString('fr-CA'); };
   var card = document.getElementById('lp-card');
@@ -5409,6 +5429,7 @@ function updateMaintenanceAlertBadge(){
 }
 
 function startSignupWizard(){
+  greazMeasure('signup', 'flow_started', 'email');
   _signupStep = 1; _signupData = {}; _signupDetectedFuel = '';
   renderSignupStep(1);
 }
@@ -5700,23 +5721,23 @@ async function signupNext(){
 
   if(_signupStep===1){
     var prenom=val('s-prenom'), email=val('s-email'), pass=val('s-pass');
-    if(!prenom){ errEl.textContent='Ton prénom est obligatoire.'; errEl.style.display='block'; return; }
-    if(!email){ errEl.textContent='Ton courriel est obligatoire.'; errEl.style.display='block'; return; }
-    if(pass.length<6){ errEl.textContent='Mot de passe trop court (min. 6 caractères).'; errEl.style.display='block'; return; }
+    if(!prenom){ greazMeasure('signup', 'validation_failed', 'email', 'identity'); errEl.textContent='Ton prénom est obligatoire.'; errEl.style.display='block'; return; }
+    if(!email){ greazMeasure('signup', 'validation_failed', 'email', 'contact'); errEl.textContent='Ton courriel est obligatoire.'; errEl.style.display='block'; return; }
+    if(pass.length<6){ greazMeasure('signup', 'validation_failed', 'email', 'account'); errEl.textContent='Mot de passe trop court (min. 6 caractères).'; errEl.style.display='block'; return; }
     _signupData.prenom=prenom; _signupData.nom=val('s-nom'); _signupData.email=email; _signupData.pass=pass;
     _signupStep=2; renderSignupStep(2); return;
   }
   if(_signupStep===2){
     var phone=val('s-phone'), addr=val('s-addr');
-    if(!phone){ errEl.textContent='Ton téléphone est obligatoire — c\'est comme ça qu\'on te rejoint !'; errEl.style.display='block'; return; }
-    if(!addr){ errEl.textContent='Ton adresse est obligatoire pour trouver un pro proche de toi.'; errEl.style.display='block'; return; }
+    if(!phone){ greazMeasure('signup', 'validation_failed', 'email', 'contact'); errEl.textContent='Ton téléphone est obligatoire — c\'est comme ça qu\'on te rejoint !'; errEl.style.display='block'; return; }
+    if(!addr){ greazMeasure('signup', 'validation_failed', 'email', 'location'); errEl.textContent='Ton adresse est obligatoire pour trouver un pro proche de toi.'; errEl.style.display='block'; return; }
     _signupData.phone=phone; _signupData.address=addr; _signupData.birthdate=val('s-birth');
     _signupStep=3; renderSignupStep(3); return;
   }
   if(_signupStep===3){
     var brand=val('s-vmake'), financed=chipVal('wiz-financed');
-    if(!brand){ errEl.textContent='Choisis la marque de ton véhicule (ou "Autre").'; errEl.style.display='block'; return; }
-    if(!financed){ errEl.textContent='Dis-nous si ton auto est comptant ou financée.'; errEl.style.display='block'; return; }
+    if(!brand){ greazMeasure('signup', 'validation_failed', 'email', 'vehicle'); errEl.textContent='Choisis la marque de ton véhicule (ou "Autre").'; errEl.style.display='block'; return; }
+    if(!financed){ greazMeasure('signup', 'validation_failed', 'email', 'profile'); errEl.textContent='Dis-nous si ton auto est comptant ou financée.'; errEl.style.display='block'; return; }
     _signupData.niv=val('s-vin');
     _signupData.veh_make=brand; _signupData.veh_model=val('s-vmodel').replace(/[⚡🔋]/g,'').trim(); _signupData.veh_year=val('s-vyear'); _signupData.veh_financed=financed;
     _signupData.veh_usage=chipVal('wiz-usage');
@@ -5726,20 +5747,23 @@ async function signupNext(){
   }
   if(_signupStep===4){
     var insurer=chipVal('wiz-insurer'), duration=chipVal('wiz-duration');
-    if(!insurer){ errEl.textContent='Choisis ton assureur (ou "Autre").'; errEl.style.display='block'; return; }
-    if(!duration){ errEl.textContent='Depuis combien de temps es-tu avec cet assureur ?'; errEl.style.display='block'; return; }
+    if(!insurer){ greazMeasure('signup', 'validation_failed', 'email', 'profile'); errEl.textContent='Choisis ton assureur (ou "Autre").'; errEl.style.display='block'; return; }
+    if(!duration){ greazMeasure('signup', 'validation_failed', 'email', 'profile'); errEl.textContent='Depuis combien de temps es-tu avec cet assureur ?'; errEl.style.display='block'; return; }
     _signupData.insurer=insurer; _signupData.insurer_since=duration;
     await finalizeSignup();
   }
 }
 
 async function finalizeSignup(){
+  greazMeasure('signup', 'submit_attempted', 'email');
   var errEl = document.getElementById('auth-err');
   var btn = document.getElementById('wiz-btn');
   btn.disabled=true; btn.innerHTML='<span class="spinner"></span> Un instant...';
+  var metricSignupSaved = false;
   try {
     var d = _signupData;
     var cred = await firebase.auth().createUserWithEmailAndPassword(d.email, d.pass);
+    greazMeasure('signup', 'auth_created', 'email');
     var vehicles = [];
     if(d.veh_make){
       vehicles.push({ vehicle_id:genVehicleId(), make:d.veh_make, model:d.veh_model||'', year:d.veh_year||'', financed:d.veh_financed||'', plate:'', km:'', color:'', fuel:d.veh_fuel||'', vin:d.niv||'', usage:d.veh_usage||'', last_visit_timeframe:d.last_visit_timeframe||'' });
@@ -5753,6 +5777,8 @@ async function finalizeSignup(){
       referral_code: getReferralCode(),
       created_at: firebase.firestore.FieldValue.serverTimestamp(),
     });
+    metricSignupSaved = true;
+    greazMeasure('signup', 'signup_completed', 'email');
     await loadClientProfile(cred.user);
     // On a le compte pis le char — plutôt que de foncer direct sur le tableau de bord, on propose
     // (sans obliger) les 7 questions sur l'historique d'entretien : c'est ce qui rend nos rappels
@@ -5761,6 +5787,7 @@ async function finalizeSignup(){
     setTimeout(function(){ spawnConfetti(document.querySelector('#overlay-account .drawer')); }, 150);
     toast('🎉 Bienvenue dans la famille Greaz, '+d.prenom+' ! +'+SIGNUP_BONUS_PTS+' points pour ton profil complet.', 'ok', 4500);
   } catch(e){
+    if(!metricSignupSaved) greazMeasure('signup', 'signup_failed', 'email', 'account');
     var msg = 'Une erreur est survenue.';
     if(e.code==='auth/email-already-in-use') msg='Ce courriel a déjà un compte. Connecte-toi.';
     if(e.code==='auth/invalid-email') msg='Courriel invalide.';

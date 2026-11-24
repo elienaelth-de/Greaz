@@ -2,6 +2,7 @@
 <html lang="fr">
 <head>
 <script src="greaz-environment.js"></script>
+<script src="greaz-metrics.js"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>Greaz — Plan d'entretien</title>
@@ -1232,6 +1233,7 @@ function renderResults(d){
 /* Enregistre le prospect dans Firebase pis propose l'abonnement Greaz.
    Ces infos arrivent dans le dashboard admin (onglet Clients / leads). */
 async function saveLead(){
+  greazMeasure('maintenance_simulator', 'submit_attempted', 'email');
   var name = (document.getElementById('lead-name').value||'').trim();
   var email = (document.getElementById('lead-email').value||'').trim();
   var phone = (document.getElementById('lead-phone').value||'').trim();
@@ -1242,8 +1244,8 @@ async function saveLead(){
   var err = document.getElementById('lead-err');
   var btn = document.getElementById('lead-btn');
   var isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email);
-  if(!name){ err.textContent='Mets ton nom.'; err.style.display='block'; return; }
-  if(!isEmail){ err.textContent='Mets un courriel valide.'; err.style.display='block'; return; }
+  if(!name){ greazMeasure('maintenance_simulator', 'validation_failed', 'email', 'identity'); err.textContent='Mets ton nom.'; err.style.display='block'; return; }
+  if(!isEmail){ greazMeasure('maintenance_simulator', 'validation_failed', 'email', 'contact'); err.textContent='Mets un courriel valide.'; err.style.display='block'; return; }
   err.style.display='none';
   btn.disabled=true; btn.textContent='Envoi...';
   var p = window._lastPlan || {};
@@ -1307,10 +1309,14 @@ async function saveLead(){
     }
   }
   if(!saved){
+    greazMeasure('maintenance_simulator', 'record_failed', 'email');
     queueLeadLocally(lead);
+    greazMeasure('maintenance_simulator', 'record_queued', 'email');
     // Une dernière tentative silencieuse un peu plus tard dans la même visite, au cas où
     // la panne était très courte (ex. perte de signal de 5-10 secondes).
     setTimeout(function(){ flushQueuedLeads(); }, 8000);
+  } else {
+    greazMeasure('maintenance_simulator', 'record_saved', 'email', 'unknown', 'nouveau');
   }
   var cap = document.getElementById('lead-capture');
   if(cap){

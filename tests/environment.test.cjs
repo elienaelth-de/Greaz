@@ -3,7 +3,16 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const { createServer } = require('../scripts/dev-server.cjs');
+const { emulatorHost } = require('../scripts/seed-local.cjs');
 const source = fs.readFileSync(require('node:path').join(__dirname, '../greaz-environment.js'), 'utf8');
+
+test('test fixture destinations accept only literal loopback emulator hosts', () => {
+  assert.equal(emulatorHost(undefined, 9099), '127.0.0.1:9099');
+  assert.equal(emulatorHost('127.0.0.1:19099', 9099), '127.0.0.1:19099');
+  for (const host of ['production.example:443', '127.0.0.1.evil.test:8080', '127.0.0.1:0', '127.0.0.1:65536', 'https://127.0.0.1:8080']) {
+    assert.throws(() => emulatorHost(host, 8080), /Only loopback/);
+  }
+});
 
 function environment(hostname) {
   const calls = [];
