@@ -33,3 +33,23 @@ Ces tests ne valident ni les règles
 Firestore déployées, ni la réception administrative, ni les paiements. GZ-01 est
 implémenté localement ; la validation complète des parcours et de la réception
 administrative reste nécessaire avant clôture.
+
+## GZ-05 — Contrat commun des demandes
+
+```sh
+node --test tests/request-contract.test.cjs
+```
+
+Neuf tests couvrent les cinq exemples demandés, la validation des champs, la
+séparation des données client et serveur, l'admissibilité inconnue et les
+adaptateurs de lecture des anciens dossiers. Le contrat et les exigences des
+consommateurs sont dans [REQUEST-CONTRACT.md](../REQUEST-CONTRACT.md).
+Ces fonctions pures ne sont pas encore raccordées aux écritures de l'application.
+
+## GZ-06 — Opération serveur locale
+
+`npm test` vérifie l'opération avec un stockage transactionnel isolé et un serveur
+HTTP loopback. `npm run test:integration` vérifie également les transactions et
+l'identité avec les émulateurs réels, ainsi que les refus des accès directs aux
+collections privées. Aucune livraison externe ni attribution de points n'est
+effectuée. Voir [REQUEST-SERVICE.md](../REQUEST-SERVICE.md).

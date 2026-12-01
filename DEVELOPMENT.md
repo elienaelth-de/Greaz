@@ -27,8 +27,8 @@ npm run dev
 ```
 
 Ouvrir **http://127.0.0.1:4173** ; le simulateur est disponible à
-**http://127.0.0.1:4173/greaz-entretien.html**. Le bandeau jaune identifie le mode
-local. Le projet est toujours `demo-greaz`, sans ressource Firebase réelle. Les
+**http://127.0.0.1:4173/greaz-entretien.html**. Le projet est toujours
+`demo-greaz`, sans ressource Firebase réelle. Les
 émulateurs écoutent uniquement sur 127.0.0.1 : Auth sur 9099 et Firestore sur 8080.
 Les arrêter avec Ctrl+C ; les données sont éphémères. Relancer `npm run seed`
 après un redémarrage. La commande de seed est réexécutable, mais réinitialise les
@@ -40,6 +40,12 @@ Comptes exclusivement locaux, mot de passe commun `Local-Test-123!` :
 | --- | --- |
 | client@example.test | Non-membre, sans véhicule |
 | membre@example.test | Membre, sans véhicule |
+| free-client@example.test | Non-membre, droit gratuit vérifié pour le formulaire court |
+| paid-client@example.test | Membre de démonstration, admissibilité active pour le formulaire court et véhicule fictif |
+
+Pendant que les émulateurs tournent, exécuter `node scripts/seed-local-quote-client.cjs free`
+ou `node scripts/seed-local-quote-client.cjs paid` pour créer le compte correspondant.
+Relancer la commande conserve le décompte des demandes déjà envoyées.
 
 Ne saisir aucune donnée réelle dans ces comptes. Aucun compte de production
 n'est nécessaire. Les stockages navigateur sont préfixés `demo-greaz:` pour éviter
@@ -70,8 +76,43 @@ La mesure des parcours GZ-04 est décrite dans [MEASUREMENT.md](MEASUREMENT.md) 
 événements locaux en mémoire, exemple JSON synthétique et commande de rapport.
 Elle est désactivée en production.
 
+L'opération transactionnelle GZ-06 est accessible uniquement via les routes
+`/__test/request-session` et `/__test/requests` du serveur local. Voir
+[REQUEST-SERVICE.md](REQUEST-SERVICE.md) pour les essais, la politique de
+démonstration, les protections et les conditions du raccordement futur.
+
+Pour essayer GZ-07, ouvrir **Décris ton problème** sur l’accueil local. Le
+formulaire court accepte un téléphone ou un courriel, ainsi qu’une catégorie ou
+une description. La soumission sans compte renvoie une référence serveur. Une
+deuxième demande dans la même session visiteur passe en attente d’adhésion selon
+la politique de démonstration. Les reprises gardent le même identifiant tant que
+la page reste ouverte.
+
+Pour essayer GZ-08, ouvrir le formulaire depuis l’accueil, depuis **Demander une
+soumission** dans la navigation, ou depuis le résultat de **Vérifier un prix**.
+Le comparatif transmet les valeurs connues et modifiables. Fermer le formulaire
+puis repartir de l’accueil réinitialise le contexte du comparatif. Les
+réservations auprès d’un garage et les demandes d’accompagnement du simulateur
+gardent leurs propres écrans et leur intention dans les données locales.
+
+### Panneau administratif local
+
+Enregistrer la [page HTML du panneau Greaz](https://greaz-dash.github.io/panel/gx7k2-panel.html)
+dans `tmp/greaz-admin-source.html`, puis exécuter `node scripts/seed-local-admin.cjs`
+pendant que les émulateurs tournent. Ouvrir `/admin/` sur le serveur de
+développement et utiliser `admin@example.test` avec le mot de passe de test
+indiqué ci-dessus. Le serveur adapte la copie HTML à la demande et redirige
+Firebase vers les émulateurs. Les courriels et les notifications sont simulés.
+
+L’onglet **Soumissions locales** affiche en lecture seule les 50 dernières
+demandes `requests_v1`, le moyen de contact choisi et l’état de la notification
+administrative. L’onglet **Clients** continue de lire les dossiers existants
+de l’émulateur. La file de notifications est consultable sans déclencher de
+livraison.
+
 Pour un contrôle manuel : envoyer une demande avec un compte fictif, vérifier la
-confirmation puis la liste dans Mon espace. Pour tester le refus, arrêter
+confirmation puis la liste dans Mon espace via le panneau de demandes existant.
+Pour tester le refus, arrêter
 l'émulateur : le SDK peut conserver une écriture en attente jusqu'à reconnexion ;
 ce scénario n'est pas équivalent à un refus explicite. Le refus déterministe est
 couvert par le test d'intégration (`test_deny: true`), qui attend HTTP 403.
@@ -87,10 +128,15 @@ couvert par le test d'intégration (`test_deny: true`), qui attend HTTP 403.
 - Uploads et autres fonctions : réponse locale HTTP 501, jamais un faux succès.
   Les sources des fonctions Supabase et leurs règles d'authentification ne sont
   pas présentes dans ce dépôt.
+- Le serveur lit les champs publics du répertoire `mechanics_public` et des
+  commerces `partners` dans le projet de production. Les deux routes locales
+  sont en lecture seule et mettent les résultats en cache pendant une minute.
+  La recherche locale accepte les villes connues et les adresses exactes des
+  garages du répertoire déjà géolocalisés.
 - Le serveur ajoute une CSP limitant `connect-src` à lui-même et aux deux
-  émulateurs. Géocodage, décodage VIN et données carburant externes sont donc
-  indisponibles. Les bibliothèques, polices et images publiques restent chargées
-  depuis leurs CDN ; le premier chargement nécessite Internet.
+  émulateurs. Le géocodage externe, le décodage VIN et les données carburant
+  restent indisponibles. Les bibliothèques, polices et images publiques restent
+  chargées depuis leurs CDN ; le premier chargement nécessite Internet.
 - Les service workers sont désactivés en local et `sw.js` n'est pas servi.
   Utiliser un profil navigateur neuf si ce port était précédemment contrôlé par
   une ancienne version de l'application.

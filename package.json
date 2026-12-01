@@ -8,6 +8,11 @@
     "test:integration": "firebase emulators:exec --project demo-greaz --config firebase.test.json --only auth,firestore \"node --test tests/integration/*.test.cjs\"",
     "seed": "node scripts/seed-local.cjs"
   },
-  "engines": { "node": ">=22" },
-  "devDependencies": { "firebase-tools": "15.36.0" }
+  "engines": {
+    "node": ">=22"
+  },
+  "devDependencies": {
+    "firebase-admin": "14.5.1",
+    "firebase-tools": "15.36.0"
+  }
 }

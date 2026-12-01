@@ -2,10 +2,16 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     // Test harness only. These are NOT the deployed production rules.
-    match /{document=**} {
-      allow read, delete: if true;
-      allow create, update: if !request.resource.data.keys().hasAny(['test_deny'])
-        || request.resource.data.test_deny != true;
+    match /{collection}/{document=**} {
+      function protectedCollection() {
+        return collection in ['requests_v1', 'request_submissions', 'request_ledgers',
+          'request_entitlements', 'request_limits', 'request_vehicle_grants',
+          'request_professionals', 'request_outbox', 'request_public_refs'];
+      }
+      allow read, delete: if !protectedCollection();
+      allow create, update: if !protectedCollection() &&
+        (!request.resource.data.keys().hasAny(['test_deny'])
+          || request.resource.data.test_deny != true);
     }
   }
 }

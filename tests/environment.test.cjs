@@ -77,7 +77,11 @@ test('emulator connection failures never fall back to production', () => {
   assert.equal(calls[0][1].projectId, 'demo-greaz');
 });
 test('local server restricts connections, file access and service destinations', async t => {
-  const server = createServer();
+  const reads = [];
+  const server = createServer({ readDirectory: async collection => {
+    reads.push(collection);
+    return [{ id: 'test-directory' }];
+  } });
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   t.after(() => new Promise(resolve => server.close(resolve)));
   const origin = `http://127.0.0.1:${server.address().port}`;
@@ -89,6 +93,12 @@ test('local server restricts connections, file access and service destinations',
   assert.equal((await fetch(`${origin}/docs/GREAZ-SUIVI-CONSOLIDE-FR.md`)).status, 404);
   assert.equal((await fetch(`${origin}/sw.js`)).status, 404);
   assert.equal((await fetch(`${origin}/.git/config`)).status, 404);
+  assert.equal((await fetch(`${origin}/__live/garages`, { method: 'POST' })).status, 405);
+  assert.equal((await fetch(`${origin}/__live/clients`)).status, 404);
+  for (const path of ['garages', 'garages', 'partners']) {
+    assert.deepEqual(await (await fetch(`${origin}/__live/${path}`)).json(), [{ id: 'test-directory' }]);
+  }
+  assert.deepEqual(reads, ['mechanics_public', 'partners']);
   assert.equal((await fetch(`${origin}/__test/services/email`, { method: 'POST', body: '{}' })).status, 200);
   assert.equal((await fetch(`${origin}/__test/services/upload-file`, { method: 'POST' })).status, 501);
   assert.match(await (await fetch(`${origin}/__test/payment`)).text(), /Aucun paiement/);

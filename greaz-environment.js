@@ -40,11 +40,5 @@
         return original.call(this, 'demo-greaz:' + key, value);
       };
     });
-    document.addEventListener('DOMContentLoaded', function () {
-      var banner = document.createElement('div');
-      banner.textContent = 'TEST LOCAL — données fictives · courriels, notifications et paiements simulés';
-      banner.style.cssText = 'position:sticky;top:0;z-index:100000;padding:8px;background:#fff2bd;color:#302600;text-align:center;font:14px sans-serif';
-      document.body.prepend(banner);
-    });
   }
 })();

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-<script src="greaz-environment.js"></script>
+<script src="greaz-environment.js?v=2"></script>
 <script src="greaz-metrics.js"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
@@ -1271,6 +1271,7 @@ async function saveLead(){
     + (isBuyer ? '\nAchat prévu : '+(timeline||'non précisé')+'\nBudget : '+(budget||'non précisé') : '');
   var lead = {
     type:'client', source:'simulateur',
+    ...(GreazEnvironment.local ? { request_kind:isBuyer ? 'purchase_support' : 'maintenance_support', entry_point:'maintenance_simulator' } : {}),
     profile: _profile,                       // 'acheteur' ou 'proprietaire'
     client_name:name, client_email:email, client_phone:phone,
     problem: isBuyer ? 'Accompagnement avant achat' : 'Suivi d\'entretien',
