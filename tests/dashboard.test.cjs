@@ -1,7 +1,14 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { upcomingBookings, services, chatStatus, profileSector } = require('../greaz-dashboard.js');
+const { upcomingBookings, services, chatStatus, profileSector, render } = require('../greaz-dashboard.js');
 const { validateSubmission } = require('../contracts/requests-v1.cjs');
+
+test('dashboard renders featured actions and keeps the live counters and message badge', () => {
+  const markup = render({ vehicles:[{}], points:40 }, 'Bronze');
+  assert.match(markup, /dashboard-featured.*href="#soumission".*href="#carte".*dashboard-actions/);
+  assert.match(markup, /Points · Bronze<\/span><strong id="dashboard-points">40<\/strong>/);
+  assert.match(markup, /dashboard-action purple"[^>]* href="#messages"[^]*data-chat-count hidden/);
+});
 
 test('dashboard only counts upcoming active bookings and uses the date confirmed by the operator', () => {
   const result = upcomingBookings([

@@ -6,7 +6,7 @@
    jamais les appels Firebase/EmailJS, pour ne jamais servir de données
    clients périmées. */
 
-var CACHE_NAME = 'greaz-shell-v20';
+var CACHE_NAME = 'greaz-shell-v21';
 var CORE_ASSETS = [
   './',
   './index.html',
@@ -18,7 +18,7 @@ var CORE_ASSETS = [
   './greaz-requests.js?v=2',
   './greaz-session.js',
   './greaz-vehicles.js',
-  './greaz-dashboard.js?v=5',
+  './greaz-dashboard.js?v=7',
   './greaz-app-update.js',
   './greaz-accessibility.js?v=2',
   './greaz-entretien.html',

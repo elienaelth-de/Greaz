@@ -20,6 +20,8 @@
     tool:'M14 6a5 5 0 0 0-6 6L3 17l4 4 5-5a5 5 0 0 0 6-6l-3 3-4-4z',
     chat:'M4 4h16v12H9l-5 4zM8 9h8m-8 3h5',
     plus:'M12 5v14M5 12h14',
+    chevron:'m9 6 6 6-6 6',
+    invoice:'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6m-6 4h6',
     arrow:'M5 12h14m-6-6 6 6-6 6'
   };
 
@@ -31,13 +33,13 @@
       ['document','Demandes','mes-demandes','—','dashboard-requests'],
       ['calendar','Rendez-vous à venir','mes-rendez-vous','—','dashboard-bookings'],
       ['car','Véhicules','mes-vehicules',profile.vehicles?.length || 0],
-      ['document','Factures au dossier','historique','—','dashboard-invoices'],
+      ['invoice','Factures au dossier','historique','—','dashboard-invoices'],
       ['star','Points · '+level,'recompenses',Number(profile.points || 0).toLocaleString('fr-CA'),'dashboard-points'],
       ['shield','Assurance déclarée','mon-profil',profile.insurer ? 'Renseignée' : 'À renseigner']
     ];
     const actions = [
-      ['document','Demander une soumission','soumission','essential'],
-      ['calendar','Demander un rendez-vous','carte','essential'],
+      ['document','Demander une soumission','soumission','quote','Décris ton besoin pour obtenir des options.'],
+      ['calendar','Demander un rendez-vous','carte','booking','Choisis un garage sur la carte.'],
       ['plus','Ajouter un véhicule','ajouter-vehicule','green'],
       ['chat','Demander une consultation','consultation','purple'],
       ['map','Carte des garages','carte','green'],
@@ -45,20 +47,26 @@
       ['trend','Évaluation du véhicule','evaluation-vehicule','gold'],
       ['shield','Demander de l’aide pour l’assurance','assurance','purple'],
       ['tool','Prochain entretien','entretien','green'],
-      ['document','Vérifier un prix','prix','gold'],
+      ['invoice','Vérifier un prix','prix','gold'],
       ['chat','Messages','messages','purple']
     ];
     const cards = stats.map(([symbol,label,route,value,id]) =>
-      '<a class="dashboard-stat" data-greaz-route="'+route+'" href="#'+route+'">'+icon(symbol)
-      +'<span>'+label+'</span><strong'+(id ? ' id="'+id+'"' : '')+'>'+value+'</strong></a>').join('');
-    const items = actions.map(([symbol,label,route,tone]) =>
+      '<a class="dashboard-stat" data-greaz-route="'+route+'" href="#'+route+'">'
+      +'<span class="dashboard-stat-icon">'+icon(symbol)+'</span>'
+      +'<span class="dashboard-stat-label">'+label+'</span><strong'+(id ? ' id="'+id+'"' : '')+'>'+value+'</strong>'
+      +'<span class="dashboard-stat-arrow">'+icon('chevron')+'</span></a>').join('');
+    const items = actions.map(([symbol,label,route,tone,description]) =>
       '<a class="dashboard-action '+tone+'" data-greaz-route="'+route+'" href="#'+route+'">'
-        +'<span class="dashboard-action-icon">'+icon(symbol)+'</span><span>'+label+'</span>'
-        +'<span class="dashboard-action-arrow">'+icon('arrow')+'</span>'
-        +(route === 'messages' ? '<span class="chat-count" data-chat-count hidden aria-hidden="true"></span>' : '')+'</a>').join('');
-    return '<section class="dashboard-overview" aria-label="Vue d’ensemble"><div class="dashboard-stats">'+cards+'</div>'
-      +'<p id="dashboard-next-booking" class="dashboard-next" hidden></p>'
-      +'<h2>Actions rapides</h2><div class="dashboard-actions">'+items+'</div></section>';
+        +'<span class="dashboard-action-icon">'+icon(symbol)+'</span>'
+        +'<span class="dashboard-action-copy"><strong>'+label+'</strong>'
+        +(description ? '<span>'+description+'</span>' : '')+'</span>'
+        +(route === 'messages' ? '<span class="chat-count" data-chat-count hidden aria-hidden="true"></span>' : '')
+        +'<span class="dashboard-action-arrow">'+icon('arrow')+'</span></a>');
+    return '<div class="dashboard-overview"><section aria-labelledby="dashboard-overview-title">'
+      +'<h2 id="dashboard-overview-title">Vue d’ensemble</h2><div class="dashboard-stats">'+cards+'</div>'
+      +'</section><section aria-labelledby="dashboard-actions-title"><h2 id="dashboard-actions-title">Actions rapides</h2>'
+      +'<div class="dashboard-featured">'+items.slice(0,2).join('')+'</div>'
+      +'<div class="dashboard-actions">'+items.slice(2).join('')+'</div></section></div>';
   }
 
   function upcomingBookings(legacy, linked, today){

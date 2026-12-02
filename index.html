@@ -9,7 +9,7 @@
 <script src="greaz-session.js"></script>
 <script src="greaz-vehicles.js"></script>
 <script src="greaz-requests.js?v=2"></script>
-<script src="greaz-dashboard.js?v=5"></script>
+<script src="greaz-dashboard.js?v=7"></script>
 <script defer src="greaz-app-update.js"></script>
 <script async src="https://cdn.jsdelivr.net/npm/sweetalert2@11.26.26/dist/sweetalert2.all.min.js" integrity="sha384-YSynQEAHJheMtXcWX0UbcX9moVoO5lqUapIunmQ0nJIYuYW3CdpHh4ckF/Loiasx" crossorigin="anonymous"></script>
 <script defer src="greaz-accessibility.js?v=2"></script>
@@ -1182,10 +1182,27 @@ footer p{font-size:12.5px;color:var(--faint);line-height:1.7}
 .nav-avatar{width:22px;height:22px;border-radius:50%;background:linear-gradient(135deg,var(--blue),var(--green));display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:#fff}
 
 /* ═══ ESPACE CLIENT ═══ */
-.acc-hero{background:linear-gradient(135deg,#EEF3FE,#E9F8F1);border-radius:14px;padding:1.5rem;margin-bottom:1.25rem;position:relative;overflow:hidden}
-.acc-hero::before{content:'';position:absolute;top:-50%;right:-20%;width:220px;height:220px;background:radial-gradient(circle,rgba(62,106,225,.14),transparent 70%);pointer-events:none}
-.acc-name{font-family:var(--display);font-size:1.4rem;font-weight:800;letter-spacing:-.02em;color:var(--white)}
-.acc-mail{font-size:12.5px;color:var(--muted);margin-top:2px}
+.acc-hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(17rem,24rem);align-items:center;gap:clamp(1.25rem,4vw,4rem);min-height:13rem;margin-bottom:1rem;padding:clamp(1.2rem,3vw,2.5rem);border-radius:24px;color:#fff;background:
+  linear-gradient(105deg,#0c1731 3%,rgba(17,41,86,.91) 49%,rgba(28,62,130,.67)),
+  var(--greaz-hero-photo) center 50%/cover no-repeat #172f60;box-shadow:0 12px 30px #14284924}
+.acc-name{margin:0;color:inherit;font:700 clamp(2.1rem,5vw,3.85rem)/1.05 var(--display);letter-spacing:-.045em;overflow-wrap:anywhere}
+.acc-mail{font-size:.93rem;color:#e0e8fa;margin:.6rem 0 0;overflow-wrap:anywhere}
+.dashboard-next{display:flex;align-items:flex-start;gap:.7rem;width:fit-content;max-width:100%;margin:.95rem 0 0;padding:.7rem .9rem;border:1px solid #a7bdff59;border-radius:13px;background:#10234eea;color:#fff;text-decoration:none}
+.dashboard-next[hidden]{display:none}
+.dashboard-next:hover{border-color:#a7bdff;background:#193467}
+.dashboard-next svg{width:20px;height:20px;flex:none;color:#b4cbff}
+.dashboard-next > span{display:grid;min-width:0;gap:.18rem}
+.dashboard-next-label,.dashboard-next-garage,.dashboard-next-state{font-size:.78rem;line-height:1.35;overflow-wrap:anywhere}
+.dashboard-next-label,.dashboard-next-garage{color:#e0e8fa}
+.dashboard-next time{font-weight:700}
+.dashboard-next-state{color:#ffe3a5}
+.dashboard-next[data-confirmed] .dashboard-next-state{color:#b7f3d9}
+.dashboard-next-garage[hidden]{display:none}
+.acc-membership{display:inline-flex;align-items:center;gap:.4rem;margin:0 0 .85rem;padding:.34rem .65rem;border:1px solid #a7bdff66;border-radius:999px;background:#183567;color:#edf2ff;font-size:.76rem;font-weight:700}
+.acc-hero .loyalty{margin:0;padding:clamp(.9rem,2vw,1.3rem);border:1px solid #ffffffa6;border-radius:17px;background:#f6f9ff;box-shadow:0 6px 22px #0d173637}
+.acc-hero .loy-pts{font-size:clamp(1.9rem,4vw,2.7rem);background:none;color:#805813;-webkit-text-fill-color:currentColor}
+.acc-hero .loy-bar{height:8px}
+.acc-hero .loy-next{color:#4b5364;font-size:.8rem}
 .loyalty{position:relative;z-index:1;margin-top:1.25rem}
 .loy-top{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:8px}
 .loy-pts{font-family:var(--display);font-size:2.2rem;font-weight:800;line-height:1;letter-spacing:-.03em;background:linear-gradient(135deg,#B8860B,#E09B00);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
@@ -1588,8 +1605,6 @@ body.logged-in .hero-scroll{display:none}
   .slot-pick-btn{padding:13px 6px;font-size:13px}
   .btn-submit,.btn-book{padding:15px;font-size:14.5px}
 
-  .acc-hero{padding:1.25rem}
-  .acc-name{font-size:1.25rem}
   .loy-pts{font-size:1.9rem}
   .veh-card-row{padding:.9rem 1rem}
   .veh-banner{height:140px}
@@ -1736,28 +1751,65 @@ nav .mtab-btn{text-decoration:none}
 .swal2-container.greaz-confirmation{z-index:2400;font-family:var(--body)}
 .greaz-confirmation .swal2-popup{border-radius:18px}
 .greaz-confirmation .swal2-title{font-family:var(--display)}
-.dashboard-overview{margin:0 0 2rem}
-.dashboard-overview h2{font:700 1.2rem var(--display);color:var(--white);margin:1.5rem 0 .8rem}
-.dashboard-stats,.dashboard-actions{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr))}
-.dashboard-stat,.dashboard-action{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:14px;padding:13px;color:var(--white);text-decoration:none}
-.dashboard-stat{align-items:flex-start;flex-direction:column;background:#f6f8fd}
-.dashboard-stat:hover{background:var(--bluelt);border-color:var(--blue)}
-.dashboard-stat svg,.dashboard-action-icon svg{width:22px;height:22px;color:var(--blue2)}
-.dashboard-stat span{font-size:.78rem;color:var(--muted)}
-.dashboard-stat strong{font:700 1.1rem var(--display)}
-.dashboard-action{--action-color:#294eaa;--action-bg:#edf2ff;--action-icon:#dce7ff;position:relative;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:12px;min-height:106px;background:var(--action-bg);font-size:.875rem;font-weight:700;line-height:1.25;transition:border-color .2s,box-shadow .2s}
-.dashboard-action:hover{border-color:var(--action-color);box-shadow:0 4px 14px rgba(23,26,32,.09)}
-.dashboard-action.essential{--action-color:#fff;--action-bg:#3155b2;--action-icon:#4467c1;color:#fff}
-.dashboard-action.essential:hover{border-color:#182f79}
-.dashboard-action.green{--action-color:#10634f;--action-bg:#e9f7f0;--action-icon:#d3efe1}
-.dashboard-action.gold{--action-color:#815307;--action-bg:#fff6e6;--action-icon:#fbe8bc}
-.dashboard-action.purple{--action-color:#633a91;--action-bg:#f5effc;--action-icon:#eadcf8}
-.dashboard-action-icon{display:grid;place-items:center;width:38px;height:38px;flex:none;border-radius:10px;background:var(--action-icon)}
-.dashboard-action :is(.dashboard-action-icon svg,.dashboard-action-arrow svg){color:var(--action-color)}
-.dashboard-action-arrow{position:absolute;inset-block-start:14px;inset-inline-end:13px}
-.dashboard-action-arrow svg{width:15px;height:15px}
-.dashboard-action .chat-count{position:absolute;inset-block-start:12px;inset-inline-end:32px}
-.dashboard-next{margin:.75rem 0 0;font-size:.87rem;color:var(--muted)}
+.account-page:has(#account-body:not([hidden]) .dashboard-overview){max-width:1280px;padding-top:5rem}
+.account-page:has(#account-body:not([hidden]) .dashboard-overview) .account-page-header{margin-bottom:1rem;padding:0;border:0}
+.account-page:has(#account-body:not([hidden]) .dashboard-overview) .account-page-header h1{font-size:1.35rem}
+.account-page:has(#account-body:not([hidden]) .dashboard-overview) .account-page-links{gap:.4rem;margin:0}
+.account-page:has(#account-body:not([hidden]) .dashboard-overview) .account-page-links a{border-color:transparent;background:transparent;color:#455370}
+.account-page:has(#account-body:not([hidden]) .dashboard-overview) .account-page-links :is(a:hover,[aria-current="page"]){background:#e8eefc;color:#233f8c}
+.dashboard-membership{cursor:auto;transition:none}
+.dashboard-membership:hover{transform:none;box-shadow:0 5px 16px #203f8c2b}
+.dashboard-membership .acc-join-btn{min-height:44px;border:0;font-family:inherit;cursor:pointer}
+.dashboard-membership .acc-join-btn:hover{background:#edf2ff}
+.dashboard-overview{margin:0 0 1.75rem}
+.dashboard-overview h2,.dashboard-panel .acc-section{font:700 clamp(1.12rem,2vw,1.45rem)/1.2 var(--display);color:#17233b;letter-spacing:-.025em;text-transform:none}
+.dashboard-overview h2{margin:1.65rem 0 .8rem}
+.dashboard-stats,.dashboard-featured,.dashboard-actions,.dashboard-panels{display:grid;gap:.75rem}
+.dashboard-stats{grid-template-columns:repeat(6,minmax(0,1fr))}
+.dashboard-featured,.dashboard-panels{grid-template-columns:repeat(2,minmax(0,1fr))}
+.dashboard-featured{margin-bottom:.75rem}
+.dashboard-actions{grid-template-columns:repeat(3,minmax(0,1fr))}
+.dashboard-stat,.dashboard-action,.dashboard-panel{min-width:0;border:1px solid #e1e7f2;border-radius:16px;background:#fff;color:#182440;box-shadow:0 3px 9px #1d326608}
+.dashboard-stat,.dashboard-action{position:relative;text-decoration:none;transition:border-color .18s,box-shadow .18s,background-color .18s}
+.dashboard-stat:hover,.dashboard-action:hover{border-color:#a8b9e0;box-shadow:0 6px 17px #1d326614}
+.dashboard-stat{display:grid;align-content:start;gap:.35rem;padding:.8rem .9rem}
+.dashboard-stat-icon,.dashboard-action-icon{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:10px;background:#edf2fe;color:#3557a9}
+.dashboard-stat-icon svg,.dashboard-action-icon svg{width:20px;height:20px}
+.dashboard-stat-label{font-size:.78rem;color:#52617a}
+.dashboard-stat strong{font:700 clamp(1.1rem,2vw,1.55rem)/1.15 var(--display);overflow-wrap:anywhere}
+.dashboard-stat-arrow{position:absolute;top:1rem;right:.75rem;color:#637599}
+.dashboard-stat-arrow svg,.dashboard-action-arrow svg{display:block;width:16px;height:16px}
+.dashboard-action{--action-color:#2852a1;--action-icon:#e8efff;display:flex;align-items:center;gap:.65rem;min-height:66px;padding:.65rem .8rem}
+.dashboard-action.green{--action-color:#12644c;--action-icon:#def3e8}
+.dashboard-action.gold{--action-color:#805010;--action-icon:#fff1d6}
+.dashboard-action.purple{--action-color:#693f99;--action-icon:#f1e8fc}
+.dashboard-action-icon{background:var(--action-icon);color:var(--action-color)}
+.dashboard-action-copy{flex:1;min-width:0;font-size:.875rem;line-height:1.3}
+.dashboard-action-copy strong{display:block;font-weight:700}
+.dashboard-action-copy > span{display:block;margin-top:.28rem;font-size:.83rem}
+.dashboard-action-arrow{flex:none;color:var(--action-color)}
+.dashboard-action-arrow{margin-inline-start:auto}
+.dashboard-featured .dashboard-action{min-height:94px;padding:.9rem clamp(.85rem,2vw,1.35rem);gap:.85rem}
+.dashboard-featured .dashboard-action-icon{width:44px;height:44px}
+.dashboard-featured .dashboard-action-copy strong{font:700 1.08rem/1.2 var(--display)}
+.dashboard-action.quote{--action-color:#fff;--action-icon:#ffffff29;background:#2547a7;color:#fff;border-color:#2547a7}
+.dashboard-action.quote:hover{background:#1b388e}
+.dashboard-action.quote .dashboard-action-copy > span{color:#edf2ff}
+.dashboard-action.booking{--action-color:#155845;--action-icon:#d5f0e4;background:#eaf7f2;border-color:#c7e8db;color:#123c32}
+.dashboard-action.booking:hover{background:#ddf1e9;border-color:#91cdb7}
+.dashboard-panels{align-items:start;margin-bottom:.75rem}
+.dashboard-panel{padding:clamp(.8rem,2vw,1.2rem)}
+.dashboard-panel .acc-section{margin:0 0 .85rem;gap:.65rem;flex-wrap:wrap}
+.dashboard-panel :is(.requests-heading,.dashboard-panel-heading) .acc-section{margin:0}
+.dashboard-panel-heading{display:flex;align-items:center;justify-content:space-between;gap:.65rem;margin-bottom:.85rem}
+.dashboard-panel .acc-empty{margin:0;background:#f6f8fc}
+.dashboard-panel .veh-card:last-child{margin-bottom:0}
+.dashboard-garage{margin-bottom:.75rem}
+.dashboard-vehicles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem}
+.dashboard-vehicles > .acc-empty{grid-column:1/-1}
+.dashboard-vehicles .veh-card{margin:0;background:#fff}
+.dashboard-vehicles .veh-banner{height:clamp(8.5rem,14vw,12rem)}
+.dashboard-panel .ticker-wrap{margin:.35rem 0 .65rem}
 .valuation-list{display:grid;gap:.75rem}
 .valuation-card{display:grid;grid-template-columns:1fr auto;align-items:center;gap:.75rem 1rem;padding:1rem;border:1px solid var(--line);border-radius:16px;background:#fff}
 .valuation-vehicle{display:flex;align-items:center;gap:.85rem;min-width:0}
@@ -1783,6 +1835,9 @@ nav .mtab-btn{text-decoration:none}
 .chat-compose button{min-height:44px;padding:8px 14px;border:0;border-radius:10px;background:var(--blue2);color:#fff;font:inherit;font-weight:650;cursor:pointer}
 .dashboard-workspace :is(.cc-form,.verifier-sec,.annuaire-section){margin:0 auto;max-width:100%}
 .dashboard-workspace .cc-form{width:100%}
+@media(min-width:960px){
+  .account-page:has(#account-body:not([hidden]) .dashboard-overview) .account-page-links{width:auto;margin-inline-start:auto}
+}
 @media(max-width:1060px){.nav-badge{display:none}}
 @media(max-width:850px){
   nav[aria-label="Navigation principale"]{padding-inline:max(1rem,env(safe-area-inset-left)) max(1rem,env(safe-area-inset-right));gap:.5rem}
@@ -1790,7 +1845,16 @@ nav .mtab-btn{text-decoration:none}
   .pwa-install-btn{padding:8px 10px}
   .pwa-install-label{display:none}
 }
-@media(max-width:500px){.dashboard-stats,.dashboard-actions{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:980px){.dashboard-stats{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:760px){.dashboard-actions{grid-template-columns:repeat(2,minmax(0,1fr))}.dashboard-panels{grid-template-columns:1fr}}
+@media(max-width:600px){
+  .acc-hero,.dashboard-featured,.dashboard-vehicles{grid-template-columns:1fr}
+  .account-page:has(#account-body:not([hidden]) .dashboard-overview) .account-page-links{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;padding:.15rem .2rem .35rem}
+  .account-page:has(#account-body:not([hidden]) .dashboard-overview) .account-page-links a{white-space:nowrap;flex:none}
+  .dashboard-vehicles .veh-banner{height:clamp(7.5rem,34vw,12rem)}
+}
+@media(max-width:440px){.dashboard-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.dashboard-actions{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.dashboard-stat,.dashboard-action{transition:none}}
 @media(max-width:420px){.profile-edit-page .ff2{grid-template-columns:1fr}}
 @media(max-width:640px){
   .overlay{align-items:flex-start;padding-top:max(12px,env(safe-area-inset-top))}
@@ -7420,6 +7484,8 @@ function renderAccount(){
 
   var pts = clientData.points||0;
   var vehicles = clientData.vehicles||[];
+  var member = isMember();
+  var email = clientData.email || clientUser?.email || '';
 
   var vehHtml = vehicles.length
     ? vehicles.map(function(v,i){
@@ -7453,38 +7519,54 @@ function renderAccount(){
 
   document.getElementById('account-body').innerHTML =
     '<div class="acc-hero">'
-    +'<div class="acc-name">Salut'+(clientData.prenom ? ' '+escHtml(clientData.prenom) : '')+' <span aria-hidden="true">👋</span></div>'
+    +'<div>'
+    +(member ? '<p class="acc-membership">Membre Greaz</p>' : '')
+    +'<h2 class="acc-name">Salut'+(clientData.prenom ? ' '+escHtml(clientData.prenom) : '')+' <span aria-hidden="true">👋</span></h2>'
+    +(email ? '<p class="acc-mail">'+escHtml(email)+'</p>' : '')
+    +'<a id="dashboard-next-booking" class="dashboard-next" href="#mes-rendez-vous" data-greaz-route="mes-rendez-vous" hidden>'
+    +'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16v14H4zM8 3v6m8-6v6M4 11h16"/></svg>'
+    +'<span><span class="dashboard-next-label">Prochain rendez-vous</span><time></time><span class="dashboard-next-garage" hidden></span><span class="dashboard-next-state"></span></span></a>'
+    +'</div>'
     +'<div class="loyalty" id="acc-loyalty">'+renderLoyaltyBalance(pts)+'</div>'
     +'</div>'
-    + (isMember() ? '' : '<div class="acc-join" onclick="goToSubscribe()">'
-        + '<div class="acc-join-l"><div class="acc-join-t">🛡️ Deviens membre Greaz</div>'
-        + '<div class="acc-join-d">Pour qu\'on s\'occupe de ton auto au complet — '+GREAZ_PRICE+'/mois</div></div>'
-        + '<div class="acc-join-btn">S\'abonner →</div>'
+    + (member ? '' : '<div class="acc-join dashboard-membership">'
+        + '<div class="acc-join-l"><div class="acc-join-t">Deviens membre Greaz</div>'
+        + '<div class="acc-join-d">Pour qu\'on s\'occupe de ton auto au complet · '+GREAZ_PRICE+'/mois</div></div>'
+        + '<button type="button" class="acc-join-btn" onclick="goToSubscribe()">S\'abonner →</button>'
         + '</div>')
     +GreazDashboard.render(clientData, getTier(pts).label)
     +'<div id="home-top-alert"></div><div id="home-transfer-banner"></div><div id="home-notif-banner"></div>'
     + renderCheckinCard()
 
+    +'<div class="dashboard-panels"><section class="dashboard-panel" aria-labelledby="acc-requests-title">'
     +'<div class="requests-heading"><h2 class="acc-section" id="acc-requests-title" tabindex="-1">Mes demandes</h2>'
     +(GreazEnvironment.local ? '<button type="button" class="signup-link" onclick="GreazClaim.enterProof()">Rattacher une demande</button>' : '')
     +'</div>'
-    +'<div id="acc-demandes"><div class="acc-loading">Chargement...</div></div>'
+    +'<div id="acc-demandes"><div class="acc-loading">Chargement...</div></div></section>'
 
-    +'<h2 class="acc-section" id="acc-rdvs-title" tabindex="-1">📅 Mes rendez-vous</h2>'
-    +'<div id="acc-rdvs"><div class="acc-loading">Chargement...</div></div>'
+    +'<section class="dashboard-panel" aria-labelledby="acc-rdvs-title"><h2 class="acc-section" id="acc-rdvs-title" tabindex="-1">Mes rendez-vous</h2>'
+    +'<div id="acc-rdvs"><div class="acc-loading">Chargement...</div></div></section></div>'
 
-    +'<div class="acc-section" id="acc-vehicles-title" tabindex="-1"><span>Mes véhicules</span> <button class="acc-add" onclick="openVehicleForm()">+ Ajouter</button></div>'
-    + vehHtml
+    +'<section class="dashboard-panel dashboard-garage" aria-labelledby="acc-vehicles-title">'
+    +'<div class="dashboard-panel-heading"><h2 class="acc-section" id="acc-vehicles-title" tabindex="-1">Mes véhicules</h2>'
+    +'<button type="button" class="acc-add" onclick="openVehicleForm()">+ Ajouter</button></div>'
+    +'<div class="dashboard-vehicles">'+vehHtml+'</div>'
     + vehClaimLinkHtml
+    +'</section>'
 
+    +'<div class="dashboard-panels"><section class="dashboard-panel" aria-labelledby="acc-maintenance-title">'
     +'<h2 class="acc-section" id="acc-maintenance-title" tabindex="-1">Prochain entretien</h2>'
     +(vehicles.length ? renderMaintenanceSection() : '<p class="request-contact">Ajoute un véhicule pour obtenir un plan d’entretien.</p>')
+    +'</section><section class="dashboard-panel" aria-labelledby="acc-fuel-title">'
     +'<h2 class="acc-section" id="acc-fuel-title" tabindex="-1">Prix du carburant et de la recharge</h2>'
     +'<div class="ticker-wrap" id="home-ticker-wrap"></div>'
     +'<button type="button" class="signup-link" onclick="renderMarketTicker(true)">Voir les prix près de moi</button>'
+    +'</section></div>'
+    +'<section class="dashboard-panel" aria-labelledby="acc-value-title">'
     +'<h2 class="acc-section" id="acc-value-title" tabindex="-1">Évaluation du véhicule</h2>'
     +'<div id="home-value-wrap" class="valuation-list"></div>'
     +(vehicles.length ? '' : '<div class="greaz-quick-links home-account-links"><a href="#evaluation" data-greaz-route="evaluation">Demander une évaluation</a></div>')
+    +'</section>'
 
     +'<div class="acc-join" onclick="openRentalForm()" style="margin-top:12px;background:linear-gradient(135deg,var(--green),#00875A);box-shadow:0 6px 20px rgba(0,168,98,.28)">'
     +'<div class="acc-join-l"><div class="acc-join-t">💰 Loue ton auto — jusqu\'à 50$/jour</div>'
@@ -8938,17 +9020,12 @@ function loadClientRdvs(targetId){
       ['requested','pending','confirmed','completed','cancelled','failed'].includes(request.appointment_state));
     const failed = [oldResult, linkedResult].some(result => result.status === 'rejected');
     const metric = document.getElementById('dashboard-bookings');
-    if(metric && !failed){
+    const next = document.getElementById('dashboard-next-booking');
+    if(!failed && (metric || next)){
       const today = new Intl.DateTimeFormat('fr-CA', { timeZone:'America/Toronto', year:'numeric', month:'2-digit', day:'2-digit' }).format();
       const upcoming = GreazDashboard.upcomingBookings(list, requests, today);
-      metric.textContent = upcoming.length.toLocaleString('fr-CA');
-      const next = document.getElementById('dashboard-next-booking');
-      next.hidden = !upcoming.length;
-      if(upcoming.length){
-        const first = upcoming[0];
-        const state = ['confirme','confirmed'].includes(first.state) ? 'Confirmé' : 'En attente de confirmation';
-        next.textContent = ['Prochain rendez-vous', fmtRdvDate(first.date), first.name, state].filter(Boolean).join(' · ');
-      }
+      if(metric) metric.textContent = upcoming.length.toLocaleString('fr-CA');
+      if(next) updateDashboardNextBooking(next, upcoming[0]);
     }
     if(!list.length && !requests.length && !failed){ showEmpty(); return; }
     list.sort(function(a,b){ return (b.date||'').localeCompare(a.date||''); });
@@ -8973,6 +9050,20 @@ function loadClientRdvs(targetId){
     if(el.isConnected && clientUser?.uid === uid) el.innerHTML = '<div class="acc-empty-mini">Impossible de charger tes rendez-vous.</div>';
   });
 }
+function updateDashboardNextBooking(link, booking){
+  link.hidden = !booking;
+  if(!booking) return;
+  const confirmed = ['confirme','confirmed'].includes(booking.state);
+  const date = link.querySelector('time');
+  const garage = link.querySelector('.dashboard-next-garage');
+  date.dateTime = booking.date;
+  date.textContent = fmtRdvDate(booking.date);
+  garage.textContent = booking.name || '';
+  garage.hidden = !booking.name;
+  link.toggleAttribute('data-confirmed', confirmed);
+  link.querySelector('.dashboard-next-state').textContent = confirmed ? 'Confirmé' : 'En attente de confirmation';
+}
+
 function fmtRdvDate(d){
   if(!d) return '—';
   try { return new Date(d+'T00:00:00').toLocaleDateString('fr-CA',{weekday:'long',day:'numeric',month:'long'}); }
