@@ -39,6 +39,7 @@ test('local accounts, saved requests, denied writes and retries against emulator
     elements['cc-form'] = { innerHTML: 'form', scrollIntoView() {} };
     const ctx = vm.createContext({
       document: { getElementById: id => elements[id] }, console: { error() {} },
+      GreazContact: require('../../greaz-contact.js'), GreazRequests: require('../../greaz-requests.js'),
       localStorage: { getItem: () => String(counter), setItem: (key, value) => { counter = Number(value); } },
       _ccProblem: 'Freins', clientUser: null, clientData: null,
       refreshMemberStatus: async () => {}, isMember: () => scenario.member,
@@ -70,7 +71,8 @@ test('local accounts, saved requests, denied writes and retries against emulator
       } }) }
     });
     ctx.window = ctx;
-    vm.runInContext(html.slice(start, end), ctx);
+    const sectorHelper = html.match(/^function legacyValuationSectorOnly\(\).*$/m)[0];
+    vm.runInContext(sectorHelper + '\n' + html.slice(start, end), ctx);
     await ctx.ccSubmit();
     assert.equal(saved.length, 0);
     assert.equal(metrics.snapshot().events.filter(row => row.event === 'record_saved').length, 0);

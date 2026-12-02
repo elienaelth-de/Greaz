@@ -2,15 +2,22 @@
 <html lang="fr">
 <head>
 <script src="greaz-environment.js?v=2"></script>
+<script src="greaz-supabase-config.js"></script>
 <script src="greaz-metrics.js"></script>
-<script src="greaz-drafts.js"></script>
+<script src="greaz-drafts.js?v=2"></script>
+<script src="greaz-contact.js"></script>
+<script src="greaz-session.js"></script>
+<script src="greaz-vehicles.js"></script>
+<script src="greaz-requests.js?v=2"></script>
+<script src="greaz-dashboard.js?v=5"></script>
 <script defer src="greaz-app-update.js"></script>
-<script defer src="greaz-accessibility.js"></script>
-<script src="greaz-local-signup.js?v=3"></script>
-<script src="greaz-local-vehicle.js?v=4"></script>
-<script src="greaz-claim.js?v=3"></script>
-<script src="greaz-request-progress.js?v=6"></script>
-<script defer src="greaz-short-request.js?v=12"></script>
+<script async src="https://cdn.jsdelivr.net/npm/sweetalert2@11.26.26/dist/sweetalert2.all.min.js" integrity="sha384-YSynQEAHJheMtXcWX0UbcX9moVoO5lqUapIunmQ0nJIYuYW3CdpHh4ckF/Loiasx" crossorigin="anonymous"></script>
+<script defer src="greaz-accessibility.js?v=2"></script>
+<script src="greaz-local-signup.js?v=4"></script>
+<script src="greaz-local-vehicle.js?v=6"></script>
+<script src="greaz-claim.js?v=5"></script>
+<script src="greaz-request-progress.js?v=8"></script>
+<script defer src="greaz-short-request.js?v=18"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Greaz — La mécanique, réinventée</title>
@@ -61,6 +68,7 @@
   --ink2:#FFFFFF;         /* tiroirs, cartes blanches */
   --ink3:#F4F4F4;         /* cartes grises */
   --surface:#F4F4F4;
+  --greaz-hero-photo:url('https://images.unsplash.com/photo-1645445522156-9ac06bc7a767?fm=jpg&q=70&w=1800&auto=format&fit=crop');
 
   /* Texte — noir Tesla, jamais 100% noir */
   --white:#171A20;        /* titres (variable "white" = couleur de titre) */
@@ -90,8 +98,8 @@ nav{position:fixed;top:0;left:0;right:0;z-index:100;height:56px;padding:0 2rem;d
 nav.nav-hide{transform:translateY(-100%)}
 .logo{font-family:var(--display);font-size:1.35rem;font-weight:800;letter-spacing:-.05em;color:var(--white)}
 .logo span{color:var(--blue)}
-.nav-links{display:flex;gap:4px;position:absolute;left:50%;transform:translateX(-50%)}
-.nav-link{padding:8px 16px;border-radius:8px;font-size:14px;font-weight:500;color:var(--white);text-decoration:none;transition:background .2s;cursor:pointer;background:none;border:none}
+.nav-links{display:flex;gap:4px}
+.nav-link{padding:8px 16px;border-radius:8px;font-size:14px;font-weight:500;color:var(--white);text-decoration:none;white-space:nowrap;transition:background .2s;cursor:pointer;background:none;border:none}
 .nav-link:hover{background:rgba(0,0,0,.05)}
 .nav-badge{font-size:12px;font-weight:500;padding:6px 12px;border-radius:8px;color:var(--muted)}
 
@@ -101,7 +109,7 @@ nav.nav-hide{transform:translateY(-100%)}
 /* Photo de fond : un mécanicien au travail (Unsplash, licence libre, usage commercial OK).
    URL vérifiée : photo-1645445522156-9ac06bc7a767 */
 .hero-bg{position:absolute;inset:0;z-index:0;
-  background:url('https://images.unsplash.com/photo-1645445522156-9ac06bc7a767?fm=jpg&q=70&w=1800&auto=format&fit=crop') center 40%/cover no-repeat;
+  background:var(--greaz-hero-photo) center 40%/cover no-repeat;
   filter:saturate(.9)}
 /* Voile blanc dégradé : la photo respire au milieu, la typo reste lisible partout */
 .hero-overlay{position:absolute;inset:0;z-index:1;pointer-events:none;
@@ -168,7 +176,7 @@ h1 .hl{color:var(--blue);-webkit-text-fill-color:currentColor;background:none}
 .cc-open-note{font-size:13px;color:var(--muted);font-weight:500}
 .cc-open-wrap.cc-gone{display:none}
 
-body.account-state-suspended :is(#home-dash,#overlay-account,#overlay-chat,#overlay-client,#overlay-booking,#terms-overlay,#cc-form,#short-request,#addr-input,#addr-active,#hero-addr,#nav-account-btn,#price-check,#toast-wrap){visibility:hidden!important;}
+body.account-state-suspended :is(#home-dash,#account-page,#overlay-client,#overlay-booking,#terms-overlay,#cc-form,#short-request,#addr-input,#addr-active,#hero-addr,#nav-account-wrap,#price-check,#toast-wrap,[data-client-messages]){visibility:hidden!important;}
 .cc-form{max-width:640px;margin:2.25rem auto 0;background:#fff;border:0.5px solid var(--line2);border-radius:24px;padding:30px;box-shadow:0 4px 34px rgba(23,26,32,.06);text-align:left}
 .cc-form-hidden{display:none}
 .cc-form.cc-reveal{display:block;animation:ccFormIn .45s var(--ease) both}
@@ -960,15 +968,6 @@ body.map-is-active .map-lock-btn{display:flex}
 .assist-details[open] .assist-toggle-ic{transform:rotate(180deg)}
 .assist-details summary::-webkit-details-marker{display:none}
 .assist-body-in{padding-top:1rem}
-.profile-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid rgba(23,26,32,.06)}
-.profile-row:last-child{border-bottom:none}
-.profile-row-l{font-size:11.5px;color:var(--faint);font-weight:600}
-.profile-row-v{font-size:12.5px;color:var(--white);font-weight:600;text-align:right}
-.profile-nudge{background:linear-gradient(135deg,rgba(26,60,255,.1),rgba(0,194,111,.06));border:1px solid rgba(26,60,255,.22);border-radius:var(--r2);padding:12px 14px;margin-bottom:1rem;cursor:pointer}
-.profile-nudge-t{font-size:12.5px;font-weight:700;color:var(--white);margin-bottom:5px}
-.profile-nudge-bar{height:5px;background:rgba(23,26,32,.08);border-radius:3px;overflow:hidden;margin-bottom:5px}
-.profile-nudge-fill{height:100%;background:linear-gradient(90deg,var(--blue),var(--green));border-radius:3px;transition:width .5s var(--ease)}
-.profile-nudge-d{font-size:11px;color:var(--muted)}
 .star-picker{display:flex;gap:8px;justify-content:center;margin:1.25rem 0}
 .star-btn{font-size:2.2rem;background:none;border:none;cursor:pointer;color:rgba(23,26,32,.14);transition:color .15s,transform .18s var(--spring);line-height:1}
 .star-btn:hover{transform:scale(1.18)}
@@ -1161,7 +1160,7 @@ footer p{font-size:12.5px;color:var(--faint);line-height:1.7}
 @keyframes fadeUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
 
 /* ═══ NAV COMPTE ═══ */
-.nav-right{display:flex;align-items:center;gap:6px}
+.nav-right{display:flex;align-items:center;gap:6px;flex:none}
 
 /* Bouton "Installer" — n'apparaît que si le navigateur propose
    l'installation de l'app (PWA). Caché par défaut. */
@@ -1176,6 +1175,8 @@ footer p{font-size:12.5px;color:var(--faint);line-height:1.7}
 .nav-account:active{transform:translateY(0) scale(.98)}
 .nav-acc-avatar{width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,var(--blue),var(--blue2));color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex-shrink:0}
 .nav-acc-avatar svg{width:16px;height:16px}
+.nav-acc-avatar img,.profile-avatar img{width:100%;height:100%;object-fit:cover;border-radius:inherit}
+.nav-account-label{max-inline-size:clamp(5.5rem,13vw,9rem);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .nav-account.logged{background:var(--bluelt);border-color:rgba(62,106,225,.25);color:var(--blue2)}
 .nav-account.logged .nav-acc-avatar{background:linear-gradient(135deg,var(--gold),#9A6F08)}
 .nav-avatar{width:22px;height:22px;border-radius:50%;background:linear-gradient(135deg,var(--blue),var(--green));display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:#fff}
@@ -1211,6 +1212,7 @@ footer p{font-size:12.5px;color:var(--faint);line-height:1.7}
 .veh-card{background:#FAFAFB;border:1px solid var(--line);border-radius:12px;margin-bottom:9px;transition:all .2s;overflow:hidden}
 .veh-card:hover{border-color:rgba(62,106,225,.4);background:var(--bluelt)}
 .veh-banner{width:100%;height:170px;display:block;object-fit:cover;background:linear-gradient(135deg,#EEF3FE,#E9F8F1)}
+.veh-banner[hidden],.veh-ic[hidden]{display:none}
 .veh-card-row{padding:1rem 1.1rem;display:flex;align-items:center;gap:13px}
 .veh-ic{width:42px;height:42px;border-radius:11px;background:linear-gradient(135deg,#EEF3FE,#E9F8F1);display:flex;align-items:center;justify-content:center;font-size:1.3rem;flex-shrink:0}
 .veh-name{font-size:14.5px;font-weight:700;color:var(--white)}
@@ -1251,7 +1253,6 @@ footer p{font-size:12.5px;color:var(--faint);line-height:1.7}
 .rdv-editor{padding:12px 16px;border-top:1px solid var(--line)}
 .rdv-editor .rdv-editor-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .rdv-editor-actions button{min-height:44px;width:auto;margin:0}
-.rdv-editor .rdv-remove-confirm{background:#9d211c}
 .rdv-editor p{font-size:13px;margin:0 0 10px}
 .request-contact,.request-refresh [role="status"]{color:var(--muted);font-size:12px}
 .request-appointment{width:100%;margin-top:4px;padding:9px 12px;border:1px solid var(--line2);border-radius:8px;background:#fff}
@@ -1665,54 +1666,216 @@ body.logged-in .hero-scroll{display:none}
 .chk-pdf-btn:hover{background:var(--bluelt)}
 body :is(button,a,input,textarea,select,summary,[tabindex]):focus-visible{outline:2px solid #2452bb;outline-offset:3px}
 .lp-fields .legacy-field-label{margin:0 0 4px}
+.auth-startup{display:none;padding:clamp(6rem,16vh,10rem) 1.25rem 3rem;min-height:65vh;max-width:55rem;margin:auto;color:var(--chrome)}
+.auth-startup p{margin-top:.5rem;color:var(--muted)}
+.auth-pending .auth-startup{display:block}
+.auth-pending :is(#home-page,#account-page){display:none}
+.auth-signed-in #hero-marketing,.auth-signed-in #home-quick-estimate{display:none}
+.auth-signed-in:not(.greaz-account-route) #home-page{display:none}
+#nav-client-maintenance{display:none}
+.auth-signed-in #nav-public-maintenance,.auth-signed-in #mtab-home{display:none}
+.auth-signed-in #nav-client-maintenance{display:inline-flex}
+.auth-signed-in .hero{min-height:auto;padding-block:6.5rem 2rem}
+.auth-signed-in .hero-scroll{display:none}
+.greaz-quick-links{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:1.15rem auto 0}
+.greaz-quick-links a,.greaz-quick-links button{display:inline-flex;align-items:center;min-height:44px;padding:8px 13px;border:1px solid var(--line2);border-radius:10px;background:#fff;color:var(--blue2);font:600 .85rem var(--body);text-decoration:none;cursor:pointer}
+.greaz-quick-links :is(a,button):hover{background:var(--bluelt)}
+.home-dashboard-title{font:700 clamp(1.45rem,4vw,2.1rem)/1.25 var(--display);color:var(--white);margin:0}
+.greaz-quick-links.home-account-links{justify-content:flex-start;margin:.8rem 0 1.4rem}
+.chat-cta{width:100%;font:inherit;text-align:left}
+.chat-cta-copy{display:grid;gap:2px;flex:1}
+.account-page{padding:clamp(5rem,12vh,7rem) clamp(1rem,5vw,2rem) 3rem;min-height:80vh;max-width:1050px;margin:auto}
+@media screen{
+  body.auth-signed-in.greaz-account-route{isolation:isolate}
+  body.auth-signed-in.greaz-account-route::before{
+    content:'';position:absolute;inset:0 0 auto;z-index:-1;pointer-events:none;height:clamp(30rem,80svh,54rem);
+    background:linear-gradient(180deg,rgba(255,255,255,.94),rgba(250,252,255,.79) 38%,rgba(250,252,255,.88) 68%,var(--ink)),
+      var(--greaz-hero-photo) center 40%/cover no-repeat;
+  }
+}
+.account-page .account-page-header{display:flex;flex-wrap:wrap;align-items:center;gap:.65rem 1.25rem;margin-bottom:1.5rem;padding-bottom:1rem;border-bottom:1px solid var(--line)}
+.account-page h1{font:700 clamp(1.65rem,4vw,2.4rem)/1.2 var(--display);color:var(--white);margin:0}
+.account-page #account-title:focus{outline:none}
+.account-page .account-page-links{justify-content:flex-start;margin:.65rem 0 0;width:100%}
+.account-page .account-page-links [aria-current="page"]{background:var(--bluelt);border-color:var(--blue)}
+.greaz-quick-links[hidden]{display:none}
+.account-page #account-body:has(#auth-login-form,#s-short-form){max-width:34rem}
+.account-page :is(h2,[tabindex="-1"]){scroll-margin-top:5.5rem}
+.greaz-account-route :is(#home-page,.fab){display:none}
+nav .mtab-btn{text-decoration:none}
+.nav-account-wrap{position:relative}
+.nav-account{font-family:inherit}
+.nav-account-chevron{width:14px;height:14px;display:none}
+.nav-account.logged .nav-account-chevron{display:block}
+.nav-account[aria-expanded="true"] .nav-account-chevron{transform:rotate(180deg)}
+.nav-account-menu{position:absolute;inset-block-start:calc(100% + 8px);inset-inline-end:0;width:min(15rem,calc(100vw - 2rem));padding:6px;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 30px rgba(23,26,32,.16)}
+.nav-account-menu[hidden]{display:none}
+.nav-account-menu :is(a,button){display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:8px 10px;border:0;border-radius:8px;color:var(--white);background:none;font:600 .875rem var(--body);text-decoration:none;text-align:start;cursor:pointer}
+.nav-account-menu :is(a,button):hover,.nav-account-menu [aria-current="page"]{background:var(--bluelt)}
+.nav-account-menu svg{width:18px;height:18px;flex:none;color:var(--blue2)}
+.nav-account-menu button{color:#a2231a}
+.nav-account-menu button svg{color:inherit}
+.nav-account-menu .chat-count{margin-inline-start:auto}
+.profile-edit-page{max-width:45rem;margin-inline:auto}
+.profile-photo-panel{display:flex;flex-wrap:wrap;align-items:center;gap:1rem;padding:1rem;background:var(--bluelt);border-radius:16px;margin-bottom:1rem}
+.profile-avatar{display:grid;place-items:center;flex:none;width:64px;height:64px;border-radius:50%;background:var(--blue2);color:#fff;font:700 1.5rem var(--display)}
+.profile-photo-copy{flex:1 1 14rem;min-width:0}
+.profile-photo-copy h2{font:700 1.1rem var(--display);margin:0;color:var(--white)}
+.profile-photo-copy p{font-size:.85rem;color:var(--muted);margin:.25rem 0 .5rem;overflow-wrap:anywhere}
+.profile-photo-actions{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem 1rem}
+.profile-photo-actions input{max-width:100%;font:inherit;font-size:.8rem}
+.profile-edit-page .form-section{padding:clamp(1rem,3vw,1.5rem);border:1px solid var(--line);border-radius:16px;margin-bottom:1rem}
+.profile-edit-actions{display:flex;flex-wrap:wrap;align-items:center;gap:.75rem}
+.profile-edit-actions .btn-submit{width:auto;margin:0}
+.profile-edit-actions a{padding:.6rem}
+.overlay{align-items:center;overflow:auto;padding:clamp(10px,3vh,24px) 12px}
+.overlay .drawer{margin:auto;max-height:100%;border-radius:18px;transform:none;box-shadow:0 12px 44px rgba(23,26,32,.2)}
+.overlay .drawer-handle{display:none}
+.overlay .drawer-header:not(.profile-header-bare){position:sticky;top:0;background:#fff;z-index:3}
+.toast-wrap,#cc-toast{inset-block-start:calc(66px + env(safe-area-inset-top));inset-block-end:auto!important}
+.swal2-container.greaz-confirmation{z-index:2400;font-family:var(--body)}
+.greaz-confirmation .swal2-popup{border-radius:18px}
+.greaz-confirmation .swal2-title{font-family:var(--display)}
+.dashboard-overview{margin:0 0 2rem}
+.dashboard-overview h2{font:700 1.2rem var(--display);color:var(--white);margin:1.5rem 0 .8rem}
+.dashboard-stats,.dashboard-actions{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr))}
+.dashboard-stat,.dashboard-action{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:14px;padding:13px;color:var(--white);text-decoration:none}
+.dashboard-stat{align-items:flex-start;flex-direction:column;background:#f6f8fd}
+.dashboard-stat:hover{background:var(--bluelt);border-color:var(--blue)}
+.dashboard-stat svg,.dashboard-action-icon svg{width:22px;height:22px;color:var(--blue2)}
+.dashboard-stat span{font-size:.78rem;color:var(--muted)}
+.dashboard-stat strong{font:700 1.1rem var(--display)}
+.dashboard-action{--action-color:#294eaa;--action-bg:#edf2ff;--action-icon:#dce7ff;position:relative;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:12px;min-height:106px;background:var(--action-bg);font-size:.875rem;font-weight:700;line-height:1.25;transition:border-color .2s,box-shadow .2s}
+.dashboard-action:hover{border-color:var(--action-color);box-shadow:0 4px 14px rgba(23,26,32,.09)}
+.dashboard-action.essential{--action-color:#fff;--action-bg:#3155b2;--action-icon:#4467c1;color:#fff}
+.dashboard-action.essential:hover{border-color:#182f79}
+.dashboard-action.green{--action-color:#10634f;--action-bg:#e9f7f0;--action-icon:#d3efe1}
+.dashboard-action.gold{--action-color:#815307;--action-bg:#fff6e6;--action-icon:#fbe8bc}
+.dashboard-action.purple{--action-color:#633a91;--action-bg:#f5effc;--action-icon:#eadcf8}
+.dashboard-action-icon{display:grid;place-items:center;width:38px;height:38px;flex:none;border-radius:10px;background:var(--action-icon)}
+.dashboard-action :is(.dashboard-action-icon svg,.dashboard-action-arrow svg){color:var(--action-color)}
+.dashboard-action-arrow{position:absolute;inset-block-start:14px;inset-inline-end:13px}
+.dashboard-action-arrow svg{width:15px;height:15px}
+.dashboard-action .chat-count{position:absolute;inset-block-start:12px;inset-inline-end:32px}
+.dashboard-next{margin:.75rem 0 0;font-size:.87rem;color:var(--muted)}
+.valuation-list{display:grid;gap:.75rem}
+.valuation-card{display:grid;grid-template-columns:1fr auto;align-items:center;gap:.75rem 1rem;padding:1rem;border:1px solid var(--line);border-radius:16px;background:#fff}
+.valuation-vehicle{display:flex;align-items:center;gap:.85rem;min-width:0}
+.valuation-icon{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:12px;background:#fff0d6;color:#815307}
+.valuation-icon svg{width:23px;height:23px}
+.valuation-vehicle h3{margin:0;font:700 1rem var(--display);overflow-wrap:anywhere}
+.valuation-vehicle p,.valuation-chart p{margin:.25rem 0 0;font-size:.8rem;color:var(--muted)}
+.valuation-action{display:inline-flex;justify-content:center;align-items:center;gap:.45rem;min-height:44px;padding:.55rem .8rem;border-radius:10px;background:var(--bluelt);color:var(--blue2);font-weight:700;font-size:.85rem;text-decoration:none}
+.valuation-action:hover{background:#dfe9ff;text-decoration:underline}
+.valuation-result{grid-column:1/-1;justify-self:start;padding:.28rem .6rem;border-radius:20px;background:#f3f4f6;color:var(--muted);font-size:.8rem}
+.valuation-result[data-available]{background:#e8f6ef;color:#10634f;font-weight:700}
+.valuation-chart{grid-column:1/-1}
+.valuation-chart .ticker-wrap{margin:0}
+@media(max-width:540px){.valuation-card{grid-template-columns:1fr}.valuation-action{grid-row:3;justify-self:start}}
+.chat-count{display:inline-grid;place-items:center;min-width:1.35rem;height:1.35rem;padding:0 4px;border-radius:20px;background:#a2231a;color:#fff;font-size:.7rem;font-weight:750}
+.chat-count[hidden],[data-client-messages][hidden]{display:none}
+.chat-announcement{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.chat-route .chat-count{margin-inline-start:4px}
+.chat-page-thread{border:1px solid var(--line);border-radius:16px;background:#fff;overflow:hidden}
+#chat-msgs{display:grid;align-content:start;gap:9px;overflow:auto;max-height:min(54dvh,540px);min-height:12rem;padding:1rem}
+.chat-compose{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line)}
+.chat-compose input{flex:1;min-width:0;padding:11px 14px;border:1px solid var(--line2);border-radius:12px;font:inherit}
+.chat-compose button{min-height:44px;padding:8px 14px;border:0;border-radius:10px;background:var(--blue2);color:#fff;font:inherit;font-weight:650;cursor:pointer}
+.dashboard-workspace :is(.cc-form,.verifier-sec,.annuaire-section){margin:0 auto;max-width:100%}
+.dashboard-workspace .cc-form{width:100%}
+@media(max-width:1060px){.nav-badge{display:none}}
+@media(max-width:850px){
+  nav[aria-label="Navigation principale"]{padding-inline:max(1rem,env(safe-area-inset-left)) max(1rem,env(safe-area-inset-right));gap:.5rem}
+  .nav-link{padding-inline:8px;font-size:.82rem}
+  .pwa-install-btn{padding:8px 10px}
+  .pwa-install-label{display:none}
+}
+@media(max-width:500px){.dashboard-stats,.dashboard-actions{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:420px){.profile-edit-page .ff2{grid-template-columns:1fr}}
+@media(max-width:640px){
+  .overlay{align-items:flex-start;padding-top:max(12px,env(safe-area-inset-top))}
+  .overlay .drawer{margin-block:0 auto;max-height:calc(100dvh - 24px)}
+  body[data-keyboard] .overlay .drawer{max-height:100%}
+  .auth-signed-in .hero{padding-block:5rem 1.5rem}
+  .greaz-quick-links{justify-content:flex-start}
+}
 </style>
 </head>
-<body>
+<body class="auth-pending">
 
 <nav aria-label="Navigation principale">
-  <div class="logo">Gre<span>az</span></div>
+  <a class="logo" href="#accueil" data-greaz-route="accueil" aria-label="Greaz, accueil" style="text-decoration:none">Gre<span>az</span></a>
   <div class="nav-links">
-    <button class="nav-link" onclick="ccRevealMap('')">Carte</button>
-    <button class="nav-link" onclick="openDrawer('client',this)" id="nav-request" aria-controls="short-request" aria-expanded="false" hidden>Demander une soumission</button>
-    <button class="nav-link" onclick="ccScrollToForm('home',this)" id="nav-legacy-request" aria-controls="cc-form" aria-expanded="false">Demander une soumission</button>
-    <a class="nav-link" href="greaz-entretien.html">🔧 Vérifier mon auto</a>
+    <a class="nav-link" href="#carte" data-greaz-route="carte">Carte</a>
+    <a class="nav-link" href="#soumission" data-greaz-route="soumission" id="nav-request" aria-controls="short-request" aria-expanded="false" hidden>Demander une soumission</a>
+    <a class="nav-link" href="#soumission" data-greaz-route="soumission" id="nav-legacy-request" aria-controls="cc-form" aria-expanded="false">Demander une soumission</a>
+    <a class="nav-link" id="nav-public-maintenance" href="greaz-entretien.html">Vérifier mon auto</a>
+    <a class="nav-link" id="nav-client-maintenance" href="#entretien" data-greaz-route="entretien">Entretien</a>
   </div>
   <div class="nav-right">
     <div class="nav-badge">🇨🇦 Québec</div>
-    <button class="pwa-install-btn" id="pwa-install-btn" onclick="installPwa()">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 21h16"/></svg>
+    <button class="pwa-install-btn" id="pwa-install-btn" aria-label="Installer Greaz" onclick="installPwa()">
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 21h16"/></svg>
       <span class="pwa-install-label">Installer</span>
     </button>
-    <button class="nav-account" id="nav-account-btn" onclick="openAccount()">
-      <span class="nav-acc-avatar" id="nav-acc-avatar">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.5-6 8-6s8 2 8 6"/></svg>
-      </span>
-      <span id="nav-account-label">Mon espace</span>
-      <span class="nav-alert-badge" id="nav-alert-badge"></span>
-    </button>
+    <div class="nav-account-wrap" id="nav-account-wrap">
+      <button type="button" class="nav-account" id="nav-account-btn">
+        <span class="nav-acc-avatar" id="nav-acc-avatar" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.5-6 8-6s8 2 8 6"/></svg>
+        </span>
+        <span class="nav-account-label" id="nav-account-label">Mon espace</span>
+        <span class="chat-count" id="nav-account-unread" hidden aria-hidden="true"></span>
+        <svg class="nav-account-chevron" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+        <span class="nav-alert-badge" id="nav-alert-badge"></span>
+      </button>
+      <div class="nav-account-menu" id="nav-account-menu" hidden>
+        <a href="#mon-espace" data-greaz-route="mon-espace"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 3h7v7H3zm11 0h7v7h-7zM3 14h7v7H3zm11 0h7v7h-7z"/></svg>Tableau de bord</a>
+        <a href="#mon-profil" data-greaz-route="mon-profil"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a8 6 0 0 1 16 0v1"/></svg>Mon profil</a>
+        <a href="#messages" data-greaz-route="messages"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v12H9l-5 4zM8 9h8m-8 3h5"/></svg>Messages <span class="chat-count" data-chat-count hidden aria-hidden="true"></span></a>
+        <button type="button" id="nav-account-logout"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4v16h7m-1-8h11m-4-4 4 4-4 4"/></svg>Me déconnecter</button>
+      </div>
+    </div>
   </div>
 </nav>
 
 <nav aria-label="Navigation mobile" class="mobile-tabbar" id="mobile-tabbar">
-  <button class="mtab-btn active" id="mtab-home" aria-current="true" onclick="mtabGo('home')">
+  <a class="mtab-btn active" id="mtab-home" aria-current="page" href="#accueil" data-greaz-route="accueil">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>
     Accueil
-  </button>
-  <button class="mtab-btn" id="mtab-rdv" onclick="mtabGo('rdv', this)">
+  </a>
+  <a class="mtab-btn" id="mtab-rdv" href="#soumission" data-greaz-route="soumission">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="M12 14v4M10 16h4"/></svg>
     Soumission
-  </button>
-  <button class="mtab-btn" id="mtab-hist" onclick="mtabGo('hist')">
+  </a>
+  <a class="mtab-btn" id="mtab-hist" href="#historique" data-greaz-route="historique">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 7v5l3 3"/></svg>
     Historique
-  </button>
-  <button class="mtab-btn" id="mtab-account" onclick="mtabGo('account')">
+  </a>
+  <a class="mtab-btn chat-route" id="mtab-messages" href="#messages" data-greaz-route="messages" data-client-messages hidden>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 4h16v12H9l-5 4zM8 9h8m-8 3h5"/></svg>
+    Messages <span class="chat-count" data-chat-count hidden aria-hidden="true"></span>
+  </a>
+  <a class="mtab-btn" id="mtab-account" href="#mon-espace" data-greaz-route="mon-espace">
     <span class="mtab-alert-badge" id="mtab-alert-badge"></span>
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.5-6 8-6s8 2 8 6"/></svg>
     Mon espace
-  </button>
+  </a>
 </nav>
 
+<span id="chat-announcement" class="chat-announcement" role="status"></span>
+<main class="auth-startup" aria-labelledby="auth-startup-title">
+  <h1 id="auth-startup-title">Greaz</h1>
+  <p id="auth-startup-message" role="status">Vérification de ta session…</p>
+  <button type="button" class="signup-link" id="auth-startup-retry" onclick="location.reload()" hidden>Réessayer</button>
+</main>
+<script>
+  setTimeout(function(){
+    if(!document.body.classList.contains('auth-pending')) return;
+    document.getElementById('auth-startup-message').textContent = 'La connexion à Greaz prend plus de temps que prévu.';
+    document.getElementById('auth-startup-retry').hidden = false;
+  }, 6500);
+</script>
+<main id="home-page">
 <section class="hero">
   <div class="hero-bg"></div>
   <div class="hero-overlay"></div>
@@ -1739,6 +1902,13 @@ body :is(button,a,input,textarea,select,summary,[tabindex]):focus-visible{outlin
     <div class="cc-open-wrap" id="cc-open-wrap">
       <button class="cc-open-btn" aria-controls="cc-form" aria-expanded="false" onclick="ccOpenForm('home', null, null, this)">Décris ton problème <span class="cc-open-arrow">→</span></button>
       <div class="cc-open-note">Demande une soumission. Un rendez-vous se confirme ensuite.</div>
+    </div>
+    <div class="greaz-quick-links" aria-label="Accès rapides">
+      <a href="#carte" data-greaz-route="carte">Trouver un garage</a>
+      <a href="#carte" data-greaz-route="carte">Demander un rendez-vous</a>
+      <a href="#prix" data-greaz-route="prix">Vérifier un prix</a>
+      <a href="greaz-entretien.html">Plan d’entretien</a>
+      <button type="button" id="home-quick-estimate" onclick="lpTryShow()">Estimation rapide</button>
     </div>
 
     <!-- FORMULAIRE CONCIERGERIE (caché au départ) -->
@@ -1786,8 +1956,14 @@ body :is(button,a,input,textarea,select,summary,[tabindex]):focus-visible{outlin
           <input class="cc-inp" id="cc-phone" placeholder="Téléphone *" type="tel" inputmode="tel" autocomplete="tel" >
           <label class="legacy-field-label" for="cc-email">Courriel (requis)</label>
           <input class="cc-inp" id="cc-email" placeholder="Courriel *" type="email" inputmode="email" autocomplete="email" >
-          <label class="legacy-field-label" for="cc-address">Adresse complète (requise)</label>
-          <input class="cc-inp" id="cc-address" autocomplete="street-address" placeholder="📍 Ton adresse complète (numéro, rue, ville) *">
+          <div id="cc-street-location">
+            <label class="legacy-field-label" for="cc-address">Adresse complète (requise)</label>
+            <input class="cc-inp" id="cc-address" autocomplete="street-address" placeholder="📍 Ton adresse complète (numéro, rue, ville) *">
+          </div>
+          <div id="cc-valuation-location" hidden>
+            <label class="legacy-field-label" for="cc-valuation-sector">Ville ou code postal (requis)</label>
+            <input class="cc-inp" id="cc-valuation-sector" placeholder="Ex. Laval ou H7T 1R3" maxlength="120">
+          </div>
         </div>
       </div>
 
@@ -1882,7 +2058,7 @@ body :is(button,a,input,textarea,select,summary,[tabindex]):focus-visible{outlin
           <section class="cc-fields-section" aria-labelledby="short-vehicle-heading">
             <div class="cc-fields-heading">
               <h3 id="short-vehicle-heading">Ton véhicule</h3>
-              <span class="cc-field-note">Facultatif</span>
+              <span class="cc-field-note" id="short-vehicle-hint">Facultatif</span>
             </div>
             <div class="cc-field cc-vehicle-picker" id="short-vehicle-picker" hidden>
               <label for="short-vehicle-choice">Véhicule pour cette demande</label>
@@ -1956,10 +2132,6 @@ body :is(button,a,input,textarea,select,summary,[tabindex]):focus-visible{outlin
 
 <!-- Tableau de bord permanent, visible seulement pour un usager connecté —
      remplace la place que prenait la page marketing (voir renderHomeDashboard()). -->
-<section class="home-dash" id="home-dash">
-  <div id="home-dash-body"></div>
-</section>
-
 <section class="annuaire-section cc-map-hidden" id="annuaire">
   <div class="annuaire-header">
     <div class="section-label">Annuaire Greaz</div>
@@ -2131,6 +2303,23 @@ body :is(button,a,input,textarea,select,summary,[tabindex]):focus-visible{outlin
   </div>
 </section>
 
+</main>
+<main class="account-page" id="account-page" aria-labelledby="account-title" hidden>
+  <header class="account-page-header">
+    <h1 id="account-title" tabindex="-1">Mon espace Greaz</h1>
+    <div class="account-page-links greaz-quick-links" role="navigation" aria-label="Dans mon espace" id="account-page-links" hidden>
+      <a href="#mon-espace" data-greaz-route="mon-espace">Tableau de bord</a>
+      <a href="#mes-demandes" data-greaz-route="mes-demandes">Demandes</a>
+      <a href="#mes-rendez-vous" data-greaz-route="mes-rendez-vous">Rendez-vous</a>
+      <a href="#mes-vehicules" data-greaz-route="mes-vehicules">Véhicules</a>
+      <a href="#historique" data-greaz-route="historique">Historique</a>
+      <a class="chat-route" href="#messages" data-greaz-route="messages">Messages <span class="chat-count" data-chat-count hidden aria-hidden="true"></span></a>
+      <a href="#mon-profil" data-greaz-route="mon-profil">Profil</a>
+    </div>
+  </header>
+  <div id="account-body"></div>
+  <div id="account-workspace" class="dashboard-workspace" hidden></div>
+</main>
 <footer>
   <div class="footer-logo">Gre<span>az</span></div>
   <p style="margin-bottom:.6rem">La plateforme automobile au Québec</p>
@@ -2169,30 +2358,12 @@ body :is(button,a,input,textarea,select,summary,[tabindex]):focus-visible{outlin
     <div class="drawer-body" id="booking-drawer-body"></div>
   </div>
 </div>
-<div class="overlay" id="overlay-account" role="dialog" aria-modal="true" aria-labelledby="account-title" tabindex="-1" onclick="if(event.target===this)closeDrawer('account')">
-  <div class="drawer"><div class="drawer-handle"></div>
-    <div class="drawer-header"><span class="drawer-title" id="account-title">Mon espace Greaz</span><button type="button" class="close-btn" aria-label="Fermer" onclick="closeDrawer('account')">✕</button></div>
-    <div class="drawer-body" id="account-body"></div>
-  </div>
-</div>
 <div class="overlay" id="overlay-review" role="dialog" aria-modal="true" aria-labelledby="review-drawer-title" tabindex="-1" onclick="if(event.target===this)closeDrawer('review')">
   <div class="drawer"><div class="drawer-handle"></div>
     <div class="drawer-header"><span class="drawer-title" id="review-drawer-title">⭐ Laisser un avis</span><button type="button" class="close-btn" aria-label="Fermer" onclick="closeDrawer('review')">✕</button></div>
     <div class="drawer-body" id="review-drawer-body"></div>
   </div>
 </div>
-<div class="overlay" id="overlay-chat" role="dialog" aria-modal="true" aria-labelledby="chat-drawer-title" tabindex="-1" onclick="if(event.target===this)closeChatDrawer()">
-  <div class="drawer" style="max-height:88vh;display:flex;flex-direction:column">
-    <div class="drawer-handle"></div>
-    <div class="drawer-header"><span class="drawer-title" id="chat-drawer-title">💬 Discuter avec Greaz</span><button type="button" class="close-btn" aria-label="Fermer" onclick="closeChatDrawer()">✕</button></div>
-    <div id="chat-msgs" style="flex:1;overflow-y:auto;padding:0 1.5rem;display:flex;flex-direction:column;gap:9px;min-height:220px"></div>
-    <div style="padding:.9rem 1.25rem calc(1rem + env(safe-area-inset-bottom));display:flex;gap:8px;border-top:1px solid var(--line);margin-top:.75rem">
-      <input id="chat-input" type="text" aria-label="Ton message" placeholder="Écris ton message..." style="flex:1;padding:11px 14px;border:1.5px solid var(--line);border-radius:22px;font-size:14px;font-family:inherit" onkeydown="if(event.key==='Enter')sendClientChatMessage()">
-      <button type="button" aria-label="Envoyer le message" onclick="sendClientChatMessage()" style="width:44px;height:44px;border-radius:50%;border:none;background:var(--blue);color:#fff;font-size:17px;cursor:pointer;flex-shrink:0">➤</button>
-    </div>
-  </div>
-</div>
-
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -2233,8 +2404,8 @@ var db = firebase.firestore();
    que ce soit — même niveau de sécurité qu'avant, sans carte de crédit.
    À REMPLACER : mets ici l'URL de TA fonction et ta clé publique "anon"
    une fois ton projet Supabase créé (Project Settings → API). */
-var SUPABASE_FUNCTION_URL = GreazEnvironment.serviceUrl('upload-file', 'https://cvgdrhxkevneswowtxrt.supabase.co/functions/v1/upload-file');
-var SUPABASE_ANON_KEY = 'sb_publishable_q0SPPhiweAWf3WNULK-7qQ_n2O_9IgG';
+var SUPABASE_FUNCTION_URL = GreazEnvironment.serviceUrl('upload-file', GreazSupabase.functionsUrl + 'upload-file');
+var SUPABASE_ANON_KEY = GreazSupabase.anonKey;
 
 function uploadViaFunction(file, purpose, targetUid, extra){
   if(!file) return Promise.resolve(null);
@@ -2268,7 +2439,7 @@ function uploadViaFunction(file, purpose, targetUid, extra){
    déjà affichée dans le panneau. Appel "fire-and-forget" : si ça échoue
    (pas de connexion, fonction pas encore déployée, etc.), ça ne bloque
    jamais l'envoi de la demande du client — on avale l'erreur en silence. */
-var SUPABASE_SEND_PUSH_URL = GreazEnvironment.serviceUrl('send-push', 'https://cvgdrhxkevneswowtxrt.supabase.co/functions/v1/send-push');
+var SUPABASE_SEND_PUSH_URL = GreazEnvironment.serviceUrl('send-push', GreazSupabase.functionsUrl + 'send-push');
 function notifyAdminsPush(purpose, name, extra){
   try {
     fetch(SUPABASE_SEND_PUSH_URL, {
@@ -2283,10 +2454,10 @@ function notifyAdminsPush(purpose, name, extra){
    Même mécanique que côté admin : le client accepte une fois de recevoir
    des notifications, son téléphone/ordi s'abonne, et le garage peut
    ensuite lui envoyer une vraie alerte même si l'app est fermée. */
-var SUPABASE_SAVE_SUBSCRIPTION_URL = GreazEnvironment.serviceUrl('save-push-subscription', 'https://cvgdrhxkevneswowtxrt.supabase.co/functions/v1/save-push-subscription');
+var SUPABASE_SAVE_SUBSCRIPTION_URL = GreazEnvironment.serviceUrl('save-push-subscription', GreazSupabase.functionsUrl + 'save-push-subscription');
 var VAPID_PUBLIC_KEY = 'BGR9yNl_mysEQ7LHPMnzipdqlp7s6AmrQC1_xBcZxlQtz1yCAwvmF7e0ppvbn73XXSDF3J9QwTXwMCEQNXfRfvQ';
-var SUPABASE_GAS_PRICES_URL = GreazEnvironment.serviceUrl('nearby-gas-prices', 'https://cvgdrhxkevneswowtxrt.supabase.co/functions/v1/nearby-gas-prices');
-var SUPABASE_EV_CHARGING_URL = GreazEnvironment.serviceUrl('nearby-ev-charging', 'https://cvgdrhxkevneswowtxrt.supabase.co/functions/v1/nearby-ev-charging');
+var SUPABASE_GAS_PRICES_URL = GreazEnvironment.serviceUrl('nearby-gas-prices', GreazSupabase.functionsUrl + 'nearby-gas-prices');
+var SUPABASE_EV_CHARGING_URL = GreazEnvironment.serviceUrl('nearby-ev-charging', GreazSupabase.functionsUrl + 'nearby-ev-charging');
 
 function urlBase64ToUint8Array(base64String){
   var padding = '='.repeat((4 - base64String.length % 4) % 4);
@@ -2549,20 +2720,31 @@ function loadSavingsCounter(){
   }).catch(function(){ el.textContent = '14 000 $'; });
 }
 
-/* Calcule une fourchette à partir des vrais prix soumis.
-   Filtre les valeurs aberrantes, prend l'intervalle 25e–75e percentile.
-   Retourne null si pas assez de données fiables. */
-function computeRealRange(prices){
-  var valid = prices.filter(function(p){ return typeof p==='number' && p>0 && p<100000; });
-  if(valid.length < 8) return null;   // seuil : au moins 8 vrais prix
-  var sorted = valid.slice().sort(function(a,b){ return a-b; });
-  var median = sorted[Math.floor(sorted.length/2)];
-  // Retire les erreurs de saisie évidentes (moins de 20% ou plus de 4x la médiane)
-  var clean = sorted.filter(function(p){ return p >= median*0.2 && p <= median*4; });
+/* Les dates décrivent uniquement les soumissions retenues dans la fourchette. */
+function computeRealRange(submissions, now = Date.now()){
+  var valid = submissions.filter(function(row){ return typeof row.price==='number' && row.price>0 && row.price<100000; });
+  if(valid.length < 8) return null;
+  var sorted = valid.sort(function(a,b){ return a.price-b.price; });
+  var median = sorted[Math.floor(sorted.length/2)].price;
+  var clean = sorted.filter(function(row){ return row.price >= median*0.2 && row.price <= median*4; });
   if(clean.length < 8) return null;
-  var p25 = clean[Math.floor(clean.length*0.25)];
-  var p75 = clean[Math.floor(clean.length*0.75)];
-  return { min:Math.round(p25), max:Math.round(p75), count:clean.length, median:median };
+  var dates = clean.map(function(row){ return row.created_at?.toMillis?.(); })
+    .filter(function(ms){ return Number.isFinite(ms) && ms > 0 && ms <= now; });
+  return {
+    min: Math.round(clean[Math.floor(clean.length*0.25)].price),
+    max: Math.round(clean[Math.floor(clean.length*0.75)].price),
+    count: clean.length,
+    oldest: dates.length ? Math.min(...dates) : null,
+    newest: dates.length ? Math.max(...dates) : null,
+    undated: clean.length - dates.length
+  };
+}
+
+function priceSamplePeriod(range){
+  if(!range.newest) return 'Dates de soumission inconnues.';
+  var format = new Intl.DateTimeFormat('fr-CA', { day:'numeric', month:'long', year:'numeric', timeZone:'America/Toronto' });
+  var period = 'Dates de soumission : '+format.formatRange(range.oldest, range.newest)+'.';
+  return period + (range.undated ? ' Date manquante pour '+range.undated+' prix.' : '');
 }
 
 var priceCheckVersion = 0;
@@ -2604,7 +2786,7 @@ async function checkPrice(){
   if(GreazEnvironment.local && (!document.getElementById('pc-price').reportValidity() || !odometer.reportValidity())) return;
   var odometerKm = odometer.value === '' ? null : Number(odometer.value);
 
-  // Fourchette estimée (moyennes du marché) + ajustement véhicule
+  // Barème interne et ajustements indicatifs.
   var factor = 1;
   var LUXE = ['BMW','Mercedes-Benz','Audi','Lexus','Acura','Volvo','Tesla'];
   if(make && LUXE.indexOf(make) !== -1) factor *= 1.35;
@@ -2620,36 +2802,30 @@ async function checkPrice(){
   var real = null;
   try {
     var snap = await db.collection('price_checks').where('repair','==',repair).limit(600).get();
-    var prices = snap.docs.map(function(d){ return d.data().price; });
-    real = computeRealRange(prices);
+    real = computeRealRange(snap.docs.map(function(d){ return d.data(); }));
   } catch(e){ console.log('Lecture price_checks:', e && e.message); }
   if(!isClientSession(session) || (GreazEnvironment.local && version !== priceCheckVersion)) return;
 
   var min, max, isReal, sourceHtml;
   if(real){
     min = real.min; max = real.max; isReal = true;
-    sourceHtml = '<div class="pc-source real">✓ Basé sur <b>'+real.count+' prix réels</b> soumis par des Québécois</div>';
+    sourceHtml = '<div class="pc-source real"><b>'+real.count+' prix déclarés</b> à Greaz pour cette catégorie</div>';
   } else {
     min = estMin; max = estMax; isReal = false;
-    sourceHtml = '<div class="pc-source est">📊 Estimation basée sur les moyennes du marché</div>';
+    sourceHtml = '<div class="pc-source est">Barème indicatif Greaz · aucun prix déclaré utilisé</div>';
   }
-  var mid = (min + max) / 2;
-
   var cls, emoji, title, economie = 0;
-  if(prix <= max * 0.9){
-    cls = 'green'; emoji = '🟢';
-    title = prix < min ? 'Excellent prix !' : 'Bon prix, tu es dans la norme';
-  } else if(prix <= max * 1.1){
+  if(prix < min){
+    cls = 'green'; emoji = '🟢'; title = 'Sous la fourchette indicative';
+  } else if(prix <= max){
     cls = 'yellow'; emoji = '🟡';
-    title = 'Prix correct, mais tu peux comparer';
+    title = 'Dans la fourchette indicative';
   } else {
     cls = 'red'; emoji = '🔴';
-    title = 'Tu payes probablement trop cher';
-    economie = Math.round(prix - mid);
+    title = 'Au-dessus de la fourchette indicative';
+    economie = Math.round(prix - (min + max) / 2);
   }
 
-  var vehParts = [year, make].filter(Boolean).join(' ');
-  var vehTxt = vehParts ? ' sur une '+vehParts : '';
   var fmt = function(n){ return n.toLocaleString('fr-CA'); };
   var repairLabel = b.label.replace(/^[^\s]+\s/,'');
 
@@ -2657,20 +2833,17 @@ async function checkPrice(){
     '<div class="pc-verdict-emoji">'+emoji+'</div>'
     +'<div class="pc-verdict-title">'+title+'</div>'
     + sourceHtml
-    +'<div class="pc-range">Pour <b>'+repairLabel+'</b>'+vehTxt+', le prix habituel au Québec est de <b>'+fmt(min)+' $ à '+fmt(max)+' $</b>.<br>Tu as payé <b>'+fmt(prix)+' $</b>.</div>';
-
-  if(economie > 0){
-    html += '<div class="pc-economie">Tu pourrais économiser environ<span class="big">~'+fmt(economie)+' $</span></div>';
-  }
+    +'<div class="pc-range">Pour <b>'+repairLabel+'</b>, la fourchette est de <b>'+fmt(min)+' $ à '+fmt(max)+' $ CA</b>.<br>Montant saisi : <b>'+fmt(prix)+' $ CA</b>.</div>'
+    +'<div class="pc-disclaimer">'+(isReal
+        ? priceSamplePeriod(real)+' Les dates indiquent quand les montants ont été soumis. La fourchette couvre les 25e à 75e percentiles des montants retenus, toutes villes et tous véhicules confondus.'
+        : 'Date des données de référence inconnue. Barème conçu pour le Québec, avec ajustements indicatifs selon la marque et l’année, si renseignées.')
+    +' Les travaux précis, les pièces, la main-d’œuvre et les taxes peuvent varier d’un devis à l’autre.</div>';
 
   html += '<button type="button" class="pc-cta-map">'
     + 'Demander une soumission'
     + '<span class="pc-cta-sub">Reprendre les renseignements de ton comparatif</span>'
     + '</button>'
-    +'<button class="pc-cta-secondary" onclick="document.getElementById(\'annuaire\').scrollIntoView({behavior:\'smooth\'})"><span class="map-ico">🗺️</span> Voir les garages sur la carte</button>'
-    +'<div class="pc-disclaimer">'+(isReal
-        ? 'Fourchette calculée à partir des prix réels soumis par les utilisateurs de Greaz. Compare toujours avec un devis.'
-        : 'Estimation indicative basée sur les prix moyens au Québec. Les prix réels varient selon le véhicule, les pièces et la main-d\'œuvre. Compare toujours avec un devis.')+'</div>';
+    +'<button class="pc-cta-secondary" onclick="document.getElementById(\'annuaire\').scrollIntoView({behavior:\'smooth\'})"><span class="map-ico">🗺️</span> Voir les garages sur la carte</button>';
 
   resultEl.className = 'pc-result show '+cls;
   resultEl.innerHTML = html;
@@ -2683,7 +2856,7 @@ async function checkPrice(){
         city:cityInput, make:make, model:model, year:year, mileageBand:km, odometer:odometerKm
       });
     } else {
-      openQuoteRequest(repair, prix, economie);
+      openQuoteRequest(repair, prix);
     }
   });
   resultEl.scrollIntoView({ behavior:'smooth', block:'nearest' });
@@ -2722,7 +2895,7 @@ var MAKE_MAP = {
 /* ═══════════ FORMULAIRE CONCIERGERIE (hero) ═══════════ */
 var _ccProblem = '';
 var _ccRec = null;
-var legacyDraftFields = ['cc-vehicle','cc-year','cc-km','cc-name','cc-surname','cc-phone','cc-email','cc-address','cc-desc','cc-referral'];
+var legacyDraftFields = ['cc-vehicle','cc-year','cc-km','cc-name','cc-surname','cc-phone','cc-email','cc-address','cc-valuation-sector','cc-desc','cc-referral'];
 var legacyDraftStore = null;
 var legacyDraftChanged = false;
 function saveLegacyDraft(){
@@ -2784,24 +2957,48 @@ function markRequestOpen(open){
   });
 }
 
-function ccOpenForm(point, context, vehicleId, trigger){
+function ccOpenForm(point, context, vehicleId, trigger, service){
+  navigateGreaz(service || 'soumission', { display:false });
+  if(!greazAuthReady) return;
   markRequestOpen(true);
   var wrap = document.getElementById('cc-open-wrap');
   if(GreazEnvironment.local){
     wrap.classList.add('cc-gone');
-    openShortRequest(point, context, vehicleId, trigger);
+    openShortRequest(point, context, vehicleId, trigger, service);
     return;
   }
   var form = document.getElementById('cc-form');
   legacyRequestTrigger = trigger || document.activeElement;
   if(wrap) wrap.classList.add('cc-gone');
   if(form){
+    if(service && !form.querySelector('#legacy-request-form')) resetLegacyRequestForm();
     form.classList.remove('cc-form-hidden');
     form.classList.add('cc-reveal');
+    const sectorOnly = legacyValuationSectorOnly();
+    const streetLocation = document.getElementById('cc-street-location');
+    const valuationLocation = document.getElementById('cc-valuation-location');
+    if(streetLocation) streetLocation.hidden = sectorOnly;
+    if(valuationLocation) valuationLocation.hidden = !sectorOnly;
     ccPrefillIfLoggedIn();
     ccUpdateReferralField();
     restoreLegacyDraft();
-    document.getElementById('legacy-request-title')?.focus({ preventScroll:true });
+    if(sectorOnly){
+      const sector = document.getElementById('cc-valuation-sector');
+      if(!sector.value) sector.value = GreazDashboard.profileSector(clientData || {});
+    }
+    const vehicle = service === 'evaluation' && vehicleId && clientData?.vehicles?.find(v => v.vehicle_id === vehicleId);
+    if(vehicle){
+      document.getElementById('cc-vehicle').value = [vehicle.make, vehicle.model].filter(Boolean).join(' ');
+      document.getElementById('cc-year').value = vehicle.year ?? '';
+      document.getElementById('cc-km').value = vehicle.km ?? '';
+    }
+    const title = document.getElementById('legacy-request-title');
+    if(title){
+      title.textContent = GreazDashboard.services[service]?.title || 'Demande de soumission';
+      const description = document.getElementById('cc-desc');
+      if(service && !description.value) description.value = title.textContent + ' — ';
+    }
+    title?.focus({ preventScroll:true });
     clientTimeout(function(){ form.scrollIntoView({behavior:'smooth',block:'center'}); }, 120);
   }
 }
@@ -2818,13 +3015,16 @@ function openVehicleQuote(event){
   event.stopPropagation();
   var button = event.currentTarget;
   var point = button.dataset.entry;
-  if(point === 'account') closeDrawer('account', false);
   ccOpenForm(point, null, button.dataset.vehicleId, button);
 }
 
 /* Referme le formulaire concierge sans envoyer de demande — remet le bouton
    "Décris ton problème" en place. Appelé par le ✕ du formulaire. */
-function ccCloseForm(){
+function ccCloseForm({ keepRoute = false } = {}){
+  if(!keepRoute && greazQuoteRoute(greazRoute())){
+    navigateGreaz(clientUser ? 'mon-espace' : 'accueil', { replace:true, jump:false });
+    return;
+  }
   markRequestOpen(false);
   var wrap = document.getElementById('cc-open-wrap');
   var form = document.getElementById('cc-form');
@@ -2842,15 +3042,13 @@ function ccCloseForm(){
     }
     legacyRequestTrigger = null;
   }
-  if(typeof mtabSetActive === 'function') mtabSetActive('mtab-home');
 }
 
 /* Depuis le tableau de bord permanent (usager connecté) : remonte vers le
    formulaire conciergerie en haut de page, puis l'ouvre. */
 function ccScrollToForm(point, trigger = document.activeElement){
-  var hero = document.querySelector('.hero');
-  if(hero) hero.scrollIntoView({behavior:'smooth'});
-  clientTimeout(function(){ ccOpenForm(point, null, null, trigger); }, 350);
+  navigateGreaz('soumission', { display:false });
+  if(greazAuthReady) ccOpenForm(point, null, null, trigger);
 }
 
 /* Le champ code sert SEULEMENT aux gens sans abonnement.
@@ -2878,6 +3076,8 @@ function ccUpdateReferralField(){
 
 /* Si le client a un compte, on pré-remplit tout — il met juste à jour
    le kilométrage et confirme son adresse. Moins de friction. */
+function legacyValuationSectorOnly(){ return Boolean(clientUser) && greazRoute() === 'evaluation'; }
+
 function ccPrefillIfLoggedIn(){
   var cu = clientUser;
   var cd = clientData;
@@ -2888,7 +3088,9 @@ function ccPrefillIfLoggedIn(){
   set('cc-surname', cd.nom);
   set('cc-phone', cd.phone || '');
   set('cc-email', cd.email || '');
-  set('cc-address', cd.address || '');
+  const valuation = legacyValuationSectorOnly();
+  if(valuation) set('cc-valuation-sector', GreazDashboard.profileSector(cd));
+  else set('cc-address', cd.address || '');
   var vehicles = cd.vehicles || [];
   if(vehicles.length){
     var v = vehicles[0];
@@ -2897,12 +3099,15 @@ function ccPrefillIfLoggedIn(){
   }
   // Bannière : dis-lui qu'il a juste le kilo + l'adresse à vérifier
   var form = document.getElementById('cc-form');
-  if(form && !document.getElementById('cc-logged-banner')){
-    var banner = document.createElement('div');
-    banner.id = 'cc-logged-banner';
-    banner.className = 'cc-logged-banner';
-    banner.innerHTML = '✓ Salut <b>'+(cd.prenom||'toi')+'</b> ! Tes infos sont déjà là. Vérifie juste ton <b>kilométrage</b> pis ton <b>adresse</b>.';
-    form.insertBefore(banner, form.firstChild);
+  if(form){
+    let banner = document.getElementById('cc-logged-banner');
+    if(!banner){
+      banner = document.createElement('div');
+      banner.id = 'cc-logged-banner';
+      banner.className = 'cc-logged-banner';
+      form.prepend(banner);
+    }
+    banner.textContent = '✓ Salut '+(cd.prenom||'toi')+' ! Tes infos sont déjà là. Vérifie ton kilométrage et '+(valuation ? 'ton secteur.' : 'ton adresse.');
   }
   // Mettre en évidence le champ kilométrage
   var km = document.getElementById('cc-km');
@@ -3120,7 +3325,9 @@ async function ccSubmit(){
   var name = [firstName, lastName].filter(Boolean).join(' ');
   var phone = (document.getElementById('cc-phone').value||'').trim();
   var email = (document.getElementById('cc-email').value||'').trim();
-  var address = (document.getElementById('cc-address').value||'').trim();
+  const sectorOnly = legacyValuationSectorOnly();
+  const locationId = sectorOnly ? 'cc-valuation-sector' : 'cc-address';
+  var address = (document.getElementById(locationId).value||'').trim();
   var desc = (document.getElementById('cc-desc').value||'').trim();
 
   // Validation complète : prénom, téléphone et courriel valides, adresse complète.
@@ -3129,12 +3336,9 @@ async function ccSubmit(){
   // postal, impossibles à rappeler. On exige maintenant les 3, avec un vrai format.
   if(!_ccProblem && !desc){ greazMeasure('concierge', 'validation_failed', 'both', 'problem'); reportRequestFieldError('legacy-need-group','Choisis une catégorie ou décris le problème.','input'); return; }
   if(!firstName){ greazMeasure('concierge', 'validation_failed', 'both', 'identity'); reportRequestFieldError('cc-name','Entre ton prénom.'); return; }
-  var pClean = phone.replace(/[\s\-\(\)\.]/g,"").replace(/^\+1/,"");
-  var pOk = /^[2-9]\d{2}[2-9]\d{6}$/.test(pClean) && pClean.length===10;
-  if(!phone || !pOk){ greazMeasure('concierge', 'validation_failed', 'both', 'contact'); reportRequestFieldError('cc-phone','Entre un numéro canadien valide à 10 chiffres.'); return; }
-  var isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email);
-  if(!email || !isEmail){ greazMeasure('concierge', 'validation_failed', 'both', 'contact'); reportRequestFieldError('cc-email','Entre une adresse courriel valide.'); return; }
-  if(!address || address.length < 8){ greazMeasure('concierge', 'validation_failed', 'both', 'location'); reportRequestFieldError('cc-address','Entre ton adresse complète, avec le numéro, la rue et la ville.'); return; }
+  if(!GreazContact.phone(phone)){ greazMeasure('concierge', 'validation_failed', 'both', 'contact'); reportRequestFieldError('cc-phone','Entre un numéro canadien valide à 10 chiffres.'); return; }
+  if(!GreazContact.email(email)){ greazMeasure('concierge', 'validation_failed', 'both', 'contact'); reportRequestFieldError('cc-email','Entre une adresse courriel valide.'); return; }
+  if(!address || (!sectorOnly && address.length < 8)){ greazMeasure('concierge', 'validation_failed', 'both', 'location'); reportRequestFieldError(locationId, sectorOnly ? 'Entre ta ville ou ton code postal.' : 'Entre ton adresse complète, avec le numéro, la rue et la ville.'); return; }
 
   var buttonLabel = btn.innerHTML;
   btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Envoi...';
@@ -3173,7 +3377,7 @@ async function ccSubmit(){
       client_uid: (typeof clientUser!=='undefined' && clientUser) ? clientUser.uid : '',
       created_at:firebase.firestore.FieldValue.serverTimestamp(),
     };
-    await db.collection('leads').add(leadData);
+    await GreazRequests.addLegacyRecord(db, 'leads', leadData);
     if(!isClientSession(session)) return;
     greazMeasure('concierge', 'record_saved', 'both', 'unknown', leadData.status);
   } catch(e){
@@ -3195,7 +3399,7 @@ async function ccSubmit(){
     try{ Promise.resolve(notifyAdminsPush('new_lead', leadData.client_name, [leadData.vehicle_make,leadData.vehicle_year].filter(Boolean).join(' '))).catch(function(){}); }catch(e){}
     if(typeof clientUser!=='undefined' && clientUser && clientData){
       try{
-        if(address && address !== clientData.address){
+        if(!sectorOnly && address && address !== clientData.address){
           await db.collection('clients').doc(session.user.uid).update({ address:address });
           if(!isClientSession(session)) return;
           clientData.address = address;
@@ -3320,6 +3524,7 @@ function ccDismissOffer(){
 }
 
 function ccRevealMap(address){
+  navigateGreaz('carte', { display:false });
   var section = document.getElementById('annuaire');
   if(!section) return;
   section.classList.remove('cc-map-hidden');
@@ -3331,6 +3536,7 @@ function ccRevealMap(address){
   // La carte a été initialisée cachée → il FAUT recalculer sa taille
   // sinon les tuiles restent grises (bug classique Leaflet).
   clientTimeout(function(){
+    if(greazRoute() !== 'carte') return;
     section.scrollIntoView({ behavior:'smooth', block:'start' });
     if(typeof leafletMap !== 'undefined' && leafletMap && typeof leafletMap.invalidateSize === 'function'){
       try{ leafletMap.invalidateSize(true); }catch(e){}
@@ -3345,28 +3551,209 @@ function ccRevealMap(address){
   }, 250);
 }
 
-/* Barre d'onglets mobile (remplace le nav du haut, caché sous 640px) */
+const greazAccountSections = {
+  'mes-demandes':'acc-requests-title', 'mes-rendez-vous':'acc-rdvs-title',
+  'mes-vehicules':'acc-vehicles-title',
+  entretien:'acc-maintenance-title', 'prix-carburant':'acc-fuel-title',
+  'evaluation-vehicule':'acc-value-title', recompenses:'acc-rewards-title'
+};
+const greazToolLocations = new Map();
+let visibleGreazRoute;
+let greazNavigationReady = false;
+
+function greazRoute(){
+  const route = location.hash.slice(1);
+  return ['accueil','mon-espace','mon-profil','historique','messages','ajouter-vehicule','carte','prix','conditions','confidentialite'].includes(route)
+    || greazQuoteRoute(route) || Object.hasOwn(greazAccountSections, route) ? route : 'accueil';
+}
+function greazQuoteRoute(route){ return route === 'soumission' || Object.hasOwn(GreazDashboard.services, route); }
+function greazToolRoute(route){ return route === 'carte' || route === 'prix' || greazQuoteRoute(route); }
+function isGreazAccountRoute(route){
+  return ['mon-espace','mon-profil','historique','messages','ajouter-vehicule'].includes(route) || Object.hasOwn(greazAccountSections, route) ||
+    Boolean(clientUser && greazToolRoute(route));
+}
+
+function showGreazWorkspace(route, insideAccount){
+  const workspace = document.getElementById('account-workspace');
+  const id = route === 'carte' ? 'annuaire' : route === 'prix' ? 'verifier' : GreazEnvironment.local ? 'short-request' : 'cc-form';
+  const tool = insideAccount ? document.getElementById(id) : null;
+  for(const [element, placeholder] of greazToolLocations){
+    if(element !== tool && element.parentElement === workspace) placeholder.after(element);
+  }
+  if(tool && tool.parentElement !== workspace){
+    if(!greazToolLocations.has(tool)){
+      const placeholder = document.createComment(id);
+      tool.before(placeholder);
+      greazToolLocations.set(tool, placeholder);
+    }
+    workspace.append(tool);
+  }
+  workspace.hidden = !tool;
+  document.getElementById('account-body').hidden = Boolean(tool);
+}
+
 function mtabSetActive(id){
-  ['mtab-home','mtab-rdv','mtab-hist','mtab-account'].forEach(function(bid){
+  ['mtab-home','mtab-rdv','mtab-hist','mtab-messages','mtab-account'].forEach(function(bid){
     var el = document.getElementById(bid);
-    if(el){ el.classList.toggle('active', bid === id); if(bid === id) el.setAttribute('aria-current','true'); else el.removeAttribute('aria-current'); }
+    if(el){ el.classList.toggle('active', bid === id); if(bid === id) el.setAttribute('aria-current','page'); else el.removeAttribute('aria-current'); }
   });
 }
-function mtabGo(target, trigger){
-  if(target === 'home'){
-    mtabSetActive('mtab-home');
-    window.scrollTo({ top:0, behavior:'smooth' });
-  } else if(target === 'rdv'){
-    mtabSetActive('mtab-rdv');
-    ccScrollToForm('home', trigger);
-  } else if(target === 'hist'){
-    mtabSetActive('mtab-hist');
-    GreazAccess.open('overlay-account', function(){ closeDrawer('account'); });
-    if(clientUser && clientData) renderHistoryView();
-    else renderAuth('login');
-  } else if(target === 'account'){
-    mtabSetActive('mtab-account');
-    openAccount();
+
+function updateAccountNavigation(route){
+  const links = document.getElementById('account-page-links');
+  links.hidden = !clientData || !isGreazAccountRoute(route);
+  for(const link of document.querySelectorAll('#account-page-links a, #nav-account-menu a')){
+    if(link.dataset.greazRoute === route) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  }
+}
+function showAccountRoute(route, jump, refresh = false){
+  updateAccountNavigation(route);
+  if(route === 'conditions' || route === 'confidentialite'){
+    document.getElementById('account-title').textContent = route === 'conditions' ? 'Conditions d’utilisation' : 'Politique de confidentialité';
+    document.getElementById('account-body').innerHTML = route === 'conditions' ? legalTermsHtml() : legalPrivacyHtml();
+  } else if(!greazAuthReady){
+    return;
+  } else if(clientData){
+    if(route === 'historique') renderHistoryView();
+    else if(route === 'messages') renderClientMessages();
+    else if(route === 'mon-profil'){
+      if(!document.getElementById('profile-edit-form')) renderProfileEdit();
+      else document.getElementById('account-title').textContent = 'Mon profil';
+    }
+    else if(route === 'ajouter-vehicule') openVehicleForm();
+    else if(refresh || !document.querySelector('#account-body .dashboard-overview')) renderAccount();
+    else if(!GreazEnvironment.local || !GreazClaim.showAccountClaim()) document.getElementById('account-title').textContent = 'Mon espace Greaz';
+  } else if(clientUser){
+    if(GreazEnvironment.local && clientProfileState === 'missing') GreazSignup.resume(clientUser);
+    else if(clientProfileState === 'unavailable'){
+      showAccountLoading();
+      document.getElementById('account-body').innerHTML = '<p role="alert">Ton profil est temporairement indisponible.</p>'
+        +'<button type="button" class="signup-link" onclick="loadClientProfile(clientUser)">Réessayer</button>'
+        +'<button type="button" class="signup-link" onclick="clientLogout()">Me déconnecter</button>';
+    }
+    else showAccountLoading();
+  } else if(!document.querySelector('#account-body #auth-login-form, #account-body #s-short-form, #account-body .wiz-step-lbl')){
+    renderAuth('login');
+  }
+  if(jump) focusAccountRoute(route);
+}
+function showAccountLoading(){
+  document.getElementById('account-title').textContent = 'Mon espace Greaz';
+  document.getElementById('account-body').innerHTML = '<p role="status">Chargement de ton profil…</p>';
+}
+function focusAccountRoute(route){
+  const section = greazAccountSections[route] && document.getElementById(greazAccountSections[route]);
+  if(section){
+    section.scrollIntoView({ block:'start' });
+    section.focus({ preventScroll:true });
+  } else {
+    window.scrollTo(0,0);
+    document.getElementById('account-title').focus({ preventScroll:true });
+  }
+}
+
+function leaveAccountPage(){
+  saveSignupStep();
+  signupPassword = '';
+  document.querySelectorAll('#account-body input[type="password"]').forEach(input => { input.value = ''; });
+  if(GreazEnvironment.local) GreazClaim.close();
+}
+
+function applyGreazRoute({ display = true, jump = true, trigger } = {}){
+  if(!greazNavigationReady) return;
+  let route = greazRoute();
+  if(route === 'accueil' && clientUser){
+    history.replaceState(history.state, '', location.pathname + location.search + '#mon-espace');
+    route = 'mon-espace';
+  }
+  const account = document.getElementById('account-page');
+  const wasAccount = account.classList.contains('open');
+  const isAccount = isGreazAccountRoute(route) || ['conditions','confidentialite'].includes(route);
+  const accountTool = Boolean(clientUser && greazToolRoute(route));
+  if(wasAccount && !isAccount) leaveAccountPage();
+  if(greazQuoteRoute(visibleGreazRoute) && visibleGreazRoute !== route) ccCloseForm({ keepRoute:true });
+  if(visibleGreazRoute === 'prix' && route !== 'prix') document.getElementById('verifier-body').classList.remove('show');
+  if(visibleGreazRoute === 'carte' && route !== 'carte') document.getElementById('annuaire').classList.add('cc-map-hidden');
+  visibleGreazRoute = route;
+  account.hidden = !isAccount;
+  account.classList.toggle('open', isAccount);
+  showGreazWorkspace(route, accountTool);
+  if(isAccount && (!display || accountTool)) updateAccountNavigation(route);
+  if(accountTool) document.getElementById('account-title').textContent = route === 'carte' ? 'Répertoire des garages'
+    : route === 'prix' ? 'Comparer un prix' : GreazDashboard.services[route]?.title || 'Demande de soumission';
+  document.body.classList.toggle('greaz-account-route', isAccount);
+  mtabSetActive(route === 'messages' ? 'mtab-messages' : route === 'historique' ? 'mtab-hist' : greazQuoteRoute(route) ? 'mtab-rdv' : isAccount ? 'mtab-account' : 'mtab-home');
+  setAccountMenuOpen(false);
+  if(!display || !greazAuthReady) return;
+  if(isAccount && !accountTool) showAccountRoute(route, jump);
+  else if(greazQuoteRoute(route)){
+    const panel = document.getElementById(GreazEnvironment.local ? 'short-request' : 'cc-form');
+    const vehicleId = route === 'evaluation' ? trigger?.dataset.valuationVehicle : null;
+    if(panel.classList.contains('cc-form-hidden') || vehicleId) ccOpenForm(clientUser ? 'account' : 'home', null, vehicleId, trigger, Object.hasOwn(GreazDashboard.services, route) ? route : undefined);
+    else if(jump) panel.scrollIntoView({ block:'center' });
+  } else if(route === 'carte') ccRevealMap('');
+  else if(route === 'prix'){
+    if(!document.getElementById('verifier-body').classList.contains('show')) toggleVerifier();
+    document.getElementById('verifier').scrollIntoView({ block:'start' });
+  } else if(jump) window.scrollTo(0,0);
+}
+function navigateGreaz(route, options = {}){
+  if(route === 'accueil' && clientUser) route = 'mon-espace';
+  if(greazRoute() !== route || (!location.hash && route !== 'accueil')){
+    const setUrl = options.replace ? 'replaceState' : 'pushState';
+    history[setUrl](history.state, '', location.pathname + location.search + '#' + route);
+  }
+  applyGreazRoute(options);
+}
+function initGreazNavigation(){
+  greazNavigationReady = true;
+  const accountMenu = document.getElementById('nav-account-wrap');
+  const accountTrigger = document.getElementById('nav-account-btn');
+  accountTrigger.addEventListener('click', () => {
+    if(clientSigningOut || document.body.classList.contains('account-state-suspended')) return;
+    if(clientUser) setAccountMenuOpen(accountTrigger.getAttribute('aria-expanded') !== 'true');
+    else openAccount();
+  });
+  document.getElementById('nav-account-logout').addEventListener('click', () => {
+    setAccountMenuOpen(false);
+    clientLogout();
+  });
+  accountMenu.addEventListener('focusout', event => {
+    if(event.relatedTarget && !accountMenu.contains(event.relatedTarget)) setAccountMenuOpen(false);
+  });
+  accountMenu.addEventListener('keydown', event => {
+    if(event.key !== 'Escape' || accountTrigger.getAttribute('aria-expanded') !== 'true') return;
+    event.preventDefault();
+    accountTrigger.focus();
+    setAccountMenuOpen(false);
+  });
+  const account = document.getElementById('account-page');
+  const heading = document.getElementById('account-title');
+  new MutationObserver(() => {
+    if(!account.hidden && greazAuthReady && document.activeElement === document.body) focusAccountRoute('mon-espace');
+  }).observe(heading, { childList:true, subtree:true });
+  document.addEventListener('click', event => {
+    if(!accountMenu.contains(event.target)) setAccountMenuOpen(false);
+    const link = event.target.closest('a[data-greaz-route]');
+    if(!link || event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    navigateGreaz(link.dataset.greazRoute, { trigger:link });
+  });
+  const onLocation = () => { if(visibleGreazRoute !== greazRoute()) applyGreazRoute(); };
+  window.addEventListener('popstate', onLocation);
+  window.addEventListener('hashchange', onLocation);
+  applyGreazRoute({ jump:greazRoute() !== 'accueil' });
+}
+function setAccountMenuOpen(open){
+  const trigger = document.getElementById('nav-account-btn');
+  document.getElementById('nav-account-menu').hidden = !open;
+  if(clientUser){
+    trigger.setAttribute('aria-expanded', String(open));
+    trigger.setAttribute('aria-controls', 'nav-account-menu');
+  } else {
+    trigger.removeAttribute('aria-expanded');
+    trigger.removeAttribute('aria-controls');
   }
 }
 
@@ -3502,16 +3889,17 @@ function toggleVerifier(){
   if(body){
     body.classList.toggle('show');
     if(body.classList.contains('show')){
-      setTimeout(function(){ body.scrollIntoView({behavior:'smooth',block:'nearest'}); }, 100);
-    }
+      navigateGreaz('prix', { display:false });
+      body.scrollIntoView({ block:'nearest' });
+    } else if(greazRoute() === 'prix') navigateGreaz('accueil', { replace:true, jump:false });
   }
 }
 
-function openQuoteRequest(repair, prix, economie){
+function openQuoteRequest(repair, prix){
   window._quoteContext = {
     repair: repair,
     repairLabel: (BAREME_PRIX[repair] ? BAREME_PRIX[repair].label.replace(/^[^\s]+\s/,'') : ''),
-    price: prix, economie: economie,
+    price: prix,
     make: document.getElementById('pc-make').value,
     year: document.getElementById('pc-year').value,
     km: document.getElementById('pc-km').value,
@@ -3530,7 +3918,6 @@ function openQuoteRequest(repair, prix, economie){
       banner.innerHTML = '<div style="font-size:12px;font-weight:700;color:var(--blue);text-transform:uppercase;letter-spacing:.04em;margin-bottom:4px">📩 Demande de soumissions</div>'
         + '<div style="font-size:13.5px;color:var(--txt);line-height:1.5">'
         + '<b>'+ctx.repairLabel+'</b>'+(ctx.year||ctx.make?' · '+[ctx.year,ctx.make].filter(Boolean).join(' '):'')
-        + (ctx.economie>0 ? '<br><span style="color:#0B7D57;font-weight:700">💰 Tu pourrais économiser ~'+ctx.economie.toLocaleString('fr-CA')+' $</span>' : '')
         + '</div>';
       body.insertBefore(banner, body.firstChild);
     }
@@ -4857,7 +5244,7 @@ function prefillBooking(){
       if(vehicles.length === 1){
         const summary = document.createElement('p');
         summary.className = 'request-contact';
-        summary.textContent = 'Véhicule du profil · ' + [v.year, v.make, v.model].filter(Boolean).join(' ');
+        summary.textContent = 'Véhicule du profil · ' + GreazVehicles.label(v);
         fields.before(summary);
       }
     }
@@ -5043,13 +5430,12 @@ function selBProblem(id){
   document.getElementById('bprob-'+id).setAttribute('aria-pressed','true');
 }
 function vPhone(el){
-  var clean=el.value.replace(/[\s\-\(\)\.]/g,"").replace(/^\+1/,"");
-  var ok=/^[2-9]\d{2}[2-9]\d{6}$/.test(clean)&&clean.length===10;
+  var ok=GreazContact.phone(el.value);
   el.style.borderColor=el.value.length>3?(ok?"#00C26F":"#D93025"):"";
   var e=document.getElementById("bphone-err"); if(e) e.style.display=el.value.length>3&&!ok?"block":"none";
 }
 function vEmail(el){
-  var ok=/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(el.value);
+  var ok=GreazContact.email(el.value);
   el.style.borderColor=el.value.length>3?(ok?"#00C26F":"#D93025"):"";
   var e=document.getElementById("bemail-err"); if(e) e.style.display=el.value.length>3&&!ok?"block":"none";
 }
@@ -5080,9 +5466,8 @@ async function submitBooking(){
     greazMeasure('booking', 'validation_failed', 'both', !date||!selSlot ? 'availability' : !prenom ? 'identity' : !phone||!email ? 'contact' : !vtype ? 'vehicle' : 'location');
     reportRequestFieldError(required[0], required[1]); return;
   }
-  var eOk=/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email);
-  var pClean=phone.replace(/[\s\-\(\)\.]/g,"").replace(/^\+1/,"");
-  var pOk=/^[2-9]\d{2}[2-9]\d{6}$/.test(pClean)&&pClean.length===10;
+  var eOk=GreazContact.email(email);
+  var pOk=GreazContact.phone(phone);
   if(email && !eOk){ document.getElementById('booking-contact-fields').hidden = false; greazMeasure('booking', 'validation_failed', 'both', 'contact'); reportRequestFieldError('b_email','Entre une adresse courriel valide.'); return; }
   if(phone && !pOk){ document.getElementById('booking-contact-fields').hidden = false; greazMeasure('booking', 'validation_failed', 'both', 'contact'); reportRequestFieldError('b_phone','Entre un numéro canadien valide à 10 chiffres.'); return; }
   var code="GZ-"+Math.floor(Math.random()*90000+10000);
@@ -5090,7 +5475,7 @@ async function submitBooking(){
   btn.disabled=true; btn.innerHTML='<span class="spinner"></span> Envoi...';
   var metricSaved = false;
   try {
-    await db.collection('appointments').add({
+    await GreazRequests.addLegacyRecord(db, 'appointments', {
       ...(GreazEnvironment.local ? { request_kind:'appointment', entry_point:'garage' } : {}),
       mechanic_id:currentProfile.id, mechanic_name:currentProfile.name, mechanic_type:currentProfile.type,
       client_prenom:prenom, client_nom:nom, client_phone:phone, client_email:email, client_address:addr,
@@ -5114,6 +5499,7 @@ async function submitBooking(){
     if(!isClientSession(session)) return;
     metricSaved = true;
     greazMeasure('booking', 'record_saved', 'both', 'unknown', 'en_attente');
+    if(clientUser && document.getElementById('acc-rdvs')) loadClientRdvs();
     notifyAdminsPush('new_appointment', prenom+' '+nom, currentProfile.name);
     var pointsCredited = clientUser && await awardPoints();
     if(!isClientSession(session)) return;
@@ -5153,13 +5539,8 @@ function openDrawer(type, trigger){
 }
 function closeDrawer(type, restoreFocus = true){
   if(type === 'account'){
-    saveSignupStep();
-    signupPassword = '';
-    document.querySelectorAll('#account-body input[type="password"]').forEach(function(input){ input.value = ''; });
-  }
-  if(GreazEnvironment.local && type === 'account'){
-    GreazVehicle.closeSetup();
-    GreazClaim.close();
+    navigateGreaz('accueil', { jump:restoreFocus });
+    return;
   }
   GreazAccess.close('overlay-'+type, { restoreFocus });
 }
@@ -5181,13 +5562,12 @@ function selContact(val){
   var el=document.getElementById("cont-"+val); if(el){ el.classList.add("sel"); el.setAttribute("aria-pressed","true"); }
 }
 function validatePhone(el){
-  var clean=el.value.replace(/[\s\-\(\)\.]/g,"").replace(/^\+1/,"");
-  var ok=/^[2-9]\d{2}[2-9]\d{6}$/.test(clean)&&clean.length===10;
+  var ok=GreazContact.phone(el.value);
   el.style.borderColor=el.value.length>3?(ok?"#00C26F":"#D93025"):"";
   var e=document.getElementById("phone-err"); if(e) e.style.display=el.value.length>3&&!ok?"block":"none";
 }
 function validateEmail(el){
-  var ok=/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(el.value);
+  var ok=GreazContact.email(el.value);
   el.style.borderColor=el.value.length>3?(ok?"#00C26F":"#D93025"):"";
   var e=document.getElementById("email-err"); if(e) e.style.display=el.value.length>3&&!ok?"block":"none";
 }
@@ -5351,9 +5731,8 @@ async function submitClient(){
   var required = !prenom ? ['c_prenom','Entre ton prénom.'] : !phone ? ['c_phone','Entre ton numéro de téléphone.']
     : !email ? ['c_email','Entre ton courriel.'] : !addr ? ['c_addr','Entre ton adresse.'] : null;
   if(required){ greazMeasure('client_drawer', 'validation_failed', metricContact, !prenom ? 'identity' : !phone||!email ? 'contact' : 'location'); reportRequestFieldError(required[0], required[1]); return; }
-  var eOk=/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email);
-  var pClean=phone.replace(/[\s\-\(\)\.]/g,"").replace(/^\+1/,"");
-  var pOk=/^[2-9]\d{2}[2-9]\d{6}$/.test(pClean)&&pClean.length===10;
+  var eOk=GreazContact.email(email);
+  var pOk=GreazContact.phone(phone);
   if(!eOk){ greazMeasure('client_drawer', 'validation_failed', metricContact, 'contact'); reportRequestFieldError('c_email','Entre une adresse courriel valide.'); return; }
   if(!pOk){ greazMeasure('client_drawer', 'validation_failed', metricContact, 'contact'); reportRequestFieldError('c_phone','Entre un numéro canadien valide à 10 chiffres.'); return; }
   var date=document.getElementById("c_date").value||"";
@@ -5382,7 +5761,7 @@ async function submitClient(){
       client_uid: clientUser ? clientUser.uid : "",
       created_at:firebase.firestore.FieldValue.serverTimestamp(),
     };
-    await db.collection("leads").add(leadData);
+    await GreazRequests.addLegacyRecord(db, 'leads', leadData);
     if(!isClientSession(session)) return;
     metricSaved = true;
     greazMeasure('client_drawer', 'record_saved', metricContact, 'unknown', 'nouveau');
@@ -5526,9 +5905,6 @@ function setPopupPending(message){
   error.style.display = message ? 'block' : 'none';
   document.getElementById('lp-btn').textContent = popupAttempt ? 'Réessayer l’envoi' : 'Voir mon estimation gratuite →';
 }
-function lpSeen(){ try{ return !!localStorage.getItem('greaz_lp_seen'); }catch(e){ return false; } }
-function lpMarkSeen(){ try{ localStorage.setItem('greaz_lp_seen','1'); }catch(e){} }
-
 function initLeadPopup(){
   window.addEventListener('pagehide', savePopupDraft);
   window.addEventListener('greaz:before-reload', savePopupDraft);
@@ -5539,22 +5915,12 @@ function initLeadPopup(){
     lpClose();
     document.getElementById('lp-card')?.replaceChildren();
   });
-  if(lpSeen() && !popupDraft.load()) return;
-  setTimeout(function(){ lpTryShow(); }, 15000);   // après 15 s
-  document.addEventListener('mouseout', function(e){
-    if(e.clientY <= 0 && !e.relatedTarget){ lpTryShow(); }   // intention de quitter (desktop)
-  });
 }
 function lpTryShow(){
-  if(lpSeen() && !popupDraft.load()) return;
-  if(firebase.auth().currentUser) return;
-  if(clientUser) return;  // déjà connecté
+  if(!greazAuthReady || firebase.auth().currentUser || clientUser) return;
   var ov = document.getElementById('lp-overlay');
   if(!ov || ov.classList.contains('open')) return;
   if(document.querySelector('[aria-modal="true"].open, .cc-form:not(.cc-form-hidden), #verifier-body.show')) return;
-  if(document.activeElement?.matches('input, textarea, select, [contenteditable="true"]')) return;
-  if(GreazDrafts.openDraft('demande').load() || GreazDrafts.openDraft('conciergerie').load()) return;
-  lpMarkSeen();
   lpRenderForm();
   GreazAccess.open('lp-overlay', lpClose);
 }
@@ -5581,7 +5947,7 @@ function lpRenderForm(){
     +     '<div><label class="legacy-field-label" for="lp-name">Prénom</label><input class="lp-inp" id="lp-name" autocomplete="given-name" maxlength="80"></div>'
     +     '<div><label class="legacy-field-label" for="lp-surname">Nom</label><input class="lp-inp" id="lp-surname" autocomplete="family-name" maxlength="80"></div>'
     +   '</div>'
-    +   '<div><label class="legacy-field-label" for="lp-email">Courriel</label><input class="lp-inp" id="lp-email" type="email" autocomplete="email" inputmode="email"></div>'
+    +   '<div>'+GreazContact.fieldMarkup('email', { id:'lp-email', label:'Courriel', labelClass:'legacy-field-label', className:'lp-inp', required:true })+'</div>'
     + '</div>'
     + '<div class="lp-err" id="lp-err" role="status"></div>'
     + '<button type="submit" class="lp-btn" id="lp-btn">Voir mon estimation gratuite →</button></form>'
@@ -5622,10 +5988,10 @@ async function lpSubmit(){
   if(!retry){
     if(!vehicle){ reportRequestFieldError('lp-vehicle', 'Entre la marque et le modèle.'); return; }
     if(!firstName){ reportRequestFieldError('lp-name', 'Indique ton prénom.'); return; }
-    if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)){
+    if(!GreazContact.email(email)){
       reportRequestFieldError('lp-email', 'Entre une adresse courriel valide.'); return;
     }
-    popupAttempt = GreazDrafts.newAttempt({
+    popupAttempt = GreazRequests.newAttempt({
       type:'client', source:'popup-auto', client_name:name, client_prenom:firstName,
       client_nom:lastName, client_email:email, client_phone:'',
       problem:"Estimation d’entretien (pop-up)",
@@ -5641,7 +6007,7 @@ async function lpSubmit(){
   var config = firebase.app().options;
   var result;
   try {
-    result = await GreazDrafts.createLead({
+    result = await GreazRequests.createLead({
       local:GreazEnvironment.local, project:config.projectId, apiKey:config.apiKey, attempt:attempt,
       onCreated:function(){ notifyAdminsPush('new_lead', name, vehicle); }
     });
@@ -5828,25 +6194,28 @@ async function submitReview(bookingId,code,mecId){
    ESPACE CLIENT — compte, véhicules, RDV, fidélité
    ══════════════════════════════════════════ */
 let clientUser = null;
+let greazAuthReady = false;
+let clientProfileState = 'loading';
 let clientData = null;
-let clientSessionUid = null;
-let clientSessionController = new AbortController();
 let clientSigningOut = false;
+const clientSession = GreazSession.create(() => firebase.auth().currentUser, () => clientSigningOut);
 const clientTimers = new Set();
 const clientNotifications = new Set();
 
 function captureClientSession(){
-  return { user: clientUser, signal: clientSessionController.signal };
+  return clientSession.capture(clientUser);
 }
 function isClientSession(session){
-  return !clientSigningOut && !session.signal.aborted &&
-    (session.user?.uid ?? null) === (firebase.auth().currentUser?.uid ?? null);
+  return clientSession.isCurrent(session);
 }
 function clientRequestSignal(session, timeout){
-  return AbortSignal.any([session.signal, AbortSignal.timeout(timeout)]);
+  return clientSession.requestSignal(session, timeout);
 }
 function handleExpiredClientResponse(response, session){
   if(response.status === 401 && session.user && isClientSession(session)) clientLogout(true);
+}
+function sendClientRequest(options){
+  return GreazRequests.send({ session:captureClientSession(), isCurrent:isClientSession, onResponse:handleExpiredClientResponse, ...options });
 }
 function clientTimeout(callback, delay){
   const session = captureClientSession();
@@ -5870,10 +6239,6 @@ var EXPENSE_CATEGORIES = [
 function expenseCategoryInfo(key){
   return EXPENSE_CATEGORIES.find(function(c){ return c.key===key; }) || EXPENSE_CATEGORIES[EXPENSE_CATEGORIES.length-1];
 }
-function genVehicleId(){
-  if(window.crypto && crypto.randomUUID) return crypto.randomUUID();
-  return 'v_'+Date.now()+'_'+Math.random().toString(36).slice(2,10);
-}
 /* Les véhicules créés avant l'ajout de "Mes dépenses" n'ont pas d'identifiant
    stable (jusqu'ici on s'y référait seulement par position dans le tableau).
    On en ajoute un ici, une seule fois, la première fois que le profil est
@@ -5889,7 +6254,7 @@ async function ensureVehicleIds(user, profile){
       var current = snapshot.data();
       var vehicles = current.vehicles||[];
       if(!vehicles.some(function(v){ return !v.vehicle_id; })) return current;
-      vehicles = vehicles.map(function(v){ return v.vehicle_id ? v : Object.assign({}, v, { vehicle_id: genVehicleId() }); });
+      vehicles = vehicles.map(function(v){ return v.vehicle_id ? v : Object.assign({}, v, { vehicle_id: GreazVehicles.newId() }); });
       tx.update(ref, { vehicles: vehicles });
       return Object.assign({}, current, { vehicles: vehicles });
     });
@@ -5940,6 +6305,11 @@ function watchClientPoints(user){
     var points = snapshot.data().points ?? 0;
     if(!Number.isSafeInteger(points) || points < 0 || clientData.points === points) return;
     clientData.points = points;
+    const metric = document.getElementById('dashboard-points');
+    if(metric){
+      metric.textContent = points.toLocaleString('fr-CA');
+      metric.previousElementSibling.textContent = 'Points · '+getTier(points).label;
+    }
     var loyalty = document.getElementById('acc-loyalty');
     var rewards = document.getElementById('acc-rewards');
     if(loyalty) loyalty.innerHTML = renderLoyaltyBalance(points);
@@ -5948,28 +6318,27 @@ function watchClientPoints(user){
 }
 function setClientIdentity(user){
   var uid = user?.uid ?? null;
-  if(clientSessionUid === uid){
+  if(clientSession.uid === uid){
     clientUser = user;
     bindLegacyDraftScope(uid);
     return;
   }
-  var departing = clientSessionUid;
-  clientSessionUid = uid;
-  clientSessionController.abort();
-  clientSessionController = new AbortController();
+  var departing = clientSession.uid;
+  clientSession.change(uid);
   clientProfileLoadVersion++;
   clientUser = user;
   clientData = null;
+  clientProfileState = 'loading';
   if(departing) clearClientAccountState(departing);
   bindLegacyDraftScope(uid);
 }
 
 function clearClientAccountState(uid){
+  GreazAccess.dismissConfirmation?.();
   watchClientPoints(null);
   stopClientChatWatch();
   stopClientRdvWatch();
   stopClientHistoryWatch();
-  closeChatDrawer();
   stopGasSlideshow();
   stopEvSlideshow();
   clientTimers.forEach(clearTimeout);
@@ -6000,7 +6369,7 @@ function clearClientAccountState(uid){
   }
   ccStopMic(true);
   resetLegacyRequestForm();
-  ['overlay-account','overlay-client','overlay-booking','overlay-review','terms-overlay','lp-overlay'].forEach(function(id){
+  ['overlay-client','overlay-booking','overlay-review','terms-overlay','lp-overlay'].forEach(function(id){
     GreazAccess.close(id, { restoreFocus:false });
   });
   ['account-body','drawer-client-body','booking-drawer-body','review-drawer-body','terms-card',
@@ -6021,8 +6390,16 @@ function clearClientAccountState(uid){
 
 function handleClientAuth(user){
   if(clientSigningOut) return;
+  const first = !greazAuthReady;
   setClientIdentity(user);
+  greazAuthReady = true;
+  document.body.classList.toggle('auth-signed-in', Boolean(user));
+  document.querySelectorAll('[data-client-messages]').forEach(link => { link.hidden = !user; });
+  document.body.classList.remove('auth-pending');
   document.body.classList.remove('account-state-suspended');
+  if(first || !user || !clientData) applyGreazRoute({ jump:first && greazRoute() !== 'accueil' });
+  if(!user) renderHomeDashboard();
+  if(first) window.dispatchEvent(new Event('greaz:auth-ready'));
   if(user && (!GreazEnvironment.local || !GreazSignup.busy())) loadClientProfile(user);
 }
 firebase.auth().onAuthStateChanged(handleClientAuth);
@@ -6032,7 +6409,7 @@ window.addEventListener('pagehide', function(event){
 async function resumeAccountView(){
   if(!document.body.classList.contains('account-state-suspended')) return;
   const user = firebase.auth().currentUser;
-  if(user?.uid !== clientSessionUid){ handleClientAuth(user); return; }
+  if(user?.uid !== clientSession.uid){ handleClientAuth(user); return; }
   const session = captureClientSession();
   try {
     await user.getIdToken(true);
@@ -6046,20 +6423,19 @@ window.addEventListener('pageshow', resumeAccountView);
 window.addEventListener('online', resumeAccountView);
 
 function updateNavAccount(){
-  var btn = document.getElementById('nav-account-btn');
-  var lbl = document.getElementById('nav-account-label');
-  var avatar = document.getElementById('nav-acc-avatar');
-  if(!btn) return;
-  if(clientData){
-    var ini = (clientData.prenom||'?').charAt(0).toUpperCase();
-    btn.classList.add('logged');
-    if(avatar) avatar.textContent = ini;
-    lbl.textContent = clientData.prenom || 'Mon espace';
+  const btn = document.getElementById('nav-account-btn');
+  const avatar = document.getElementById('nav-acc-avatar');
+  const firstName = typeof clientData?.prenom === 'string' ? clientData.prenom.trim() : '';
+  document.getElementById('nav-account-label').textContent = firstName || 'Mon espace';
+  btn.classList.toggle('logged', Boolean(clientUser));
+  if(clientUser){
+    if(!btn.hasAttribute('aria-expanded')) setAccountMenuOpen(false);
+    renderProfileAvatar(avatar, clientData?.avatar_data_url, firstName || clientUser.email);
   } else {
-    btn.classList.remove('logged');
-    if(avatar) avatar.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.5-6 8-6s8 2 8 6"/></svg>';
-    lbl.textContent = 'Mon espace';
+    setAccountMenuOpen(false);
+    avatar.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.5-6 8-6s8 2 8 6"/></svg>';
   }
+  updateAccountTriggerLabel();
   if(typeof updateMaintenanceAlertBadge === 'function') updateMaintenanceAlertBadge();
   updateMembershipCardVisibility();
 }
@@ -6089,9 +6465,11 @@ async function loadClientProfile(user){
     }
     else if(GreazEnvironment.local){
       clientData = null;
+      clientProfileState = 'missing';
       updateNavAccount();
       renderHomeDashboard();
-      if(document.getElementById('overlay-account').classList.contains('open')) GreazSignup.resume(user);
+      if(greazToolRoute(greazRoute())) updateAccountNavigation(greazRoute());
+      else if(isGreazAccountRoute(greazRoute())) showAccountRoute(greazRoute(), true, true);
       return false;
     }
     else {
@@ -6103,10 +6481,12 @@ async function loadClientProfile(user){
       clientData = emptyProfile;
     }
     if(GreazEnvironment.local) watchClientPoints(user);
+    clientProfileState = 'ready';
     updateNavAccount();
     renderHomeDashboard();
     if(GreazEnvironment.local) window.refreshShortRequestProfile?.();
-    if(document.getElementById('overlay-account').classList.contains('open')) renderAccount();
+    if(greazToolRoute(greazRoute())) updateAccountNavigation(greazRoute());
+    else if(isGreazAccountRoute(greazRoute())) showAccountRoute(greazRoute(), true, true);
     // Si le formulaire conciergerie est déjà ouvert (profil chargé après l'ouverture),
     // on pré-remplit maintenant que les infos sont prêtes.
     var ccForm = document.getElementById('cc-form');
@@ -6117,30 +6497,18 @@ async function loadClientProfile(user){
     }
     return true;
   } catch(e){
-    if(GreazEnvironment.local){
-      if(current() && document.getElementById('overlay-account').classList.contains('open')) GreazSignup.profileUnavailable(user);
-    } else { console.log('Profil client:', e); }
+    if(current()){
+      clientProfileState = 'unavailable';
+      if(isGreazAccountRoute(greazRoute())) showAccountRoute(greazRoute(), false);
+    }
+    if(!GreazEnvironment.local) console.log('Profil client:', e);
     return false;
   }
 }
 
 function openAccount(){
   if(clientSigningOut || document.body.classList.contains('account-state-suspended')) return;
-  GreazAccess.open('overlay-account', function(){ closeDrawer('account'); });
-  if(clientUser && clientData){
-    renderAccount();
-    // Rafraîchit le statut membre puis re-render si ça a changé
-    const session = captureClientSession();
-    refreshMemberStatus().then(function(){ if(isClientSession(session) && clientData){
-      if(document.getElementById('overlay-account').classList.contains('open')) renderAccount();
-      renderHomeDashboard();
-    } });
-  }
-  else if(GreazEnvironment.local && firebase.auth().currentUser){
-    GreazSignup.profileLoading();
-    loadClientProfile(firebase.auth().currentUser);
-  }
-  else renderAuth('login');
+  navigateGreaz('mon-espace');
 }
 
 /* ── Écran connexion / inscription ── */
@@ -6180,10 +6548,7 @@ async function doAuth(){
 
   btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Un instant...';
   try {
-    var c2 = await firebase.auth().signInWithEmailAndPassword(email, pass);
-    var loaded = await loadClientProfile(c2.user);
-    if(!clientSigningOut && firebase.auth().currentUser?.uid === c2.user.uid && btn.isConnected &&
-      (loaded || !GreazEnvironment.local)) renderAccount();
+    await firebase.auth().signInWithEmailAndPassword(email, pass);
   } catch(e){
     var msg = 'Une erreur est survenue.';
     if(e.code==='auth/email-already-in-use') msg='Ce courriel a déjà un compte. Connecte-toi.';
@@ -6274,19 +6639,24 @@ var MAINTENANCE = [
   { nom:'Liquide de transmission', ic:'⚙️', km:90000, imp:'critique', t:['g','d','h'] },
   { nom:'Disques de frein', ic:'💿', km:95000, imp:'recommande', t:['g','d','h','e'] },
   { nom:'Pneus (jeu de 4)', ic:'🛞', km:60000, imp:'critique', t:['e'] },
-  { nom:'Courroie de distribution', ic:'🔗', km:130000, imp:'critique', t:['g','d'] },
   { nom:'Vérification système haute tension', ic:'⚡', km:30000, imp:'recommande', t:['e'] },
   { nom:'Liquide de refroidissement (batterie)', ic:'🔋', km:100000, imp:'critique', t:['e'] },
 ];
 var MAINT_EV_KEYWORDS = ['mach-e','mach e','tesla','model 3','model y','model s','model x','bolt','leaf','ioniq 5','ioniq5','ioniq 6','ev6','id.4','id4','ariya','e-tron','etron','i4','ix','eqs','eqb','eqe','taycan','polestar','lyriq','blazer ev','equinox ev','lightning','solterra','bz4x','kona electric','niro ev','soul ev','rivian','r1t','r1s','lucid'];
 var MAINT_HYBRID_KEYWORDS = ['prius','hybrid','hybride','rav4 prime','phev'];
 
-function vehicleFuelCode(v){
+function recordedVehicleFuelCode(v){
   var f = (v.fuel||'').toLowerCase();
   if(f.indexOf('lectr')>-1) return 'e';
   if(f.indexOf('hybrid')>-1) return 'h';
   if(f.indexOf('diesel')>-1) return 'd';
   if(f.indexOf('essence')>-1) return 'g';
+  return null;
+}
+
+function vehicleFuelCode(v){
+  var recorded = recordedVehicleFuelCode(v);
+  if(recorded) return recorded;
   if(GreazEnvironment.local) return null;
   // Type non précisé → on devine d'après la marque/modèle, sinon on assume essence (le plus fréquent)
   var mk = ((v.make||'')+' '+(v.model||'')).toLowerCase();
@@ -6295,10 +6665,7 @@ function vehicleFuelCode(v){
   return 'g';
 }
 
-/* Renvoie les entretiens applicables à un véhicule, triés par proximité
-   (le plus proche du kilométrage actuel en premier). Estimation basée sur
-   des intervalles standards des fabricants — pas sur l'historique réel
-   d'entretien du véhicule (qu'on ne connaît pas). */
+/* Renvoie les prochains repères génériques Greaz, triés par distance. */
 function computeMaintenancePlan(v){
   var km = parseInt(v.km, 10);
   if(!km || km <= 0) return [];
@@ -6337,14 +6704,14 @@ function computeHealthStatus(vehicles, re){
 }
 function renderHealthGrid(vehicles){
   if(!vehicles.length || !vehicles.some(function(v){ return v.km; })) return '';
-  var labels = { ok:'OK', soon:'Bientôt', due:'Approche', unknown:'—' };
+  var labels = { ok:'Repère éloigné', soon:'Repère à venir', due:'Repère proche', unknown:'—' };
   var tiles = HEALTH_TILES.map(function(t){
     var status = computeHealthStatus(vehicles, t.re);
     return '<div class="health-tile"><div class="health-tile-ic">'+t.ic+'</div>'
       +'<div class="health-tile-lbl">'+t.label+'</div>'
       +'<div class="health-tile-status '+status+'">'+labels[status]+'</div></div>';
   }).join('');
-  return '<div class="health-grid">'+tiles+'</div>';
+  return '<p class="maint-note">Repères selon le kilométrage. L’état des pièces reste à vérifier.</p><div class="health-grid">'+tiles+'</div>';
 }
 
 /* Carte "Ton auto cette année" — total dépensé (via le Dossier client,
@@ -6393,32 +6760,44 @@ function renderYearlySpendCard(list){
     +'</div>';
 }
 
+function renderRecordedMaintenance(v){
+  var knownDate = /^\d{4}-\d{2}-\d{2}$/.test(v.last_service_date || '') ? new Date(v.last_service_date+'T12:00:00') : null;
+  var dateLabel = knownDate && Number.isFinite(knownDate.getTime())
+    ? knownDate.toLocaleDateString('fr-CA', { day:'numeric', month:'long', year:'numeric' })
+    : v.last_visit_timeframe || '';
+  var services = Array.isArray(v.last_service_type) ? v.last_service_type.filter(function(type){ return type !== 'Inconnu'; }) : [];
+  var details = [dateLabel, services.join(', ')].filter(Boolean).join(' · ');
+  return '<div class="maint-note"><strong>Dernier entretien déclaré</strong><br>'
+    + (details ? escHtml(details) : 'Aucun détail renseigné pour ce véhicule.')+'</div>';
+}
+
 function renderMaintenanceSection(home){
   var vehicles = (clientData && clientData.vehicles) || [];
   if(!vehicles.length) return '';
   var addFn = home ? 'homeOpenVehicleForm' : 'openVehicleForm';
-  return '<div class="maint-note">📍 Estimation basée sur les intervalles standards des fabricants selon ton kilométrage — pas sur ton historique réel d\'entretien. À valider avec ton garage.</div>'
+  return '<div class="maint-note"><strong>Repères d’entretien au kilométrage</strong><br>Greaz utilise des intervalles génériques, sans inspection du véhicule ni calcul à partir des travaux passés. Vérifie les échéances de ton modèle dans le manuel du constructeur.</div>'
     + vehicles.map(function(v, i){
-        var title = [v.year, v.make, v.model].filter(Boolean).join(' ') || ('Véhicule '+(i+1));
-        if(GreazEnvironment.local) title = escHtml(title);
+        var title = GreazVehicles.label(v) || ('Véhicule '+(i+1));
+        title = escHtml(title);
+        var history = renderRecordedMaintenance(v);
         var invite = GreazEnvironment.local ? GreazVehicle.maintenanceInvite(v, i, home) : '';
         if(!v.km){
           return '<div class="maint-card"><div class="maint-veh-title">🚗 '+title+'</div>'
-            +'<div class="maint-empty">Ajoute ton kilométrage pour voir ton calendrier d\'entretien personnalisé.</div>'
+            +history+'<div class="maint-empty">Ajoute ton kilométrage pour voir les repères d’entretien.</div>'
             +'<button class="acc-empty-btn" style="margin-top:9px;padding:8px 16px;font-size:12px" onclick="'+addFn+'('+i+')">+ Ajouter le kilométrage</button>'
             + invite + '</div>';
         }
         if(GreazEnvironment.local && !vehicleFuelCode(v)){
           var openFuel = home ? 'homeOpenDrawerThen(function(){ GreazVehicle.openFuel('+i+'); })' : 'GreazVehicle.openFuel('+i+')';
           return '<div class="maint-card"><div class="maint-veh-title">🚗 '+title+'</div>'
-            +'<div class="maint-empty">Précise le carburant pour afficher le calendrier d’entretien.</div>'
+            +history+'<div class="maint-empty">Précise le carburant pour afficher le calendrier d’entretien.</div>'
             +'<button type="button" class="acc-add" onclick="'+openFuel+'">Préciser le carburant</button>'
             + invite + '</div>';
         }
         var plan = computeMaintenancePlan(v).slice(0, 4);
         var itemsHtml = plan.map(function(it){
           var cls = it.status === 'due' ? 'maint-due' : (it.status === 'soon' ? 'maint-soon' : 'maint-ok');
-          var lbl = it.status === 'due' ? 'Bientôt' : (it.status === 'soon' ? 'Approche' : 'OK');
+          var lbl = it.status === 'due' ? 'Repère proche' : (it.status === 'soon' ? 'Repère à venir' : 'Repère éloigné');
           return '<div class="maint-item '+cls+'">'
             +'<span class="maint-ic">'+it.ic+'</span>'
             +'<div class="maint-info"><div class="maint-name">'+it.nom+'</div>'
@@ -6427,7 +6806,8 @@ function renderMaintenanceSection(home){
             +'</div>';
         }).join('');
         return '<div class="maint-card"><div class="maint-veh-title">🚗 '+title+' <span class="maint-km">'+Number(v.km).toLocaleString('fr-CA')+' km</span></div>'
-          + (itemsHtml || '<div class="maint-empty">Aucun entretien standard trouvé pour ce véhicule.</div>')
+          + history + (!recordedVehicleFuelCode(v) ? '<div class="maint-note">Motorisation supposée d’après le modèle, ou essence par défaut. Vérifie le carburant dans ta fiche véhicule.</div>' : '')
+          + (itemsHtml || '<div class="maint-empty">Aucun repère trouvé pour ce véhicule.</div>')
           + invite + '</div>';
       }).join('');
 }
@@ -6821,7 +7201,7 @@ async function finalizeSignup(){
     greazMeasure('signup', 'auth_created', 'email');
     var vehicles = [];
     if(d.veh_make){
-      vehicles.push({ vehicle_id:genVehicleId(), make:d.veh_make, model:d.veh_model||'', year:d.veh_year||'', financed:d.veh_financed||'', plate:'', km:'', color:'', fuel:d.veh_fuel||'', vin:d.niv||'', usage:d.veh_usage||'', last_visit_timeframe:d.last_visit_timeframe||'' });
+      vehicles.push({ vehicle_id:GreazVehicles.newId(), make:d.veh_make, model:d.veh_model||'', year:d.veh_year||'', financed:d.veh_financed||'', plate:'', km:'', color:'', fuel:d.veh_fuel||'', vin:d.niv||'', usage:d.veh_usage||'', last_visit_timeframe:d.last_visit_timeframe||'' });
     }
     await db.collection('clients').doc(cred.user.uid).set({
       prenom: d.prenom, nom: d.nom||'', email: d.email, phone: d.phone,
@@ -6844,7 +7224,7 @@ async function finalizeSignup(){
     // (sans obliger) les 7 questions sur l'historique d'entretien : c'est ce qui rend nos rappels
     // et nos recommandations vraiment justes pour CE véhicule-là, pas des moyennes génériques.
     if(vehicles.length){ renderVehicleHistoryPrompt(); } else { renderAccount(); }
-    clientTimeout(function(){ spawnConfetti(document.querySelector('#overlay-account .drawer')); }, 150);
+    clientTimeout(function(){ spawnConfetti(document.getElementById('account-body')); }, 150);
     toast('🎉 Bienvenue dans la famille Greaz, '+d.prenom+' ! +'+SIGNUP_BONUS_PTS+' points pour ton profil complet.', 'ok', 4500);
   } catch(e){
     if(!metricSignupSaved) greazMeasure('signup', 'signup_failed', 'email', 'account');
@@ -6931,39 +7311,61 @@ function renderVehicleHistoryPrompt(idx){
     +'<div class="chip-grid" id="h-q6" data-value=""><button type="button" class="chip-btn" data-val="Non" onclick="wizPickChip(\'h-q6\',0);toggleHistDetail(\'h-q6-detail\',false)">Non</button><button type="button" class="chip-btn" data-val="Oui" onclick="wizPickChip(\'h-q6\',1);toggleHistDetail(\'h-q6-detail\',true)">Oui — préciser</button></div>'
     +'<textarea class="hist-detail" id="h-q6-detail" placeholder="Décris ce que t\'as remarqué" style="display:none"></textarea></div>'
 
-    +'<div class="ff"><label>Veux-tu que Greaz te rappelle tes prochaines échéances d\'entretien ?</label>'+wizChips('h-q7', ['Oui','Non'], 'Oui')+'</div>'
+    +'<div class="ff"><label>Veux-tu que Greaz te rappelle tes prochaines échéances d\'entretien ?</label>'+wizChips('h-q7', ['Oui','Non'], '')+'</div>'
 
     +'<div class="wiz-nav"><button class="btn-submit blue" id="hist-btn" onclick="saveVehicleHistoryAnswers()">Terminer →</button></div>'
     +'<div style="text-align:center;margin-top:12px"><span style="font-size:12.5px;color:var(--muted);cursor:pointer;text-decoration:underline" onclick="skipVehicleHistoryPrompt()">Passer pour l\'instant</span></div>';
 }
+function collectVehicleHistoryAnswers(){
+  var unknown = document.getElementById('h-date-unknown').classList.contains('sel');
+  var date = document.getElementById('h-date').value;
+  var answers = {
+    has_invoice: getHistChipVal('h-q3'),
+    recent_inspection: getHistChipVal('h-q4'),
+    mechanic_recommendation: getHistChipVal('h-q5'),
+    mechanic_recommendation_detail: document.getElementById('h-q5-detail').value.trim(),
+    noise_issue: getHistChipVal('h-q6'),
+    noise_issue_detail: document.getElementById('h-q6-detail').value.trim(),
+  };
+  var changes = Object.fromEntries(Object.entries(answers).filter(function(entry){ return entry[1]; }));
+  if(unknown || date) Object.assign(changes, { last_service_date: unknown ? '' : date, last_service_unknown: unknown });
+  var types = getHistChipMulti('h-q2');
+  if(types.length) changes.last_service_type = types;
+  return changes;
+}
+
 async function saveVehicleHistoryAnswers(){
   const session = captureClientSession();
   if(!session.user || !isClientSession(session)) return;
   var btn = document.getElementById('hist-btn');
   btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Un instant...';
-  var dateUnknown = document.getElementById('h-date-unknown').classList.contains('sel');
-  var answers = {
-    last_service_date: dateUnknown ? '' : (document.getElementById('h-date').value||''),
-    last_service_unknown: dateUnknown,
-    last_service_type: getHistChipMulti('h-q2'),
-    has_invoice: getHistChipVal('h-q3'),
-    recent_inspection: getHistChipVal('h-q4'),
-    mechanic_recommendation: getHistChipVal('h-q5'),
-    mechanic_recommendation_detail: (document.getElementById('h-q5-detail').value||'').trim(),
-    noise_issue: getHistChipVal('h-q6'),
-    noise_issue_detail: (document.getElementById('h-q6-detail').value||'').trim(),
-  };
-  var wantsReminders = getHistChipVal('h-q7') !== 'Non';
+  var answers = collectVehicleHistoryAnswers();
+  var reminder = getHistChipVal('h-q7');
   try {
     if(clientUser && clientData){
-      var vehicles = (clientData.vehicles||[]).slice();
-      if(vehicles.length){ vehicles[0] = Object.assign({}, vehicles[0], answers); }
-      await db.collection('clients').doc(session.user.uid).update({ vehicles: vehicles, wants_maintenance_reminders: wantsReminders });
-    if(!isClientSession(session)) return;
-      clientData.vehicles = vehicles; clientData.wants_maintenance_reminders = wantsReminders;
+      var doc = db.collection('clients').doc(session.user.uid);
+      var updates = await db.runTransaction(async function(transaction){
+        var snapshot = await transaction.get(doc);
+        var vehicles = snapshot.data()?.vehicles || [];
+        var changes = {};
+        if(vehicles.length && Object.keys(answers).length){
+          vehicles[0] = Object.assign({}, vehicles[0], answers);
+          changes.vehicles = vehicles;
+        }
+        if(reminder) changes.wants_maintenance_reminders = reminder === 'Oui';
+        if(Object.keys(changes).length) transaction.update(doc, changes);
+        return changes;
+      });
+      if(!isClientSession(session)) return;
+      Object.assign(clientData, updates);
     }
   } catch(e){
-    if(!isClientSession(session)) return; console.log('Sauvegarde historique véhicule:', e); }
+    if(!isClientSession(session)) return;
+    console.log('Sauvegarde historique véhicule:', e);
+    btn.disabled = false; btn.textContent = 'Terminer →';
+    toast('Impossible d’enregistrer l’historique. Réessaie.', 'err');
+    return;
+  }
   toast('Merci ! On va s\'en servir pour mieux te suivre. 🔧', 'ok', 4000);
   renderAccount();
 }
@@ -6992,14 +7394,28 @@ async function clientLogout(expired = false){
   } finally {
     clientSigningOut = false;
     handleClientAuth(firebase.auth().currentUser);
+    if(!firebase.auth().currentUser && !expired) navigateGreaz('accueil', { replace:true });
   }
 }
 
 /* ── Espace client ── */
+function vehiclePhotoSource(value){
+  if(typeof value !== 'string') return '';
+  if(GreazEnvironment.local && value.length <= 192000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(value)) return value;
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' ? url.href : '';
+  } catch { return ''; }
+}
+
 function renderAccount(){
   if(!clientData){ renderAuth('login'); return; }
   if(GreazEnvironment.local && GreazClaim.showAccountClaim()) return;
-  if(GreazEnvironment.local && GreazVehicle.offerSetup()) return;
+  if(greazRoute() === 'ajouter-vehicule'){
+    history.replaceState(history.state, '', location.pathname + location.search + '#mes-vehicules');
+    visibleGreazRoute = 'mes-vehicules';
+    updateAccountNavigation(visibleGreazRoute);
+  }
   document.getElementById('account-title').textContent = 'Mon espace Greaz';
 
   var pts = clientData.points||0;
@@ -7007,7 +7423,8 @@ function renderAccount(){
 
   var vehHtml = vehicles.length
     ? vehicles.map(function(v,i){
-        var title = [v.year,v.make,v.model].filter(Boolean).join(' ');
+        var title = GreazVehicles.label(v);
+        const photo = vehiclePhotoSource(v.photo_url);
         var details = [];
         if(v.plate) details.push('🔖 '+v.plate);
         if(v.km) details.push('📊 '+Number(v.km).toLocaleString('fr-CA')+' km');
@@ -7017,13 +7434,13 @@ function renderAccount(){
           ? '<div class="veh-details">'+details.join('<span class="veh-dsep">·</span>')+'</div>'
           : '<div class="veh-details veh-details-empty">Clique pour ajouter le kilométrage, la plaque... →</div>';
         return '<div class="veh-card" onclick="openVehicleForm('+i+')" style="cursor:pointer">'
-          +(v.photo_url?'<img class="veh-banner" src="'+v.photo_url+'" alt="'+(title||'Véhicule')+'">':'')
+          +(photo ? '<img class="veh-banner" src="'+escHtml(photo)+'" alt="'+escHtml(title||'Véhicule')+'" loading="lazy" decoding="async" onerror="this.hidden=true;this.nextElementSibling.querySelector(\'.veh-ic\').hidden=false">' : '')
           +'<div class="veh-card-row">'
-          +(v.photo_url?'':'<div class="veh-ic">🚗</div>')
-          +'<div style="flex:1;min-width:0"><div class="veh-name">'+(title||'Véhicule')+'</div>'
+          +'<div class="veh-ic"'+(photo ? ' hidden' : '')+' aria-hidden="true">🚗</div>'
+          +'<div style="flex:1;min-width:0"><div class="veh-name">'+escHtml(title||'Véhicule')+'</div>'
           + detailsHtml + vehicleQuoteButton(v, title, true) + '</div>'
           +'<button type="button" class="close-btn" aria-label="Fermer" style="width:28px;height:28px;font-size:12px;flex-shrink:0" title="Transférer à un nouveau propriétaire" onclick="event.stopPropagation();openTransferForm('+i+')">🔄</button>'
-          +'<button type="button" class="close-btn" aria-label="Fermer" style="width:28px;height:28px;font-size:13px;flex-shrink:0" onclick="event.stopPropagation();removeVehicle('+i+')">✕</button>'
+          +'<button type="button" class="close-btn" aria-label="Retirer le véhicule" title="Retirer le véhicule" style="width:28px;height:28px;font-size:13px;flex-shrink:0" onclick="event.stopPropagation();removeVehicle('+i+')">✕</button>'
           +'</div></div>';
       }).join('')
     : '<div class="acc-empty">'
@@ -7036,32 +7453,38 @@ function renderAccount(){
 
   document.getElementById('account-body').innerHTML =
     '<div class="acc-hero">'
-    +'<div class="acc-name">Salut '+escHtml(clientData.prenom||'')+' 👋</div>'
-    +'<div class="acc-mail">'+(clientData.email||'')+'</div>'
-    +'<div class="loyalty" id="acc-loyalty">'+renderLoyaltyBalance(pts)+'</div></div>'
-
-    + renderCheckinCard()
-    +'<div class="acc-section">👤 Mon profil</div>'
-    + renderProfileSection()
-
-    +'<div class="requests-heading"><h2 class="acc-section">Mes demandes</h2>'
-    +(GreazEnvironment.local ? '<button type="button" class="signup-link" onclick="GreazClaim.enterProof()">Rattacher une demande</button>' : '')
+    +'<div class="acc-name">Salut'+(clientData.prenom ? ' '+escHtml(clientData.prenom) : '')+' <span aria-hidden="true">👋</span></div>'
+    +'<div class="loyalty" id="acc-loyalty">'+renderLoyaltyBalance(pts)+'</div>'
     +'</div>'
     + (isMember() ? '' : '<div class="acc-join" onclick="goToSubscribe()">'
         + '<div class="acc-join-l"><div class="acc-join-t">🛡️ Deviens membre Greaz</div>'
         + '<div class="acc-join-d">Pour qu\'on s\'occupe de ton auto au complet — '+GREAZ_PRICE+'/mois</div></div>'
         + '<div class="acc-join-btn">S\'abonner →</div>'
         + '</div>')
+    +GreazDashboard.render(clientData, getTier(pts).label)
+    +'<div id="home-top-alert"></div><div id="home-transfer-banner"></div><div id="home-notif-banner"></div>'
+    + renderCheckinCard()
+
+    +'<div class="requests-heading"><h2 class="acc-section" id="acc-requests-title" tabindex="-1">Mes demandes</h2>'
+    +(GreazEnvironment.local ? '<button type="button" class="signup-link" onclick="GreazClaim.enterProof()">Rattacher une demande</button>' : '')
+    +'</div>'
     +'<div id="acc-demandes"><div class="acc-loading">Chargement...</div></div>'
 
     +'<h2 class="acc-section" id="acc-rdvs-title" tabindex="-1">📅 Mes rendez-vous</h2>'
     +'<div id="acc-rdvs"><div class="acc-loading">Chargement...</div></div>'
 
-    +'<div class="acc-section">🚗 Mes véhicules <button class="acc-add" onclick="openVehicleForm()">+ Ajouter</button></div>'
+    +'<div class="acc-section" id="acc-vehicles-title" tabindex="-1"><span>Mes véhicules</span> <button class="acc-add" onclick="openVehicleForm()">+ Ajouter</button></div>'
     + vehHtml
     + vehClaimLinkHtml
 
-    + (vehicles.length ? '<div class="acc-section">📅 Calendrier d\'entretien</div>' + renderMaintenanceSection() : '')
+    +'<h2 class="acc-section" id="acc-maintenance-title" tabindex="-1">Prochain entretien</h2>'
+    +(vehicles.length ? renderMaintenanceSection() : '<p class="request-contact">Ajoute un véhicule pour obtenir un plan d’entretien.</p>')
+    +'<h2 class="acc-section" id="acc-fuel-title" tabindex="-1">Prix du carburant et de la recharge</h2>'
+    +'<div class="ticker-wrap" id="home-ticker-wrap"></div>'
+    +'<button type="button" class="signup-link" onclick="renderMarketTicker(true)">Voir les prix près de moi</button>'
+    +'<h2 class="acc-section" id="acc-value-title" tabindex="-1">Évaluation du véhicule</h2>'
+    +'<div id="home-value-wrap" class="valuation-list"></div>'
+    +(vehicles.length ? '' : '<div class="greaz-quick-links home-account-links"><a href="#evaluation" data-greaz-route="evaluation">Demander une évaluation</a></div>')
 
     +'<div class="acc-join" onclick="openRentalForm()" style="margin-top:12px;background:linear-gradient(135deg,var(--green),#00875A);box-shadow:0 6px 20px rgba(0,168,98,.28)">'
     +'<div class="acc-join-l"><div class="acc-join-t">💰 Loue ton auto — jusqu\'à 50$/jour</div>'
@@ -7078,20 +7501,18 @@ function renderAccount(){
     +'<div class="acc-section">🛠️ Historique & économies <button class="acc-add" onclick="openInvoiceForm()">📸 Ajouter une facture</button></div>'
     +'<div id="acc-history"><div class="acc-loading">Chargement...</div></div>'
 
-    +'<div class="acc-section">🎁 Mes récompenses</div>'
-    +'<div id="acc-rewards">'+renderRewards(pts)+'</div>'
-
-    +'<button class="btn-book" style="margin-top:2rem;background:#F4F4F4;border:1px solid var(--line);color:#5C5E62" onclick="clientLogout()">Me déconnecter</button>'
-
-    +'<p style="margin-top:1.1rem;text-align:center;font-size:11px;color:var(--faint)">'
-    +'<button type="button" class="signup-link" onclick="openLegalPage(\'terms\')">Conditions d\'utilisation</button>'
-    +'<span style="opacity:.5"> · </span>'
-    +'<button type="button" class="signup-link" onclick="openLegalPage(\'privacy\')">Politique de confidentialité</button>'
-    +'</p>';
+    +'<h2 class="acc-section" id="acc-rewards-title" tabindex="-1">Mes récompenses</h2>'
+    +'<div id="acc-rewards">'+renderRewards(pts)+'</div>';
 
   loadClientDemandes();
   loadClientRdvs();
   loadClientServiceHistory();
+  updateChatIndicators();
+  renderMarketTicker();
+  renderVehicleValueCard();
+  renderTopAlertFromKm();
+  renderClientNotifBanner();
+  checkPendingTransferConfirmations();
 }
 
 /* ══════════ CONDITIONS D'UTILISATION + POLITIQUE DE CONFIDENTIALITÉ ══════════
@@ -7203,9 +7624,7 @@ function legalPrivacyHtml(){
     +'<div style="'+P+'">Contact@greaz.ca</div>';
 }
 function openLegalPage(type){
-  document.getElementById('account-title').textContent = type === 'privacy' ? 'Politique de confidentialité' : "Conditions d'utilisation";
-  document.getElementById('account-body').innerHTML = type === 'privacy' ? legalPrivacyHtml() : legalTermsHtml();
-  GreazAccess.open('overlay-account', function(){ closeDrawer('account'); });
+  navigateGreaz(type === 'privacy' ? 'confidentialite' : 'conditions');
 }
 
 /* ── Onglet "Historique" (barre d'onglets mobile) : version allégée de
@@ -7231,7 +7650,7 @@ function renderHistoryView(){
     +'<button class="btn-book" id="hist-pdf-btn" style="margin-top:.6rem;background:#F4F4F4;border:1px solid var(--line);color:#5C5E62" onclick="downloadServiceHistoryPdf()">📄 Télécharger mon historique (PDF)</button>'
 
     +'<button type="button" class="acc-claim-link" onclick="openExpenses(\'history\')">🧾 Voir mes dépenses (carburant, etc.) & générer un rapport PDF →</button>'
-    +'<button type="button" class="acc-claim-link" onclick="renderAccount()">→ Voir tout Mon espace</button>';
+    +'<a class="acc-claim-link" href="#mon-espace" data-greaz-route="mon-espace">Voir tout Mon espace →</a>';
 
   loadClientDemandes();
   loadClientRdvs();
@@ -7244,11 +7663,11 @@ function renderHistoryView(){
    d'édition (véhicule, profil) ouvrent le tiroir existant pour réutiliser
    ses formulaires tels quels. */
 function homeOpenDrawerThen(fn){
-  GreazAccess.open('overlay-account', function(){ closeDrawer('account'); });
+  navigateGreaz('mon-espace', { display:false });
   fn();
+  focusAccountRoute('mon-espace');
 }
 function homeOpenVehicleForm(idx){ homeOpenDrawerThen(function(){ openVehicleForm(idx); }); }
-function homeOpenProfileEdit(){ homeOpenDrawerThen(function(){ openProfileEdit(); }); }
 function homeOpenRentalForm(){ homeOpenDrawerThen(function(){ openRentalForm(); }); }
 
 /* ── Louer ton auto (lead-gen) : pré-rempli avec les infos client/véhicule
@@ -7333,109 +7752,12 @@ async function saveRentalLead(){
 }
 
 function renderHomeDashboard(){
-  var section = document.getElementById('home-dash');
-  if(!clientData){
-    if(section) section.style.display = 'none';
-    document.body.classList.remove('logged-in');
-    return;
-  }
-  document.body.classList.add('logged-in');
-  if(section) section.style.display = 'block';
-  var body = document.getElementById('home-dash-body');
-  if(!body) return;
-
-  var pts = clientData.points||0;
-  var tier = getTier(pts);
-  var nxt = nextTier(pts);
-  var pct = nxt ? Math.min(100, Math.round(pts/nxt.min*100)) : 100;
-  var vehicles = clientData.vehicles||[];
-
-  var vehHtml = vehicles.length
-    ? vehicles.map(function(v,i){
-        var title = [v.year,v.make,v.model].filter(Boolean).join(' ');
-        var details = [];
-        if(v.plate) details.push('🔖 '+v.plate);
-        if(v.km) details.push('📊 '+Number(v.km).toLocaleString('fr-CA')+' km');
-        if(v.color) details.push('🎨 '+v.color);
-        if(v.fuel) details.push('⛽ '+v.fuel);
-        var detailsHtml = details.length
-          ? '<div class="veh-details">'+details.join('<span class="veh-dsep">·</span>')+'</div>'
-          : '<div class="veh-details veh-details-empty">Clique pour ajouter le kilométrage, la plaque... →</div>';
-        return '<div class="veh-card" onclick="homeOpenVehicleForm('+i+')" style="cursor:pointer">'
-          +(v.photo_url?'<img class="veh-banner" src="'+v.photo_url+'" alt="'+(title||'Véhicule')+'">':'')
-          +'<div class="veh-card-row">'
-          +(v.photo_url?'':'<div class="veh-ic">🚗</div>')
-          +'<div style="flex:1;min-width:0"><div class="veh-name">'+(title||'Véhicule')+'</div>'
-          + detailsHtml + vehicleQuoteButton(v, title, false) + '</div>'
-          +'<button type="button" class="close-btn" aria-label="Fermer" style="width:28px;height:28px;font-size:12px;flex-shrink:0" title="Transférer à un nouveau propriétaire" onclick="event.stopPropagation();homeOpenTransferForm('+i+')">🔄</button>'
-          +'<button type="button" class="close-btn" aria-label="Fermer" style="width:28px;height:28px;font-size:13px;flex-shrink:0" onclick="event.stopPropagation();removeVehicle('+i+')">✕</button>'
-          +'</div></div>';
-      }).join('')
-    : '<div class="acc-empty">'
-        +'<div class="acc-empty-ic">🚗</div>'
-        +'<div class="acc-empty-t">Aucun véhicule enregistré</div>'
-        +'<div class="acc-empty-d">Ajoute ton char pour remplir tes demandes en 2 clics la prochaine fois.</div>'
-        +'<button class="acc-empty-btn" onclick="homeOpenVehicleForm()">+ Ajouter mon véhicule</button>'
-        +'</div>';
-
-  // Ces ajouts (grille santé, alerte problème, dépenses annuelles) sont
-  // réservés à l'app installée (Android/iOS) — jamais sur le site web.
-  var isApp = isStandaloneApp();
-
-  // Bloc véhicule (carte + grille santé + bouton "un problème ?") — affiché
-  // tout en haut, juste sous la carte de bienvenue/points, avant même le
-  // ticker de prix : c'est la première chose que le client voit en ouvrant
-  // l'app, pas besoin de descendre jusqu'à "Mon profil" pour ça.
-  var vehTopHtml =
-      '<div class="acc-section" style="margin-top:0">🚗 Mes véhicules <button class="acc-add" onclick="homeOpenVehicleForm()">+ Ajouter</button></div>'
-      + vehHtml
-      + '<button type="button" class="acc-claim-link" onclick="homeOpenClaimTransferForm()">🔑 T\'as reçu un véhicule ? Entrer un code de transfert →</button>'
-      + (isApp ? renderHealthGrid(vehicles) : '')
-      + (isApp ? '<button type="button" class="trouble-banner" onclick="ccScrollToForm(\'account\',this)"><span class="trouble-ic" aria-hidden="true">⚠️</span><span style="flex:1"><span class="trouble-t">Un problème avec ton auto ?</span><span class="trouble-s">Bruit, voyant, pneu, démarrage... on est là.</span></span><span class="trouble-arrow" aria-hidden="true">→</span></button>' : '');
-
-  // "Mon profil", "Mes récompenses" (explications des points), le calendrier
-  // d'entretien et "Loue ton auto" ne sont affichés QUE dans le tiroir "Mon
-  // espace" (renderAccount) — pas ici sur l'accueil, pour garder l'accueil
-  // concentré sur le véhicule et l'action.
-  var dashCol =
-      (isApp ? '<div id="home-spend-card"></div>' : '')
-      +'<div class="chat-cta" onclick="openChatDrawer()">'
-      +'<span class="chat-cta-ic">💬<span class="chat-cta-online"></span></span>'
-      +'<div style="flex:1"><div style="font-weight:800;font-size:15.5px;color:var(--white)">Discute avec Greaz</div>'
-      +'<div style="font-size:12px;color:#1A9F56;font-weight:700;margin-top:2px">Écris à l’équipe Greaz</div>'
-      +'<div style="font-size:11.5px;color:var(--faint);margin-top:2px">Une question sur ton char ? Écris-nous ici</div></div>'
-      +'<span id="home-chat-badge"></span>'
-      +'<span class="chat-cta-arrow">→</span>'
-      +'</div>'
-      + (isMember() ? '' : '<div class="acc-join" onclick="goToSubscribe()" style="margin-top:1.5rem">'
-        + '<div class="acc-join-l"><div class="acc-join-t">🛡️ Deviens membre Greaz</div>'
-        + '<div class="acc-join-d">Pour qu\'on s\'occupe de ton auto au complet — '+GREAZ_PRICE+'/mois</div></div>'
-        + '<div class="acc-join-btn">S\'abonner →</div>'
-        + '</div>')
-      +'<div class="acc-section">🛠️ Historique & économies <button class="acc-add" onclick="homeOpenInvoiceForm()">📸 Ajouter une facture</button></div>'
-      +'<div id="home-acc-history"><div class="acc-loading">Chargement...</div></div>';
-
-  body.innerHTML =
-    '<div id="home-top-alert"></div>'
-    +'<div id="home-transfer-banner"></div>'
-    +'<div id="home-notif-banner"></div>'
-    + vehTopHtml
-    +'<div class="ticker-wrap" id="home-ticker-wrap"></div>'
-    +'<div id="home-value-wrap"></div>'
-    + dashCol
-    +'<button class="btn-book" style="margin-top:1.5rem;background:#F4F4F4;border:1px solid var(--line);color:#5C5E62" onclick="clientLogout()">Me déconnecter</button>';
-
-  loadClientServiceHistory('home-acc-history');
-  renderMarketTicker();
-  renderVehicleValueCard();
+  if(!clientData) return;
   watchClientChatBadge();
   watchClientRdvBadge();
   watchClientHistoryBadge();
   clearClientNotifBadge();
   updateMaintenanceAlertBadge();
-  checkPendingTransferConfirmations();
-  renderTopAlertFromKm();
-  renderClientNotifBanner();
   if('Notification' in window && Notification.permission === 'granted') subscribeClientToPush();
 }
 
@@ -7460,15 +7782,15 @@ function renderTopAlertFromKm(){
     computeMaintenancePlan(v).forEach(function(it){
       if(it.status === 'ok') return;
       if(!worst || (it.status === 'due' && worst.status !== 'due') || (it.status === worst.status && it.remaining < worst.remaining)){
-        worst = Object.assign({}, it, { vehLabel:[v.year,v.make,v.model].filter(Boolean).join(' ') });
+        worst = Object.assign({}, it, { vehLabel:GreazVehicles.label(v) });
       }
     });
   });
   if(!worst){ el.innerHTML=''; return; }
   var isDue = worst.status === 'due';
   el.innerHTML = topAlertHtml('🔧', isDue?'due':'soon',
-    (isDue ? 'Entretien à prévoir bientôt : ' : 'Un entretien approche : ')+worst.nom,
-    (worst.vehLabel?worst.vehLabel+' · ':'')+'dans ~'+worst.remaining.toLocaleString('fr-CA')+' km (estimation selon ton kilométrage)');
+    'Repère au kilométrage · '+worst.nom,
+    (worst.vehLabel?escHtml(worst.vehLabel)+' · ':'')+'dans ~'+worst.remaining.toLocaleString('fr-CA')+' km · vérifier dans le manuel');
 }
 function renderTopAlertFromDate(nextRecord){
   var el = document.getElementById('home-top-alert');
@@ -7499,7 +7821,7 @@ function extractCityFromAddress(addr){
   return (parts[parts.length-1]||'').trim();
 }
 
-function tickerCardDelta(ic, name, val, prev, unit){
+function tickerCardDelta(ic, name, val, prev, unit, demo){
   var hasPrev = typeof prev === 'number' && prev > 0 && prev !== val;
   var delta = hasPrev ? (val - prev) : 0;
   var pct = hasPrev ? (delta/prev*100) : 0;
@@ -7507,10 +7829,10 @@ function tickerCardDelta(ic, name, val, prev, unit){
   var arrow = !hasPrev ? '●' : (delta > 0 ? '▲' : '▼');
   var deltaTxt = hasPrev
     ? (arrow+' '+Math.abs(delta).toFixed(3)+' ('+(pct>=0?'+':'')+pct.toFixed(1)+'%)')
-    : 'Prix Greaz de la semaine';
+    : demo ? 'Exemple local' : 'Prix Greaz de la semaine';
   return '<div class="ticker-row">'
     +'<div class="ticker-ic">'+ic+'</div>'
-    +'<div class="ticker-info"><div class="ticker-name">'+name+'</div><div class="ticker-sub">Mis à jour par Greaz</div></div>'
+    +'<div class="ticker-info"><div class="ticker-name">'+name+'</div><div class="ticker-sub">'+(demo ? 'Prix fictif de test' : 'Mis à jour par Greaz')+'</div></div>'
     +'<div class="ticker-right"><div class="ticker-price">'+val.toFixed(3)+'<span class="ticker-unit">'+unit+'</span></div>'
     +'<span class="ticker-delta '+cls+'">'+deltaTxt+'</span></div>'
     +'</div>';
@@ -7520,9 +7842,9 @@ function tickerCardFlat(ic, name, val, unit, sub, label, onclickAttr){
   var clickBits = onclickAttr ? ' style="cursor:pointer" onclick="'+onclickAttr+'"' : '';
   return '<div class="ticker-row"'+clickBits+'>'
     +'<div class="ticker-ic">'+ic+'</div>'
-    +'<div class="ticker-info"><div class="ticker-name">'+name+'</div><div class="ticker-sub">'+sub+(onclickAttr?' · 🗺️ Itinéraire':'')+'</div></div>'
+    +'<div class="ticker-info"><div class="ticker-name">'+escHtml(name)+'</div><div class="ticker-sub">'+escHtml(sub)+(onclickAttr?' · 🗺️ Itinéraire':'')+'</div></div>'
     +'<div class="ticker-right"><div class="ticker-price">'+priceTxt+'<span class="ticker-unit">'+unit+'</span></div>'
-    +'<span class="ticker-delta flat">'+(label||'Prix Greaz')+'</span></div>'
+    +'<span class="ticker-delta flat">'+escHtml(label||'Prix Greaz')+'</span></div>'
     +'</div>';
 }
 
@@ -7577,7 +7899,7 @@ function renderGasSlide(){
         }).join('')
       + '</div>';
   }
-  wrap.innerHTML = tickerCardFlat('⛽','Essence ordinaire', st.prices['Régulier'], '$/L', sub, '🟢 En direct', mapsClick) + dots;
+  wrap.innerHTML = tickerCardFlat('⛽','Essence ordinaire', st.prices['Régulier'], '$/L', sub, st.demo ? 'Exemple local' : '🟢 En direct', mapsClick) + dots;
 }
 
 /* ── Slideshow des bornes de recharge proches — même principe que l'essence,
@@ -7621,7 +7943,7 @@ function renderEvSlide(){
         }).join('')
       + '</div>';
   }
-  wrap.innerHTML = tickerCardFlat('🔌','Recharge électrique', st.max_power_kw, 'kW', sub, st.operator||'Borne', mapsClick) + dots;
+  wrap.innerHTML = tickerCardFlat('🔌','Recharge électrique', st.max_power_kw, 'kW', sub, st.demo ? 'Exemple local' : st.operator||'Borne', mapsClick) + dots;
 }
 
 /* ── Essence près de toi — position du téléphone + le fichier public de
@@ -7648,6 +7970,12 @@ function getDevicePosition(){
 
 var _geoGasCache = null; // { at, stations }
 var GEO_GAS_TTL_MS = 15*60*1000;
+function localNearbyExample(kind){
+  if(!GreazEnvironment.local) return null;
+  return kind === 'gas' ?
+    [{ demo:true, brand:'Station de démonstration', distance_km:1, prices:{ 'Régulier':1.50 } }] :
+    [{ demo:true, name:'Borne de démonstration', distance_km:2, max_power_kw:50, connectors:'CCS' }];
+}
 function getNearbyGasPrice(){
   const session = captureClientSession();
   if(!session.user || !isClientSession(session)) return;
@@ -7658,13 +7986,14 @@ function getNearbyGasPrice(){
     if(!isClientSession(session)) return null;
     if(!pos) return null;
     return fetch(SUPABASE_GAS_PRICES_URL+'?lat='+pos.lat+'&lng='+pos.lng+'&limit=8&max_km=3', {
-      signal: session.signal, headers: { 'Authorization': 'Bearer ' + SUPABASE_ANON_KEY }
-    }).then(function(r){ return r.json(); }).then(function(data){
+      signal: session.signal, headers: GreazEnvironment.local ? {} : { 'Authorization': 'Bearer ' + SUPABASE_ANON_KEY }
+    }).then(function(r){ return r.ok ? r.json() : null; }).then(function(data){
       if(!isClientSession(session)) return null;
-      var stations = (data && data.ok && data.stations) || null;
+      if(!data?.ok || !Array.isArray(data.stations)) return localNearbyExample('gas');
+      var stations = data.stations;
       _geoGasCache = { at: Date.now(), stations: stations };
       return stations;
-    }).catch(function(){ return null; });
+    }).catch(function(){ return isClientSession(session) ? localNearbyExample('gas') : null; });
   });
 }
 
@@ -7680,55 +8009,60 @@ function getNearbyEvCharging(){
     if(!isClientSession(session)) return null;
     if(!pos) return null;
     return fetch(SUPABASE_EV_CHARGING_URL+'?lat='+pos.lat+'&lng='+pos.lng+'&limit=8&max_km=5', {
-      signal: session.signal, headers: { 'Authorization': 'Bearer ' + SUPABASE_ANON_KEY }
-    }).then(function(r){ return r.json(); }).then(function(data){
+      signal: session.signal, headers: GreazEnvironment.local ? {} : { 'Authorization': 'Bearer ' + SUPABASE_ANON_KEY }
+    }).then(function(r){ return r.ok ? r.json() : null; }).then(function(data){
       if(!isClientSession(session)) return null;
-      var stations = (data && data.ok && data.stations) || null;
+      if(!data?.ok || !Array.isArray(data.stations)) return localNearbyExample('ev');
+      var stations = data.stations;
       _geoEvCache = { at: Date.now(), stations: stations };
       return stations;
-    }).catch(function(){ return null; });
+    }).catch(function(){ return isClientSession(session) ? localNearbyExample('ev') : null; });
   });
 }
 
-function renderMarketTicker(){
+const LOCAL_MARKET_EXAMPLES = { fuel_regular:1.50, ev_kwh:0.40 };
+
+function renderMarketTicker(nearby = false){
   const session = captureClientSession();
   if(!session.user || !isClientSession(session)) return;
   var wrap = document.getElementById('home-ticker-wrap');
   if(!wrap) return;
   wrap.innerHTML = '<div class="ticker-head">💹 Prix du marché — Québec</div><div id="home-ticker-list"><div class="acc-loading" style="color:rgba(255,255,255,.5)">Chargement...</div></div>';
+  const listEl = wrap.querySelector('#home-ticker-list');
   var vehicles0 = (clientData && clientData.vehicles) || [];
   var hasElectric0 = vehicles0.some(function(v){ return v.fuel === 'Électrique' || v.fuel === 'Hybride'; });
   var hasGas0 = !vehicles0.length || vehicles0.some(function(v){ return v.fuel !== 'Électrique'; });
   Promise.all([
-    db.collection('settings').doc('market_prices').get(),
-    hasGas0 ? getNearbyGasPrice() : Promise.resolve(null),
-    hasElectric0 ? getNearbyEvCharging() : Promise.resolve(null)
+    db.collection('settings').doc('market_prices').get().catch(() => null),
+    nearby && hasGas0 ? getNearbyGasPrice() : Promise.resolve(null),
+    nearby && hasElectric0 ? getNearbyEvCharging() : Promise.resolve(null)
   ]).then(function(res){
-    if(!isClientSession(session) || !wrap.isConnected) return;
+    if(!isClientSession(session) || !listEl.isConnected) return;
     var doc = res[0], nearbyStations = res[1], nearbyEvStations = res[2];
-    var d = doc.exists ? doc.data() : {};
+    const useExamples = GreazEnvironment.local && !doc?.exists;
+    var d = doc?.exists ? doc.data() : useExamples ? LOCAL_MARKET_EXAMPLES : {};
     var hasElectric = hasElectric0, hasGas = hasGas0;
     var cards = [];
     var gasSlideStations = [];
     var evSlideStations = [];
     if(hasGas){
       gasSlideStations = ((nearbyStations || []).filter(function(st){
-        return st.prices && typeof st.prices['Régulier'] === 'number';
+        return Number.isFinite(st?.prices?.['Régulier']);
       }));
       if(gasSlideStations.length){
         cards.push('<div id="gas-slide-card"></div>');
       } else if(typeof d.fuel_regular === 'number'){
-        cards.push(tickerCardDelta('⛽','Essence ordinaire', d.fuel_regular, d.fuel_regular_prev, '$/L'));
+        cards.push(tickerCardDelta('⛽','Essence ordinaire', d.fuel_regular, d.fuel_regular_prev, '$/L', useExamples));
       }
     }
     if(hasElectric){
       evSlideStations = ((nearbyEvStations || []).filter(function(st){
-        return typeof st.max_power_kw === 'number' && st.max_power_kw > 0;
+        return Number.isFinite(st?.max_power_kw) && st.max_power_kw > 0;
       }));
       if(evSlideStations.length){
         cards.push('<div id="ev-slide-card"></div>');
       } else if(typeof d.ev_kwh === 'number'){
-        cards.push(tickerCardDelta('🔌','Recharge électrique', d.ev_kwh, d.ev_kwh_prev, '$/kWh'));
+        cards.push(tickerCardDelta('🔌','Recharge électrique', d.ev_kwh, d.ev_kwh_prev, '$/kWh', useExamples));
       }
     }
 
@@ -7749,11 +8083,16 @@ function renderMarketTicker(){
       if(cityEntry.pneus) cards.push(tickerCardFlat('🛞','Pose de 4 pneus', cityEntry.pneus, '$', locLabel));
     }
 
-    var listEl = document.getElementById('home-ticker-list');
-    if(listEl) listEl.innerHTML = cards.join('') || '<div class="ticker-empty">Greaz publie les prix de la semaine bientôt.</div>';
+    const emptyMessage = doc ? 'Greaz publie les prix de la semaine bientôt.' : 'Les prix de référence sont temporairement indisponibles.';
+    listEl.innerHTML = cards.join('') || '<div class="ticker-empty">'+emptyMessage+'</div>';
+    if(nearby && !gasSlideStations.length && !evSlideStations.length){
+      listEl.insertAdjacentHTML('beforeend','<div class="ticker-empty" role="status">Aucune station ou borne affichée à proximité. Vérifie que la position est autorisée, puis réessaie.</div>');
+    }
     if(gasSlideStations.length) startGasSlideshow(gasSlideStations); else stopGasSlideshow();
     if(evSlideStations.length) startEvSlideshow(evSlideStations); else stopEvSlideshow();
-  }).catch(function(e){ console.log('Prix marché:', e); });
+  }).catch(function(){
+    if(isClientSession(session) && listEl.isConnected) listEl.textContent = 'Les prix sont temporairement indisponibles.';
+  });
 }
 
 /* ── Valeur estimée du véhicule — courbe "bourse" alimentée par les
@@ -7782,47 +8121,47 @@ function vehValueInterpolate(points, km){
 }
 function renderVehicleValueCard(){
   const session = captureClientSession();
-  if(!session.user || !isClientSession(session)) return;
-  // Avant : regardait SEULEMENT le 1er véhicule du client (vehicles[0]).
-  // Un client avec 2+ véhicules ne voyait jamais la courbe des autres,
-  // même quand Greaz avait des comparables pour eux. Maintenant on vérifie
-  // CHAQUE véhicule du client et on affiche une carte pour chacun qui a
-  // des données — en gardant l'ordre des véhicules, un espace réservé par
-  // véhicule le temps que la requête Firestore réponde, retiré proprement
-  // si jamais aucune donnée n'existe pour ce modèle précis.
-  var wrap = document.getElementById('home-value-wrap');
-  if(!wrap) return;
-  var vehicles = (clientData && clientData.vehicles) || [];
-  wrap.innerHTML = vehicles.map(function(v, idx){ return '<div id="home-value-card-'+idx+'"></div>'; }).join('');
-  vehicles.forEach(function(v, idx){
-    if(!v || !v.make || !v.model || !v.year) return;
-    var key = vehValueKey(v.make, v.model, v.year);
-    db.collection('vehicle_values').doc(key).get().then(function(doc){
-      if(!isClientSession(session)) return;
-      var cardEl = document.getElementById('home-value-card-'+idx);
-      if(!cardEl) return;
-      if(!doc.exists){ cardEl.remove(); return; }
-      var d = doc.data();
-      var points = (d.points||[]).slice().sort(function(a,b){ return a.km-b.km; });
-      if(points.length < 2){ cardEl.remove(); return; }
-      var km = parseInt(v.km, 10);
-      var estHtml = '';
-      if(km > 0){
-        var est = vehValueInterpolate(points, km);
-        estHtml = '<div style="font-size:12px;color:rgba(255,255,255,.55);margin-top:2px">Estimé à ton kilométrage ('+Number(km).toLocaleString('fr-CA')+' km) : <b style="color:#fff">'+Number(est).toLocaleString('fr-CA')+' $</b></div>';
+  const wrap = document.getElementById('home-value-wrap');
+  if(!session.user || !isClientSession(session) || !wrap) return;
+  const vehicles = (clientData?.vehicles || []).filter(Boolean);
+  wrap.replaceChildren();
+  if(!vehicles.length) wrap.innerHTML = '<p class="request-contact">Ajoute un véhicule pour consulter sa valeur marchande.</p>';
+  for(const vehicle of vehicles){
+    const { make, model, year, vehicle_id } = vehicle;
+    const label = [year, make, model].filter(Boolean).join(' ') || 'Véhicule';
+    const km = Number(vehicle.km);
+    const mileage = vehicle.km != null && vehicle.km !== '' && Number.isFinite(km) && km >= 0
+      ? km.toLocaleString('fr-CA')+' km' : '';
+    const card = document.createElement('article');
+    card.className = 'valuation-card';
+    card.innerHTML = '<div class="valuation-vehicle"><span class="valuation-icon" aria-hidden="true">'
+      +'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m5 11 2-5h10l2 5M4 11h16v7H4zM7 18v2m10-2v2M7 14h2m6 0h2"/></svg></span>'
+      +'<div><h3>'+escHtml(label)+'</h3>'+(mileage ? '<p>'+mileage+'</p>' : '')+'</div></div>'
+      +'<a class="valuation-action" href="#evaluation" data-greaz-route="evaluation"'
+      +(vehicle_id ? ' data-valuation-vehicle="'+escHtml(vehicle_id)+'"' : '')
+      +' aria-label="Demander une évaluation pour '+escHtml(label)+'">Demander une évaluation <span aria-hidden="true">→</span></a>'
+      +'<p class="valuation-result">Estimation indisponible</p>';
+    wrap.append(card);
+    if(!make || !model || !year) continue;
+    const result = card.querySelector('.valuation-result');
+    result.textContent = 'Recherche de comparables…';
+    db.collection('vehicle_values').doc(vehValueKey(make, model, year)).get().then(doc => {
+      if(!isClientSession(session) || !card.isConnected) return;
+      const points = (doc.data()?.points || []).slice().sort((a, b) => a.km - b.km);
+      if(points.length < 2){
+        result.textContent = 'Estimation indisponible';
+        return;
       }
-      cardEl.innerHTML = '<div class="ticker-wrap" style="margin-top:'+(idx===0?'-.9rem':'1rem')+'">'
-        + '<div class="ticker-head">💰 Valeur estimée — '+v.year+' '+v.make+' '+v.model+'</div>'
-        + vehValueCurveSvg(points)
-        + estHtml
-        + '<div style="font-size:10.5px;color:rgba(255,255,255,.35);margin-top:8px">Basé sur des comparables réels du marché, entrés par Greaz — pas une valeur officielle.</div>'
-        + '</div>';
-    }).catch(function(e){
-      console.log('Valeur véhicule:', e);
-      var cardEl = document.getElementById('home-value-card-'+idx);
-      if(cardEl) cardEl.remove();
+      result.dataset.available = '';
+      result.textContent = mileage
+        ? 'Valeur estimée · '+vehValueInterpolate(points, km).toLocaleString('fr-CA')+' $'
+        : 'Comparables disponibles';
+      card.insertAdjacentHTML('beforeend', '<div class="valuation-chart"><div class="ticker-wrap">'+vehValueCurveSvg(points)+'</div>'
+        +'<p>Valeur indicative basée sur les comparables du marché saisis par Greaz.</p></div>');
+    }).catch(() => {
+      if(isClientSession(session) && card.isConnected) result.textContent = 'Estimation temporairement indisponible';
     });
-  });
+  }
 }
 function vehValueCurveSvg(pts){
   var W = 600, H = 130, padL = 10, padR = 10, padT = 22, padB = 22;
@@ -7871,21 +8210,22 @@ function updateFaviconBadge(showDot){
   link.href = 'data:image/svg+xml,' + svg;
 }
 function updateClientBadgeAndTitle(){
+  const total = _clientNotifCount + GreazDashboard.chatStatus(clientChatData).unread;
   if('setAppBadge' in navigator){
-    if(_clientNotifCount > 0) navigator.setAppBadge(_clientNotifCount).catch(function(){});
+    if(total > 0) navigator.setAppBadge(total).catch(function(){});
     else if('clearAppBadge' in navigator) navigator.clearAppBadge().catch(function(){});
   }
-  document.title = (_clientNotifCount > 0 ? '('+(_clientNotifCount>99?'99+':_clientNotifCount)+') ' : '') + _baseTitle;
-  updateFaviconBadge(_clientNotifCount > 0);
+  document.title = (total > 0 ? '('+(total>99?'99+':total)+') ' : '') + _baseTitle;
+  updateFaviconBadge(total > 0);
 }
-function fireClientNativeNotification(title, body){
+function fireClientNativeNotification(title, body, onOpen){
   if(!('Notification' in window) || Notification.permission !== 'granted') return;
   if(document.visibilityState === 'visible') return;
   try {
     var n = new Notification(title, { body: body||'', icon: 'icon-192.png', badge: 'icon-192.png', tag: 'greaz-client-'+Date.now() });
     clientNotifications.add(n);
     n.onclose = function(){ clientNotifications.delete(n); };
-    n.onclick = function(){ window.focus(); n.close(); };
+    n.onclick = function(){ window.focus(); onOpen?.(); n.close(); };
   } catch(e){}
 }
 function bumpClientNotif(title, body){
@@ -7906,30 +8246,135 @@ function clearClientNotifBadge(){
 
 /* ── Chat client ↔ Greaz (temps réel via Firestore) ── */
 var _clientChatUnsub = null;
-var _clientChatOpen = false;
-var _chatBadgeFirstSnap = true;
+let clientChatData;
+let clientChatError = false;
+const chatReadsInFlight = new Set();
+
+function isChatVisible(){
+  return document.visibilityState === 'visible' && greazRoute() === 'messages' &&
+    !document.body.classList.contains('account-state-suspended') && Boolean(document.getElementById('chat-msgs'));
+}
+
+function updateChatIndicators(){
+  const { unread, estimated } = GreazDashboard.chatStatus(clientChatData);
+  const count = estimated ? '1+' : unread > 99 ? '99+' : String(unread);
+  const description = estimated ? 'Messages, réponses non lues' : unread === 1
+    ? 'Messages, 1 réponse non lue' : 'Messages, '+unread+' réponses non lues';
+  document.querySelectorAll('[data-chat-count]').forEach(badge => {
+    badge.hidden = !unread;
+    badge.textContent = unread ? count : '';
+    const link = badge.closest('a');
+    if(link){
+      if(unread) link.setAttribute('aria-label', description);
+      else link.removeAttribute('aria-label');
+    }
+  });
+  const accountBadge = document.getElementById('nav-account-unread');
+  accountBadge.hidden = !unread;
+  accountBadge.textContent = unread ? count : '';
+  updateAccountTriggerLabel();
+  updateClientBadgeAndTitle();
+}
+
+function updateAccountTriggerLabel(){
+  const trigger = document.getElementById('nav-account-btn');
+  if(!clientUser){
+    trigger.removeAttribute('aria-label');
+    return;
+  }
+  const name = document.getElementById('nav-account-label').textContent;
+  const { unread, estimated } = GreazDashboard.chatStatus(clientChatData);
+  const messages = estimated ? ' · Réponses non lues' : unread ? ' · '+unread+' réponse'+(unread > 1 ? 's non lues' : ' non lue') : '';
+  trigger.setAttribute('aria-label', name+' · Menu du compte'+messages);
+}
 
 function watchClientChatBadge(){
   if(!clientUser || _clientChatUnsub) return;
   const session = captureClientSession();
-  _chatBadgeFirstSnap = true;
-  _clientChatUnsub = db.collection('chats').doc(clientUser.uid).onSnapshot(function(doc){
+  const reference = db.collection('chats').doc(session.user.uid);
+  _clientChatUnsub = reference.onSnapshot(function(doc){
     if(!isClientSession(session)) return;
-    var d = doc.data() || {};
-    var badge = document.getElementById('home-chat-badge');
-    if(badge) badge.innerHTML = (d.unread_by_client && !_clientChatOpen) ? '<span class="chat-unread-dot"></span>' : '';
-    if(_clientChatOpen) renderChatMsgs(d.messages || []);
-    if(d.unread_by_client && !_clientChatOpen && !_chatBadgeFirstSnap){
-      var msgs = d.messages || [];
-      var last = msgs.length ? msgs[msgs.length-1] : null;
-      bumpClientNotif('💬 Nouveau message du garage !', last ? last.text : '');
+    const previous = clientChatData && GreazDashboard.chatStatus(clientChatData);
+    clientChatData = doc.data() || {};
+    clientChatError = false;
+    const status = GreazDashboard.chatStatus(clientChatData);
+    updateChatIndicators();
+    if(isChatVisible()) displayClientChat();
+    else if(previous && status.unread && status.replies > previous.replies){
+      document.getElementById('chat-announcement').textContent = status.unread > 1
+        ? status.unread+' réponses non lues de Greaz.' : 'Nouvelle réponse de Greaz.';
+      fireClientNativeNotification('Nouvelle réponse de Greaz', 'Ouvre Messages dans ton espace.',
+        () => { if(isClientSession(session)) navigateGreaz('messages'); });
     }
-    _chatBadgeFirstSnap = false;
-  }, function(e){ console.log('Chat client:', e); });
+  }, function(){
+    if(!isClientSession(session)) return;
+    clientChatError = true;
+    if(isChatVisible()) displayClientChat();
+  });
 }
 function stopClientChatWatch(){
-  if(_clientChatUnsub){ _clientChatUnsub(); _clientChatUnsub = null; }
+  _clientChatUnsub?.();
+  _clientChatUnsub = null;
+  clientChatData = undefined;
+  clientChatError = false;
+  chatReadsInFlight.clear();
+  document.getElementById('chat-announcement').textContent = '';
+  updateChatIndicators();
 }
+
+async function markChatRead(viewed){
+  const session = captureClientSession();
+  if(!session.user || !isClientSession(session) || chatReadsInFlight.has(viewed)) return;
+  chatReadsInFlight.add(viewed);
+  const reference = db.collection('chats').doc(session.user.uid);
+  try {
+    await db.runTransaction(async transaction => {
+      const snapshot = await transaction.get(reference);
+      if(!snapshot.exists || !isClientSession(session) || !isChatVisible()) return;
+      const chat = snapshot.data();
+      const status = GreazDashboard.chatStatus(chat);
+      const cursor = Number.isSafeInteger(chat.client_read_reply_count) ? chat.client_read_reply_count : 0;
+      const read = Math.min(status.replies, Math.max(viewed, cursor));
+      const unread = read < status.replies;
+      if(read !== chat.client_read_reply_count || unread !== chat.unread_by_client){
+        transaction.update(reference, { client_read_reply_count:read, unread_by_client:unread });
+      }
+    });
+  } catch {
+    const feedback = document.getElementById('chat-feedback');
+    if(feedback && isClientSession(session)) feedback.textContent = 'Impossible de marquer les messages comme lus pour le moment.';
+  } finally { if(isClientSession(session)) chatReadsInFlight.delete(viewed); }
+}
+
+function renderClientMessages(){
+  document.getElementById('account-title').textContent = 'Messages';
+  document.getElementById('account-body').innerHTML = '<div class="chat-page-thread">'
+    +'<div id="chat-msgs" role="log" aria-label="Conversation avec Greaz"><p role="status">Chargement des messages…</p></div>'
+    +'<form class="chat-compose"><input id="chat-input" aria-label="Ton message" placeholder="Écris à Greaz…" required>'
+    +'<button type="submit">Envoyer</button></form></div><p id="chat-feedback" role="status"></p>';
+  document.querySelector('.chat-compose').onsubmit = event => {
+    event.preventDefault();
+    sendClientChatMessage();
+  };
+  watchClientChatBadge();
+  if(isChatVisible()) displayClientChat();
+}
+
+function displayClientChat(){
+  if(clientChatError){
+    document.getElementById('chat-msgs').textContent = 'Impossible de charger la conversation pour le moment.';
+    return;
+  }
+  if(!clientChatData) return;
+  const messages = Array.isArray(clientChatData.messages) ? clientChatData.messages.filter(Boolean) : [];
+  renderChatMsgs(messages);
+  document.getElementById('chat-announcement').textContent = '';
+  const status = GreazDashboard.chatStatus(clientChatData);
+  if(status.replies && (status.unread || clientChatData.client_read_reply_count !== status.replies)) markChatRead(status.replies);
+}
+document.addEventListener('visibilitychange', () => {
+  if(isChatVisible()) displayClientChat();
+});
 
 /* ── RDV confirmé (temps réel) — même logique : on ignore l'état déjà en
    place au moment où on se connecte, on avise seulement sur un VRAI
@@ -7989,23 +8434,6 @@ function stopClientHistoryWatch(){
   _seenHistIds = {};
 }
 
-function openChatDrawer(){
-  if(!clientUser){ openAccount(); return; }
-  const session = captureClientSession();
-  GreazAccess.open('overlay-chat', closeChatDrawer);
-  _clientChatOpen = true;
-  db.collection('chats').doc(clientUser.uid).set({ unread_by_client:false }, { merge:true }).catch(function(){});
-  db.collection('chats').doc(clientUser.uid).get().then(function(doc){
-    if(!isClientSession(session) || !_clientChatOpen) return;
-    renderChatMsgs((doc.data()||{}).messages || []);
-  }).catch(function(){});
-  var badge = document.getElementById('home-chat-badge'); if(badge) badge.innerHTML = '';
-}
-function closeChatDrawer(){
-  GreazAccess.close('overlay-chat');
-  _clientChatOpen = false;
-}
-
 function renderChatMsgs(messages){
   var el = document.getElementById('chat-msgs');
   if(!el) return;
@@ -8022,7 +8450,7 @@ function renderChatMsgs(messages){
     var mine = m.from === 'client';
     var time = m.at ? new Date(m.at).toLocaleTimeString('fr-CA',{hour:'2-digit',minute:'2-digit'}) : '';
     return '<div style="display:flex;flex-direction:column;align-items:'+(mine?'flex-end':'flex-start')+'">'
-      +'<div class="chat-bubble '+(mine?'me':'them')+'">'+(m.text||'').replace(/</g,'&lt;')+'</div>'
+      +'<div class="chat-bubble '+(mine?'me':'them')+'">'+escHtml(m.text || '')+'</div>'
       +'<div class="chat-time">'+time+'</div>'
       +'</div>';
   }).join('');
@@ -8033,6 +8461,7 @@ async function sendClientChatMessage(){
   const session = captureClientSession();
   if(!session.user || !isClientSession(session)) return;
   var inp = document.getElementById('chat-input');
+  if(!inp) return;
   var text = (inp.value||'').trim();
   if(!text || !clientUser) return;
   inp.value = '';
@@ -8043,12 +8472,16 @@ async function sendClientChatMessage(){
       client_email: (clientData && clientData.email) || clientUser.email || '',
       messages: firebase.firestore.FieldValue.arrayUnion({ from:'client', text:text, at:Date.now() }),
       last_message: text, last_at: firebase.firestore.FieldValue.serverTimestamp(),
-      unread_by_admin: true, unread_by_client: false,
+      unread_by_admin: true,
     }, { merge:true });
     if(!isClientSession(session)) return;
     notifyAdminsPush('new_chat_message', (clientData && clientData.prenom) || 'Client', text);
   } catch(e){
-    if(!isClientSession(session)) return; toast('Erreur d\'envoi : '+(e.message||e), 'err'); }
+    if(!isClientSession(session)) return;
+    if(inp.isConnected && !inp.value) inp.value = text;
+    const feedback = document.getElementById('chat-feedback');
+    if(feedback) feedback.textContent = 'Message non envoyé. Réessaie.';
+  }
 }
 
 /* Historique d'entretien réel + économies — alimenté par le garage/admin
@@ -8060,6 +8493,11 @@ function loadClientServiceHistory(targetId){
   if(!el || !clientUser) return;
   db.collection('service_history').where('client_uid','==',clientUser.uid).get().then(function(snap){
     if(!el.isConnected || !isClientSession(session)) return;
+    const invoices = document.getElementById('dashboard-invoices');
+    if(invoices) invoices.textContent = snap.docs.filter(doc => {
+      const record = doc.data();
+      return record.facture_url || record.source === 'client';
+    }).length.toLocaleString('fr-CA');
     if(snap.empty){
       el.innerHTML = '<div class="acc-empty">'
         +'<div class="acc-empty-ic">🛠️</div>'
@@ -8112,7 +8550,7 @@ function loadClientServiceHistory(targetId){
     }
     if(nextRecord){
       var d = new Date(nextRecord.next_due_date+'T12:00:00').toLocaleDateString('fr-CA',{day:'numeric',month:'long',year:'numeric'});
-      html += '<div class="history-next-banner">🗓️ Ton garage a prévu ton prochain entretien pour le <b>'+d+'</b></div>';
+      html += '<div class="history-next-banner">🗓️ Prochain entretien inscrit au dossier pour le <b>'+d+'</b></div>';
     }
     if(upcoming.length){
       html += '<div class="history-subhead">📅 '+(upcoming.length>1?'Prochains rendez-vous':'Prochain rendez-vous')+'</div>';
@@ -8185,7 +8623,6 @@ function requestProgressCard(title, reference, summary, loadStatus, description,
       open: function(data){
         if(!card.isConnected || clientUser?.uid !== user.uid) return;
         if(window.editShortRequest(data, user)){
-          closeDrawer('account', false);
           document.getElementById('short-request-title').focus();
         }
       },
@@ -8216,8 +8653,11 @@ function loadClientDemandes(targetId){
     var [leads, requests] = results;
     var newRequests = requests.status === 'fulfilled' ? requests.value : [];
     var oldRequests = leads.status === 'fulfilled' ? leads.value.docs : [];
+    const metric = document.getElementById('dashboard-requests');
+    const incomplete = results.some(result => result.status === 'rejected');
+    if(metric) metric.textContent = incomplete ? '—' : (newRequests.length + oldRequests.length).toLocaleString('fr-CA');
     if(!newRequests.length && !oldRequests.length){
-      if(results.some(function(result){ return result.status === 'rejected'; })){
+      if(incomplete){
         el.innerHTML = '<div class="acc-empty-mini">Impossible de charger tes demandes.</div>';
         return;
       }
@@ -8238,7 +8678,10 @@ function loadClientDemandes(targetId){
     var categoryLabels = { engine:'Moteur', battery:'Batterie', brakes:'Freins', tires:'Pneus', climate:'Climatisation', other:'Autre', unknown:'À préciser' };
     var cards = newRequests.map(function(request){
       var category = request.need?.category || request.need;
-      var title = typeof category === 'string' && Object.hasOwn(categoryLabels, category) ? categoryLabels[category] : 'Demande de soumission';
+      var service = Object.values(GreazDashboard.services).find(item => item.kind === request.service_kind);
+      var title = request.entry_point === 'maintenance_simulator'
+        ? request.service_kind === 'purchase_support' ? 'Accompagnement avant achat' : 'Suivi du plan d’entretien'
+        : service?.title || (typeof category === 'string' && Object.hasOwn(categoryLabels, category) ? categoryLabels[category] : 'Demande de soumission');
       var description = request.need?.description || (typeof request.need === 'string' && !Object.hasOwn(categoryLabels, request.need) ? request.need : '');
       return requestProgressCard(title, request.public_reference, request, async function(){
         var current = await GreazRequestProgress.fetchStatus(request.request_id, user);
@@ -8264,7 +8707,7 @@ function loadClientDemandes(targetId){
       }, description, details));
     });
     el.replaceChildren(...cards);
-    if(results.some(function(result){ return result.status === 'rejected'; })){
+    if(incomplete){
       el.insertAdjacentHTML('beforeend','<div class="acc-empty-mini">Certaines demandes sont temporairement indisponibles.</div>');
     }
   }).catch(function(e){
@@ -8279,7 +8722,7 @@ function renderLoyaltyBalance(pts){
   var progress = next ? Math.min(100, Math.round(pts/next.min*100)) : 100;
   return '<div class="loy-top"><div><div class="loy-pts">'+escHtml(pts)+'</div><div class="loy-lbl">Points Greaz</div></div>'
     +'<span class="loy-tier '+tier.cls+'">'+tier.icon+' '+tier.label+'</span></div>'
-    +'<div class="loy-bar"><div class="loy-fill" style="width:'+progress+'%"></div></div>'
+    +'<div class="loy-bar" aria-hidden="true"><div class="loy-fill" style="width:'+progress+'%"></div></div>'
     +'<div class="loy-next">'+(next ? 'Encore <b style="color:var(--gold)">'+(next.min-pts)+' points</b> pour atteindre '+next.icon+' '+next.label
       : '🎉 Tu es au niveau maximum !')+'</div>';
 }
@@ -8353,9 +8796,9 @@ function bookingCard(record, session, onRemove){
     (actions.hidden ? refresh : trigger).focus();
   }
 
-  async function save(form, previous, changes, trigger){
+  async function save(previous, changes, trigger, form){
     if(!active()) return;
-    const controls = [...form.querySelectorAll('button, input, select, textarea')];
+    const controls = form ? [...form.querySelectorAll('button, input, select, textarea')] : [refresh, edit, remove];
     controls.forEach(control => { control.disabled = true; });
     feedback.textContent = '';
     try {
@@ -8366,6 +8809,7 @@ function bookingCard(record, session, onRemove){
         return;
       }
       current = result.current;
+      controls.forEach(control => { control.disabled = false; });
       closeEditor(trigger, result.locked ? 'Ce rendez-vous ne peut plus être modifié ou supprimé.'
         : result.changed ? 'Le rendez-vous a changé. Vérifie les détails avant de réessayer.' : 'Modifications enregistrées.');
     } catch {
@@ -8377,16 +8821,17 @@ function bookingCard(record, session, onRemove){
         onRemove(card, 'Ce rendez-vous n’est plus accessible.');
       } else if(latest && !GreazRequestProgress.canManageAppointment(latest, uid)){
         current = latest;
+        controls.forEach(control => { control.disabled = false; });
         closeEditor(trigger, 'Ce rendez-vous ne peut plus être modifié ou supprimé.');
       } else {
-        form.querySelector('[role="alert"]').textContent = 'L’action n’a pas pu être confirmée. Réessaie dans quelques instants.';
+        (form?.querySelector('[role="alert"]') || feedback).textContent = 'L’action n’a pas pu être confirmée. Réessaie dans quelques instants.';
         controls.forEach(control => { control.disabled = false; });
-        form.querySelector('[type="submit"]').focus();
+        (form?.querySelector('[type="submit"]') || trigger).focus();
       }
     }
   }
 
-  function openEditor(deleting, trigger){
+  function openEditor(trigger){
     const previous = current;
     if(!active() || refresh.disabled || !GreazRequestProgress.canManageAppointment(previous, uid)) return;
     const form = document.createElement('form');
@@ -8397,24 +8842,21 @@ function bookingCard(record, session, onRemove){
       return '<div class="ff" id="'+id+'-field"><label for="'+id+'">'+label+'</label><'+tag+' id="'+id+'" name="'+name+'" '+attributes+'>'
         + (tag === 'input' ? '' : content+'</'+tag+'>')+'</div>';
     }
-    form.innerHTML = (deleting ? '<p>Supprimer ce rendez-vous en attente ?</p>'
-      : '<div class="ff2">'+field('date', 'Date souhaitée', 'type="date" required')
+    form.innerHTML = '<div class="ff2">'+field('date', 'Date souhaitée', 'type="date" required')
         +field('time_slot', 'Plage souhaitée', 'required', 'select', Object.entries(appointmentSlots)
           .map(([value, label]) => '<option value="'+value+'">'+label+'</option>').join(''))+'</div>'
         +'<div class="ff2">'+field('vehicle_make', 'Marque', 'maxlength="80"')+field('vehicle_model', 'Modèle', 'maxlength="80"')+'</div>'
         +field('vehicle_year', 'Année', 'inputmode="numeric" maxlength="4" pattern="[0-9]{4}"')
         +(previous.mechanic_type === 'garage' ? '' : field('client_address', 'Adresse du rendez-vous', 'autocomplete="street-address" maxlength="240" required'))
-        +field('description', 'Précisions (facultatif)', 'rows="3" maxlength="2000"', 'textarea'))
+        +field('description', 'Précisions (facultatif)', 'rows="3" maxlength="2000"', 'textarea')
       +'<p class="field-feedback" role="alert"></p><div class="rdv-editor-actions">'
-      +'<button type="submit" class="btn-submit blue'+(deleting ? ' rdv-remove-confirm' : '')+'">'+(deleting ? 'Supprimer' : 'Enregistrer')+'</button>'
+      +'<button type="submit" class="btn-submit blue">Enregistrer</button>'
       +'<button type="button" class="signup-link">Annuler</button></div>';
-    if(!deleting){
-      for(const input of form.querySelectorAll('[name]')){
-        input.value = previous[input.name] ?? '';
-        input.addEventListener('input', () => GreazAccess.setError([input], '', input.parentElement));
-      }
-      form.elements.date.min = new Date().toISOString().slice(0, 10);
+    for(const input of form.querySelectorAll('[name]')){
+      input.value = previous[input.name] ?? '';
+      input.addEventListener('input', () => GreazAccess.setError([input], '', input.parentElement));
     }
+    form.elements.date.min = new Date().toISOString().slice(0, 10);
     form.querySelector('button[type="button"]').onclick = () => closeEditor(trigger);
     form.addEventListener('keydown', event => {
       if(event.key !== 'Escape') return;
@@ -8424,7 +8866,6 @@ function bookingCard(record, session, onRemove){
     });
     form.addEventListener('submit', event => {
       event.preventDefault();
-      if(deleting){ save(form, previous, null, trigger); return; }
       const changes = {};
       for(const input of form.querySelectorAll('[name]')){
         const value = input.value.trim();
@@ -8439,7 +8880,7 @@ function bookingCard(record, session, onRemove){
         }
         if(value !== (previous[input.name] ?? '')) changes[input.name] = value;
       }
-      if(Object.keys(changes).length) save(form, previous, changes, trigger);
+      if(Object.keys(changes).length) save(previous, changes, trigger, form);
       else closeEditor(trigger);
     });
     editor.replaceChildren(form);
@@ -8447,12 +8888,18 @@ function bookingCard(record, session, onRemove){
     feedback.textContent = '';
     show(current);
     refresh.disabled = true;
-    (deleting ? form.querySelector('button[type="button"]') : form.elements.date).focus();
+    form.elements.date.focus();
   }
 
   show(record);
-  edit.onclick = () => openEditor(false, edit);
-  remove.onclick = () => openEditor(true, remove);
+  edit.onclick = () => openEditor(edit);
+  remove.onclick = async () => {
+    const previous = current;
+    if(!active() || refresh.disabled || !GreazRequestProgress.canManageAppointment(previous, uid)) return;
+    if(await GreazAccess.confirmAction({ title:'Supprimer ce rendez-vous ?', text:'Cette demande de rendez-vous sera retirée de ton compte.' }) && active()){
+      await save(previous, null, remove);
+    }
+  };
   GreazRequestProgress.bindRefresh(refresh, feedback, async () => {
     const snapshot = await reference.get({ source:'server' });
     if(!active()) return false;
@@ -8490,6 +8937,19 @@ function loadClientRdvs(targetId){
     const requests = (linkedResult.value || []).filter(request =>
       ['requested','pending','confirmed','completed','cancelled','failed'].includes(request.appointment_state));
     const failed = [oldResult, linkedResult].some(result => result.status === 'rejected');
+    const metric = document.getElementById('dashboard-bookings');
+    if(metric && !failed){
+      const today = new Intl.DateTimeFormat('fr-CA', { timeZone:'America/Toronto', year:'numeric', month:'2-digit', day:'2-digit' }).format();
+      const upcoming = GreazDashboard.upcomingBookings(list, requests, today);
+      metric.textContent = upcoming.length.toLocaleString('fr-CA');
+      const next = document.getElementById('dashboard-next-booking');
+      next.hidden = !upcoming.length;
+      if(upcoming.length){
+        const first = upcoming[0];
+        const state = ['confirme','confirmed'].includes(first.state) ? 'Confirmé' : 'En attente de confirmation';
+        next.textContent = ['Prochain rendez-vous', fmtRdvDate(first.date), first.name, state].filter(Boolean).join(' · ');
+      }
+    }
     if(!list.length && !requests.length && !failed){ showEmpty(); return; }
     list.sort(function(a,b){ return (b.date||'').localeCompare(a.date||''); });
 
@@ -8565,7 +9025,7 @@ async function saveVehicle(idx){
   var usageEl = document.getElementById('veh-usage');
   var usage = usageEl ? (usageEl.dataset.value||'') : '';
   var entry = {
-    vehicle_id: existing.vehicle_id || genVehicleId(),
+    vehicle_id: existing.vehicle_id || GreazVehicles.newId(),
     make: make, model: model,
     year: document.getElementById('v-year').value||'',
     plate: (document.getElementById('v-plate').value||'').trim().toUpperCase(),
@@ -8602,42 +9062,58 @@ function profileCompletionPct(d){
   return Math.round(done/fields.length*100);
 }
 
-function renderProfileSection(home){
-  var editFn = home ? 'homeOpenProfileEdit()' : 'openProfileEdit()';
-  var d = clientData||{};
-  if(GreazEnvironment.local){
-    return '<div class="profile-row"><span class="profile-row-l">Courriel</span><span class="profile-row-v">'+escHtml(d.email||'—')+'</span></div>'
-      +(d.phone ? '<div class="profile-row"><span class="profile-row-l">Téléphone</span><span class="profile-row-v">'+escHtml(d.phone)+'</span></div>' : '')
-      +(d.address ? '<div class="profile-row"><span class="profile-row-l">Adresse</span><span class="profile-row-v">'+escHtml(d.address)+'</span></div>' : '')
-      +'<button class="acc-add" style="margin-top:.75rem" onclick="'+editFn+'">Modifier mes coordonnées</button>';
-  }
-  var pct = profileCompletionPct(d);
-  if(pct < 100){
-    var missing = [];
-    if(!d.address) missing.push('adresse');
-    if(!d.birthdate) missing.push('date de naissance');
-    if(!d.insurer) missing.push('assureur');
-    if(!(d.vehicles&&d.vehicles.length&&d.vehicles[0].financed)) missing.push('financement de ton auto');
-    return '<div class="profile-nudge" onclick="'+editFn+'">'
-      +'<div class="profile-nudge-t">👤 Complète ton profil ('+pct+'%)</div>'
-      +'<div class="profile-nudge-bar"><div class="profile-nudge-fill" style="width:'+pct+'%"></div></div>'
-      +'<div class="profile-nudge-d">Il manque : '+missing.join(', ')+' — <b style="color:var(--blue)">Compléter →</b></div>'
-      +'</div>';
-  }
-  var v0 = (d.vehicles||[])[0]||{};
-  return '<div class="profile-row"><span class="profile-row-l">📍 Adresse</span><span class="profile-row-v">'+escHtml(d.address||'—')+'</span></div>'
-    +'<div class="profile-row"><span class="profile-row-l">🎂 Naissance</span><span class="profile-row-v">'+escHtml(d.birthdate||'—')+'</span></div>'
-    +'<div class="profile-row"><span class="profile-row-l">🛡️ Assureur</span><span class="profile-row-v">'+escHtml(d.insurer||'—')+(d.insurer_since?' · '+escHtml(d.insurer_since):'')+'</span></div>'
-    +'<div class="profile-row"><span class="profile-row-l">💳 Véhicule</span><span class="profile-row-v">'+escHtml(v0.financed||'—')+'</span></div>'
-    +'<button class="acc-add" style="margin-top:.75rem" onclick="'+editFn+'">✏️ Modifier mon profil</button>';
+function profilePhotoSource(value){
+  return typeof value === 'string' && value.length <= 100000 &&
+    /^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(value) ? value : '';
 }
 
-function openProfileEdit(){
+function renderProfileAvatar(avatar, photo, name){
+  const source = profilePhotoSource(photo);
+  avatar.textContent = Array.from(name || '?')[0].toUpperCase();
+  if(source){
+    const image = document.createElement('img');
+    image.alt = '';
+    image.src = source;
+    avatar.replaceChildren(image);
+  }
+}
+
+async function prepareProfilePhoto(file){
+  if(!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 8 * 1024 * 1024){
+    throw new Error('Choisis une image JPG, PNG ou WebP de 8 Mo ou moins.');
+  }
+  const url = URL.createObjectURL(file);
+  try {
+    const image = new Image();
+    image.src = url;
+    await image.decode();
+    const size = Math.min(image.naturalWidth, image.naturalHeight);
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 256;
+    const context = canvas.getContext('2d', { alpha:false });
+    context.fillStyle = '#fff';
+    context.fillRect(0, 0, 256, 256);
+    context.drawImage(image, (image.naturalWidth-size)/2, (image.naturalHeight-size)/2, size, size, 0, 0, 256, 256);
+    const photo = profilePhotoSource(canvas.toDataURL('image/jpeg', .82));
+    if(photo) return photo;
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+  throw new Error('Impossible de préparer cette image.');
+}
+
+function renderProfileEdit(){
   var d = clientData||{};
   var v0 = (d.vehicles||[])[0]||{};
   document.getElementById('account-title').textContent = 'Mon profil';
   document.getElementById('account-body').innerHTML =
-    '<form id="profile-edit-form"><div class="alert-err" id="prof-err" role="alert"></div>'
+    '<form id="profile-edit-form" class="profile-edit-page"><div class="alert-err" id="prof-err" role="alert"></div>'
+    +'<div class="profile-photo-panel"><div class="profile-avatar" id="profile-avatar-preview" aria-hidden="true"></div>'
+    +'<div class="profile-photo-copy"><h2><label for="profile-photo">Photo de profil</label></h2>'
+    +'<p>'+escHtml(d.email || clientUser.email || '')+'</p><div class="profile-photo-actions">'
+    +'<input id="profile-photo" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="profile-photo-status">'
+    +'<button type="button" class="signup-link" id="profile-photo-remove">Retirer la photo</button>'
+    +'</div><p id="profile-photo-status" role="status"></p></div></div>'
     +'<div class="form-section"><div class="form-section-title">Coordonnées</div>'
     +'<div class="ff2"><div class="ff"><label for="p-name">Prénom *</label><input id="p-name" autocomplete="given-name" maxlength="80" required value="'+escHtml(d.prenom)+'"></div>'
     +'<div class="ff"><label for="p-surname">Nom</label><input id="p-surname" autocomplete="family-name" maxlength="80" value="'+escHtml(d.nom)+'"></div></div>'
@@ -8649,12 +9125,70 @@ function openProfileEdit(){
     +'<div class="ff"><label>Depuis combien de temps ?</label>'+wizChips('p-duration', INSURER_DURATIONS, d.insurer_since)+'</div></div>'
     + (v0.make ? '<div class="form-section"><div class="form-section-title">Ton véhicule principal</div>'
       +'<div class="ff"><label>Comptant ou financé ?</label>'+wizChips('p-financed', ['Comptant','Financé / Crédit'], v0.financed, {'Comptant':'💵','Financé / Crédit':'🏦'})+'</div></div>' : '')
-    +'<button class="btn-submit blue" id="prof-btn" type="submit">✓ Enregistrer</button>'
-    +'<button class="btn-book" type="button" style="margin-top:.75rem;background:#F4F4F4;border:1px solid var(--line);color:#5C5E62" onclick="renderAccount()">Annuler</button></form>';
-  document.getElementById('profile-edit-form').onsubmit = function(event){ event.preventDefault(); saveProfileEdit(v0); };
+    +'<div class="profile-edit-actions"><button class="btn-submit blue" id="prof-btn" type="submit">Enregistrer</button>'
+    +'<a class="signup-link" href="#mon-espace" data-greaz-route="mon-espace">Annuler</a></div></form>';
+  const form = document.getElementById('profile-edit-form');
+  const input = document.getElementById('profile-photo');
+  const preview = document.getElementById('profile-avatar-preview');
+  const remove = document.getElementById('profile-photo-remove');
+  const status = document.getElementById('profile-photo-status');
+  const submit = document.getElementById('prof-btn');
+  const name = document.getElementById('p-name');
+  let photo = profilePhotoSource(d.avatar_data_url);
+  let selection = 0;
+  const renderPreview = () => {
+    renderProfileAvatar(preview, photo, name.value || d.email);
+    remove.hidden = !photo;
+  };
+  renderPreview();
+  name.addEventListener('input', renderPreview);
+  input.addEventListener('change', async () => {
+    const file = input.files[0];
+    if(!file) return;
+    const version = ++selection;
+    submit.disabled = true;
+    status.textContent = 'Préparation de la photo…';
+    try {
+      const image = await prepareProfilePhoto(file);
+      if(version !== selection || !form.isConnected) return;
+      photo = image;
+      renderPreview();
+      status.textContent = 'Photo prête à enregistrer.';
+    } catch(error){
+      if(version !== selection || !form.isConnected) return;
+      status.textContent = error instanceof DOMException ? 'Impossible de lire cette image.' : error.message;
+    } finally {
+      if(version === selection && form.isConnected){
+        input.value = '';
+        submit.disabled = false;
+      }
+    }
+  });
+  remove.addEventListener('click', () => {
+    selection++;
+    input.value = '';
+    photo = '';
+    submit.disabled = false;
+    renderPreview();
+    status.textContent = 'La photo sera retirée à l’enregistrement.';
+    input.focus();
+  });
+  form.onsubmit = async event => {
+    event.preventDefault();
+    if(submit.disabled) return;
+    input.disabled = remove.disabled = true;
+    try {
+      if(await saveProfileEdit(v0, photo) && form.isConnected && greazRoute() === 'mon-profil'){
+        renderProfileEdit();
+        document.getElementById('prof-btn').focus({ preventScroll:true });
+      }
+    } finally {
+      input.disabled = remove.disabled = false;
+    }
+  };
 }
 
-async function saveProfileEdit(vehicle){
+async function saveProfileEdit(vehicle, photo){
   const session = captureClientSession();
   if(!session.user || !isClientSession(session)) return;
   var errEl = document.getElementById('prof-err');
@@ -8672,6 +9206,7 @@ async function saveProfileEdit(vehicle){
     insurer: chipVal('p-insurer'),
     insurer_since: chipVal('p-duration'),
   };
+  if(photo !== profilePhotoSource(clientData.avatar_data_url)) updates.avatar_data_url = photo;
   if(!updates.prenom){ errEl.textContent='Indique ton prénom.'; errEl.style.display='block'; document.getElementById('p-name').focus(); return; }
   errEl.style.display='none';
   btn.disabled=true; btn.innerHTML='<span class="spinner"></span> Enregistrement...';
@@ -8707,25 +9242,29 @@ async function saveProfileEdit(vehicle){
       await awardPoints();
       if(!isClientSession(session)) return;
       toast('🎉 Profil complété ! +'+PTS_PER_BOOKING+' points bonus', 'ok', 4000);
-      clientTimeout(function(){ spawnConfetti(document.querySelector('#overlay-account .drawer')); }, 150);
+      clientTimeout(function(){ spawnConfetti(document.getElementById('account-body')); }, 150);
     } else {
       toast('✓ Profil mis à jour', 'ok', 2500);
     }
-    renderAccount();
     renderHomeDashboard();
+    return true;
   } catch(e){
     if(!isClientSession(session)) return;
     errEl.textContent='Erreur : '+e.message; errEl.style.display='block';
-    btn.disabled=false; btn.textContent='✓ Enregistrer';
+    btn.disabled=false; btn.textContent='Enregistrer';
   }
 }
 
 async function removeVehicle(idx){
   const session = captureClientSession();
   if(!session.user || !isClientSession(session)) return;
-  if(!confirm('Retirer ce véhicule ?')) return;
-  var vehicles = (clientData.vehicles||[]).slice();
-  vehicles.splice(idx,1);
+  const vehicle = clientData?.vehicles?.[idx];
+  if(!vehicle || !await GreazAccess.confirmAction({ title:'Retirer ce véhicule ?', confirmLabel:'Retirer',
+    text:[vehicle.year, vehicle.make, vehicle.model].filter(Boolean).join(' ') }) || !isClientSession(session)) return;
+  const vehicles = (clientData?.vehicles || []).slice();
+  const currentIndex = vehicles.findIndex(item => vehicle.vehicle_id ? item.vehicle_id === vehicle.vehicle_id : item === vehicle);
+  if(currentIndex < 0) return;
+  vehicles.splice(currentIndex,1);
   try {
     await db.collection('clients').doc(session.user.uid).update({ vehicles: vehicles });
     if(!isClientSession(session)) return;
@@ -8897,7 +9436,7 @@ var _clientExpenses = [];
 var _expReturnTo = 'account';
 function expensesGoBack(){ if(_expReturnTo === 'history') renderHistoryView(); else renderAccount(); }
 
-function expVehicleLabel(v){ return [v.year,v.make,v.model].filter(Boolean).join(' ') || 'Véhicule'; }
+function expVehicleLabel(v){ return GreazVehicles.label(v) || 'Véhicule'; }
 function fmtMoney(n){ return Number(n||0).toLocaleString('fr-CA',{minimumFractionDigits:2,maximumFractionDigits:2})+' $'; }
 function fmtExpDate(d){ try { return new Date(d+'T12:00:00').toLocaleDateString('fr-CA',{day:'numeric',month:'short',year:'numeric'}); } catch(e){ return d||''; } }
 
@@ -9064,10 +9603,10 @@ function openExpenseDetail(id){
     +'<button class="btn-book" style="margin-top:.6rem;background:#F4F4F4;border:1px solid var(--line);color:#5C5E62" onclick="openExpenses()">← Retour</button>';
 }
 
-function deleteExpense(id){
+async function deleteExpense(id){
   const session = captureClientSession();
   if(!session.user || !isClientSession(session)) return;
-  if(!confirm('Supprimer cette dépense ?')) return;
+  if(!await GreazAccess.confirmAction({ title:'Supprimer cette dépense ?' }) || !isClientSession(session)) return;
   db.collection('expenses').doc(id).delete().then(function(){
     if(!isClientSession(session)) return;
     toast('🗑 Dépense supprimée', 'ok', 2200);
@@ -9495,7 +10034,7 @@ function genTransferCode(){
 function openTransferForm(idx){
   var v = (clientData.vehicles||[])[idx];
   if(!v) return;
-  var title = [v.year,v.make,v.model].filter(Boolean).join(' ') || 'ce véhicule';
+  var title = GreazVehicles.label(v) || 'ce véhicule';
   document.getElementById('account-title').textContent = '🔄 Transférer ' + title;
   document.getElementById('account-body').innerHTML =
     '<div class="alert-err" id="trf-err"></div>'
@@ -9514,7 +10053,7 @@ async function startVehicleTransfer(idx){
   if(!v){ errEl.textContent='Véhicule introuvable.'; errEl.style.display='block'; return; }
   btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Création...';
   var code = genTransferCode();
-  var vehLabel = [v.year,v.make,v.model].filter(Boolean).join(' ');
+  var vehLabel = GreazVehicles.label(v);
   try {
     await db.collection('vehicle_transfers').doc(code).set({
       code: code,
@@ -9651,7 +10190,8 @@ async function checkPendingTransferConfirmations(){
 async function confirmVehicleTransfer(code){
   const session = captureClientSession();
   if(!session.user || !isClientSession(session)) return;
-  if(!confirm('Confirmer ce transfert ? Tout l\'historique d\'entretien de ce véhicule sera transféré au nouveau propriétaire, et le véhicule sera retiré de ton compte.')) return;
+  if(!await GreazAccess.confirmAction({ title:'Confirmer ce transfert ?', confirmLabel:'Transférer le véhicule',
+    text:'Le véhicule sera retiré de ton compte et son historique d’entretien sera transmis au nouveau propriétaire.' }) || !isClientSession(session)) return;
   try {
     var doc = await db.collection('vehicle_transfers').doc(code).get();
     if(!isClientSession(session)) return;
@@ -9682,7 +10222,7 @@ async function confirmVehicleTransfer(code){
     if(idx >= 0 && idx < vehicles.length){
       vehicles.splice(idx,1);
     } else {
-      var vi = vehicles.findIndex(function(v){ return [v.year,v.make,v.model].filter(Boolean).join(' ') === t.vehicle_label; });
+      var vi = vehicles.findIndex(function(v){ return GreazVehicles.label(v) === t.vehicle_label; });
       if(vi >= 0) vehicles.splice(vi,1);
     }
     await db.collection('clients').doc(session.user.uid).update({ vehicles: vehicles });
@@ -9782,43 +10322,6 @@ function initScrollFx(){
   window.addEventListener('scroll', function(){ syncFab(); }, { passive:true });
 }
 
-/* ══════════ UX : FERMER LES TIROIRS AU GLISSEMENT ══════════
-   Sur mobile, tirer la poignée vers le bas ferme le tiroir — geste natif. */
-function initDrawerSwipe(){
-  document.querySelectorAll('.overlay').forEach(function(ov){
-    var dr = ov.querySelector('.drawer');
-    if(!dr) return;
-    var startY = 0, dy = 0, dragging = false;
-
-    var grabZones = ov.querySelectorAll('.drawer-handle, .drawer-header');
-    grabZones.forEach(function(g){
-      g.addEventListener('touchstart', function(e){
-        dragging = true; dy = 0;
-        startY = e.touches[0].clientY;
-        dr.style.transition = 'none';
-      }, { passive:true });
-    });
-
-    ov.addEventListener('touchmove', function(e){
-      if(!dragging) return;
-      dy = Math.max(0, e.touches[0].clientY - startY);
-      dr.style.transform = 'translateY(' + dy + 'px)';
-    }, { passive:true });
-
-    ov.addEventListener('touchend', function(){
-      if(!dragging) return;
-      dragging = false;
-      dr.style.transition = '';
-      dr.style.transform = '';
-      if(dy > 110){
-        var type = ov.id.replace('overlay-', '');
-        closeDrawer(type);
-      }
-      dy = 0;
-    });
-  });
-}
-
 /* La barre de progression du RDV suit toute saisie dans le tiroir */
 function initBookingProgress(){
   var bb = document.getElementById('booking-drawer-body');
@@ -9843,9 +10346,9 @@ window.addEventListener('DOMContentLoaded', function(){
   safe(loadDirectory);
   safe(initReveal);
   safe(initScrollFx);
-  safe(initDrawerSwipe);
   safe(initBookingProgress);
   safe(function(){ markRequestOpen(false); });
+  safe(initGreazNavigation);
   safe(initLeadPopup);
 });
 

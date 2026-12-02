@@ -1,8 +1,10 @@
 'use strict';
 
+const { email, phone } = require('../greaz-contact.js');
+
 // Pure contract/adapters for GZ-05. No SDK, storage, endpoint or policy lookup.
 const POINTS = ['home', 'price_checker', 'client_drawer', 'account', 'garage', 'maintenance_popup', 'maintenance_simulator'];
-const KINDS = ['quotation', 'appointment', 'maintenance_support', 'purchase_support'];
+const KINDS = ['quotation', 'appointment', 'maintenance_support', 'purchase_support', 'consultation', 'insurance_support'];
 const CATEGORIES = ['engine', 'battery', 'brakes', 'tires', 'climate', 'other', 'unknown'];
 const STAGES = ['received', 'needs_information', 'ready_for_quote', 'processing', 'proposal_available', 'failed', 'closed'];
 const APPOINTMENT_STATES = ['none', 'requested', 'pending', 'confirmed', 'completed', 'failed', 'cancelled'];
@@ -39,16 +41,9 @@ function identifier(value, field, nullable = false) {
 function contact(value, field) {
   object(value, ['channel', 'value'], field);
   const channel = choice(value.channel, ['phone', 'email'], `${field}.channel`);
-  let result = text(value.value, `${field}.value`, channel === 'email' ? 254 : 32);
-  if (channel === 'email') {
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(result)) fail(`${field}.value`);
-    const at = result.lastIndexOf('@');
-    result = result.slice(0, at) + result.slice(at).toLowerCase();
-  } else {
-    const digits = result.replace(/[\s().-]/g, '').replace(/^\+1/, '').replace(/^1(?=\d{10}$)/, '');
-    if (!/^[2-9]\d{2}[2-9]\d{6}$/.test(digits)) fail(`${field}.value`);
-    result = '+1' + digits;
-  }
+  const raw = text(value.value, `${field}.value`, channel === 'email' ? 254 : 32);
+  const result = channel === 'email' ? email(raw) : phone(raw);
+  if (result === null) fail(`${field}.value`);
   return { channel, value: result };
 }
 function vehicle(value) {
@@ -203,6 +198,8 @@ function toClientSummary(record) {
     state, label: STATUS_LABELS[state], missing: Array.isArray(record.workflow?.missing) ? [...record.workflow.missing] : [],
     contact: masked ? { channel: chosen.channel, masked_value: masked } : null,
     appointment_state: APPOINTMENT_STATES.includes(appointment) ? appointment : 'unknown',
+    ...(['consultation','insurance_support','purchase_support','maintenance_support'].includes(record.kind) ? { service_kind:record.kind } : {}),
+    ...(record.entry?.point === 'maintenance_simulator' ? { entry_point:record.entry.point } : {}),
     ...(record.ownership?.client_uid && record.eligibility?.decision === 'allowed' &&
       ['quotation', 'appointment'].includes(record.kind) &&
       ['received', 'ready_for_quote', 'processing', 'proposal_available'].includes(record.workflow?.stage) &&

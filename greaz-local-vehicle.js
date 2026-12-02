@@ -25,7 +25,6 @@
   const currentVehicles = () => clientData?.vehicles || [];
   const settingsKey = (name, id = '') => `vehicle-invitation:${clientUser.uid}:${name}:${id}`;
   const persistedDismissals = new Set();
-  let openSetup = null;
   function dismissed(name, id) {
     const key = settingsKey(name, id);
     try { return persistedDismissals.has(key) || localStorage.getItem(key) === '1'; }
@@ -42,25 +41,8 @@
     element('account-body').innerHTML = body;
   }
 
-  function closeSetup() { openSetup = null; }
   function resetSession() {
-    closeSetup();
     persistedDismissals.clear();
-  }
-
-  function offerSetup() {
-    if (!clientUser) return false;
-    if (openSetup === clientUser.uid && element('local-vehicle-skip')) return true;
-    if (clientData.vehicle_setup_prompt !== true || !element('overlay-account').classList.contains('open')
-      || currentVehicles().length || dismissed('setup')) return false;
-    dismiss('setup'); // Closing the drawer also counts as passing on this invitation.
-    openSetup = clientUser.uid;
-    show('Ton compte est prêt', `<p class="wiz-sub">Ajoute un véhicule pour retrouver ses infos au moment d’une demande et suivre son entretien.</p>
-      <button type="button" class="btn-submit blue" id="local-vehicle-start">Ajouter mon véhicule</button>
-      <button type="button" class="btn-book" id="local-vehicle-skip">Passer pour l’instant</button>`);
-    element('local-vehicle-start').onclick = () => { closeSetup(); open(); };
-    element('local-vehicle-skip').onclick = () => { closeSetup(); renderAccount(); };
-    return true;
   }
 
   const input = (id, label, attributes = '') => `<div class="ff"><label for="${id}">${label}</label><input id="${id}" ${attributes}></div>`;
@@ -103,7 +85,7 @@
     const vehicle = editing ? currentVehicles()[index] : {};
     if (!vehicle) return renderAccount();
     const uid = session.user.uid;
-    const vehicleId = vehicle.vehicle_id || genVehicleId();
+    const vehicleId = vehicle.vehicle_id || GreazVehicles.newId();
     const fuels = ['Essence', 'Hybride', 'Diesel', 'Électrique'];
     if (vehicle.fuel && !fuels.includes(vehicle.fuel)) fuels.push(vehicle.fuel);
     const uses = ['Usage personnel', 'Livraison', 'Taxi / VTC (Uber...)', 'Autre usage commercial'];
@@ -252,5 +234,5 @@
     });
   }
 
-  root.GreazVehicle = { offerSetup, closeSetup, resetSession, open, maintenanceInvite, openMaintenance, skipMaintenance, openFuel };
+  root.GreazVehicle = { resetSession, open, maintenanceInvite, openMaintenance, skipMaintenance, openFuel };
 })(typeof window === 'undefined' ? null : window);

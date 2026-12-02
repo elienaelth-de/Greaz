@@ -6,6 +6,7 @@ const vm = require('node:vm');
 test('worker activation waits for an explicit message and keeps other caches', async () => {
   const handlers = new Map();
   let skip = 0;
+  let installedCache;
   const removed = [];
   const self = {
     registration: { scope: 'https://fixture.example/' },
@@ -14,8 +15,11 @@ test('worker activation waits for an explicit message and keeps other caches', a
     addEventListener: (name, handler) => handlers.set(name, handler)
   };
   const caches = {
-    open: async () => ({ addAll: async () => {} }),
-    keys: async () => ['greaz-shell-v10', 'greaz-shell-v11', 'other-app'],
+    open: async name => {
+      installedCache = name;
+      return { addAll: async () => {} };
+    },
+    keys: async () => ['greaz-shell-v1', installedCache, 'other-app'],
     delete: async key => removed.push(key)
   };
   vm.runInNewContext(readFileSync('sw.js', 'utf8'), { self, caches, URL, Set });
@@ -29,7 +33,7 @@ test('worker activation waits for an explicit message and keeps other caches', a
   assert.equal(skip, 1);
   handlers.get('activate')(event);
   await work;
-  assert.deepEqual(removed, ['greaz-shell-v10']);
+  assert.deepEqual(removed, ['greaz-shell-v1']);
   handlers.get('fetch')({ request: { url: 'https://fixture.example/__test/requests/mine', method: 'GET' },
     respondWith() { assert.fail('Private API responses must bypass the service worker cache'); } });
 });

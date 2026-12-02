@@ -6,6 +6,9 @@
   const form = document.getElementById('short-request-form');
   const fields = document.getElementById('short-request-fields');
   const title = document.getElementById('short-request-title');
+  const descriptionLabel = document.querySelector('label[for="short-description"]');
+  const vehicleHeading = document.getElementById('short-vehicle-heading');
+  const vehicleHint = document.getElementById('short-vehicle-hint');
   const cancelEdit = document.getElementById('short-edit-cancel');
   const partnerCode = form.querySelector('.cc-partner-code');
   const feedback = document.getElementById('short-request-error');
@@ -22,6 +25,7 @@
   const channelInputs = ['phone', 'email'].map(name => form.elements[name].closest('.cc-field'));
   const locationSummary = document.getElementById('short-location-summary');
   const locationFields = document.getElementById('short-location-fields');
+  const locationHeading = document.getElementById('short-location-heading');
   const addressField = form.elements.address.closest('.cc-field');
   const vehiclePicker = document.getElementById('short-vehicle-picker');
   const vehicleChoice = document.getElementById('short-vehicle-choice');
@@ -49,6 +53,7 @@
   let sending = false;
   let referralLoaded = false;
   let entryPoint = 'home';
+  let serviceRoute = null;
   let comparison = null;
   let profileApplied = false;
   let contactEdited = false;
@@ -79,7 +84,7 @@
   }
 
   function resetShortRequestSession(uid) {
-    GreazDrafts.openDraft('demande', uid).clear();
+    for (const service of [null, ...Object.keys(GreazDashboard.services)]) requestDraft(uid, service).clear();
     hasDraft = false;
     pending = null;
     formTrigger = null;
@@ -97,12 +102,26 @@
   function persistDraft(open = !panel.classList.contains('cc-form-hidden')) {
     if (!draftStore || !hasDraft || !receipt.hidden || editing) return false;
     return draftStore.save({ values: GreazDrafts.capture(form, draftFields), category: form.elements.category.value,
-      entryPoint, comparison, vehicle: choice, pending, open });
+      entryPoint, comparison, serviceRoute, vehicle: choice, pending, open });
   }
 
   function clearDraft() {
     draftStore?.clear();
     hasDraft = false;
+  }
+
+  function requestDraft(uid, service) {
+    return GreazDrafts.openDraft(service ? 'demande-' + service : 'demande', uid || 'visitor');
+  }
+
+  function selectServiceDraft(point, context, service) {
+    persistDraft(false);
+    pending = null;
+    hasDraft = false;
+    resetDraft(point, context, service);
+    draftStore = requestDraft(observedUid, serviceRoute);
+    restoreDraft(false);
+    syncAttempt();
   }
 
   function syncAttempt() {
@@ -118,8 +137,8 @@
 
   function restoreDraft(restoreOpen = true) {
     const data = draftStore?.load();
-    if (!data) return;
-    resetDraft(data.entryPoint || 'home', data.comparison || null);
+    if (!data || (data.serviceRoute || null) !== serviceRoute) return;
+    resetDraft(data.entryPoint || 'home', data.comparison || null, data.serviceRoute);
     GreazDrafts.restore(form, data.values);
     form.elements.category.value = data.category || '';
     restoredVehicle = data.vehicle;
@@ -150,11 +169,15 @@
     if (focus) input.focus();
   }
 
-  function editLocation(input = form.elements.address, focus = true) {
+  function valuationSectorOnly() {
+    return serviceRoute === 'evaluation' && Boolean(auth.currentUser);
+  }
+
+  function editLocation(input = valuationSectorOnly() ? form.elements.sector : form.elements.address, focus = true) {
     locationEdited = true;
     locationSummary.hidden = true;
     locationFields.hidden = false;
-    addressField.hidden = false;
+    addressField.hidden = valuationSectorOnly();
     if (focus) input.focus();
   }
 
@@ -163,7 +186,7 @@
   }
 
   function vehicleLabel(vehicle) {
-    const identity = [vehicle.year, vehicle.make, vehicle.model].filter(Boolean).join(' ');
+    const identity = GreazVehicles.label(vehicle);
     return [identity || 'Véhicule enregistré', vehicle.plate && `plaque ${vehicle.plate}`, vehicle.km && `${vehicle.km} km`].filter(Boolean).join(' · ');
   }
 
@@ -181,9 +204,9 @@
   }
 
   function populateVehicleChoices() {
-    vehicles = new Map((clientData.vehicles || []).filter(vehicle => /^[A-Za-z0-9_-]{1,128}$/.test(vehicle?.vehicle_id || ''))
+    vehicles = new Map((clientData.vehicles || []).filter(GreazVehicles.hasId)
       .map(vehicle => [vehicle.vehicle_id, vehicle]));
-    vehicleChoice.replaceChildren(new Option('Aucun véhicule précisé', ''),
+    vehicleChoice.replaceChildren(new Option(serviceRoute === 'evaluation' ? 'Choisir un véhicule' : 'Aucun véhicule précisé', ''),
       ...Array.from(vehicles, ([id, vehicle]) => new Option(vehicleLabel(vehicle), id)),
       new Option(vehicles.size ? 'Saisir un autre véhicule' : 'Saisir un véhicule', manual));
     vehiclePicker.hidden = false;
@@ -197,9 +220,8 @@
       form.elements.firstName.value = clientData.prenom || '';
       form.elements.lastName.value = clientData.nom || '';
       const rawPhone = String(clientData.phone || '').trim();
-      const phone = rawPhone.replace(/[\s().-]/g, '').replace(/^\+1/, '').replace(/^1(?=\d{10}$)/, '');
-      form.elements.phone.value = /^[2-9]\d{2}[2-9]\d{6}$/.test(phone) ? rawPhone : '';
-      form.elements.email.value = [clientData.email, auth.currentUser.email].find(email => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email || '')) || '';
+      form.elements.phone.value = GreazContact.phone(rawPhone) ? rawPhone : '';
+      form.elements.email.value = [clientData.email, auth.currentUser.email].find(GreazContact.email) || '';
       const channel = chosenChannel();
       const name = form.elements.firstName.value.trim();
       if (name || channel) {
@@ -209,23 +231,48 @@
         channelInputs.forEach(field => { field.hidden = Boolean(channel); });
       }
     }
-    if (!locationEdited && clientData.address) {
+    if (valuationSectorOnly()) {
+      const sector = form.elements.sector;
+      if (!sector.value.trim()) {
+        const savedSector = GreazDashboard.profileSector(clientData);
+        if (savedSector) {
+          sector.value = savedSector;
+          locationEdited = false;
+        }
+      }
+      if (!locationEdited && sector.value) recap(locationSummary, [sector.value]);
+      addressField.hidden = true;
+      locationFields.hidden = !locationSummary.hidden;
+    } else if (!locationEdited && clientData.address) {
       form.elements.address.value = clientData.address;
       recap(locationSummary, [clientData.address, form.elements.sector.value]);
       addressField.hidden = true;
       locationFields.hidden = Boolean(form.elements.sector.value);
     }
     populateVehicleChoices();
-    vehicleChoice.value = vehicles.has(restoredVehicle) ? restoredVehicle : (readVehicle().some(Boolean) ? manual : '');
+    const evaluationDefault = serviceRoute === 'evaluation' && !hasDraft && vehicles.size === 1
+      ? vehicles.keys().next().value : '';
+    vehicleChoice.value = vehicles.has(restoredVehicle) ? restoredVehicle
+      : restoredVehicle === manual || readVehicle().some(Boolean) || (serviceRoute === 'evaluation' && !vehicles.size)
+        ? manual : evaluationDefault;
     showVehicle(vehicleChoice.value, { summarizeManual: Boolean(comparison) });
     restoredVehicle = null;
   }
 
-  function resetDraft(point, context) {
+  function resetDraft(point, context, service = null) {
     draftVersion++;
     editing = null;
     restoredVehicle = null;
-    title.textContent = 'Demande de soumission';
+    serviceRoute = Object.hasOwn(GreazDashboard.services, service) ? service : null;
+    const support = GreazDashboard.services[serviceRoute];
+    const valuation = serviceRoute === 'evaluation';
+    title.textContent = support?.title || 'Demande de soumission';
+    document.getElementById('short-need-group').hidden = Boolean(support);
+    descriptionLabel.textContent = valuation ? 'Que veux-tu savoir sur la valeur de ton véhicule ?' : 'Décris en tes mots';
+    vehicleHeading.textContent = valuation ? 'Véhicule à évaluer' : 'Ton véhicule';
+    vehicleHint.textContent = valuation ? 'Marque, modèle et année requis' : 'Facultatif';
+    for (const field of ['make', 'model', 'year']) form.elements[field].required = valuation;
+    form.elements.description.placeholder = support?.prompt || 'Ex. quand je freine, ça fait un bruit de grincement…';
     clearValidation();
     cancelEdit.hidden = true;
     partnerCode.hidden = false;
@@ -236,6 +283,12 @@
     choice = manual;
     contactSummary.hidden = locationSummary.hidden = vehicleSummary.hidden = vehiclePicker.hidden = true;
     contactFields.hidden = locationFields.hidden = addressField.hidden = vehicleFields.hidden = false;
+    if (valuationSectorOnly()) {
+      addressField.hidden = true;
+      locationHeading.textContent = 'Secteur de l’évaluation';
+    } else {
+      locationHeading.textContent = 'Ton Adresse';
+    }
     [...nameInputs, ...channelInputs].forEach(field => { field.hidden = false; });
     entryPoint = point;
     comparison = context;
@@ -273,11 +326,20 @@
       if (observedUid === null && receipt.hidden) {
         hasDraft = false;
         pending = null;
-        resetDraft(entryPoint === 'price_checker' ? 'home' : entryPoint, null);
+        resetDraft(entryPoint === 'price_checker' ? 'home' : entryPoint, null, serviceRoute);
       }
       observedUid = uid;
-      draftStore = GreazDrafts.openDraft('demande', uid || 'visitor');
-      if (receipt.hidden && !hasDraft && !visitorDraftDeferred) restoreDraft();
+      const route = greazRoute();
+      const service = Object.hasOwn(GreazDashboard.services, route) ? route : null;
+      const oldStore = requestDraft(uid, null);
+      const oldDraft = oldStore.load();
+      if (Object.hasOwn(GreazDashboard.services, oldDraft?.serviceRoute)) {
+        const target = requestDraft(uid, oldDraft.serviceRoute);
+        if (target.load() || target.save(oldDraft)) oldStore.clear();
+      }
+      if (receipt.hidden && service !== serviceRoute) resetDraft(clientUser ? 'account' : 'home', null, service);
+      draftStore = requestDraft(uid, service);
+      if (receipt.hidden && !hasDraft && !visitorDraftDeferred) restoreDraft(greazQuoteRoute(greazRoute()));
       syncAttempt();
       if (hasDraft && !pending) persistDraft();
     }
@@ -290,11 +352,9 @@
   }
 
   function chosenChannel() {
-    const phone = form.elements.phone.value.trim();
-    const email = form.elements.email.value.trim();
-    if (phone && email) return form.elements.channel.value;
-    if (phone) return 'phone';
-    return email ? 'email' : null;
+    return GreazContact.preferredChannel({
+      phone: form.elements.phone.value, email: form.elements.email.value, preference: form.elements.channel.value
+    });
   }
 
   function makeSubmission(channel) {
@@ -315,7 +375,7 @@
     return {
       schema_version: 1,
       submission_id: crypto.randomUUID(),
-      kind: 'quotation',
+      kind: GreazDashboard.services[serviceRoute]?.kind || 'quotation',
       entry,
       customer: {
         first_name: value('firstName'),
@@ -326,7 +386,7 @@
       need: { category: value('category'), description: value('description') },
       location: {
         sector: { kind: /\d/.test(sector) ? 'postal_code' : 'city', value: sector },
-        service_address: value('address')
+        service_address: valuationSectorOnly() ? null : value('address')
       },
       vehicle: { vehicle_id: vehicles.has(choice) ? choice : editing?.vehicleId ?? null,
         make: value('make'), model: value('model'), year: number('year'), odometer_km: number('odometer') }
@@ -375,7 +435,11 @@
       return false;
     }
     rememberFormTrigger();
-    resetDraft('home', null);
+    const service = request.entry_point === 'maintenance_simulator' ? null :
+      Object.keys(GreazDashboard.services).find(route => GreazDashboard.services[route].kind === request.service_kind);
+    navigateGreaz(service || 'soumission', { display:false });
+    draftStore = requestDraft(observedUid, service);
+    resetDraft('home', null, service);
     const { customer, need, location, vehicle } = details;
     editing = { request, user, claim, submitted, vehicleId: vehicle?.vehicle_id };
     updateDraftButton();
@@ -434,7 +498,8 @@
       else feedback.textContent = GreazRequestProgress.manageMessage(error);
     } finally {
       sending = fields.disabled = submit.disabled = cancelEdit.disabled = false;
-      submitLabel.textContent = editing ? 'Enregistrer les modifications' : 'Envoyer ma demande';
+      if (editing) submitLabel.textContent = 'Enregistrer les modifications';
+      else syncAttempt();
     }
   }
 
@@ -494,6 +559,10 @@
 
   function checkForm(channel) {
     const { category, description, firstName, phone, email, sector } = form.elements;
+    if (serviceRoute && !description.value.trim()) {
+      reportValidation([description], 'Décris brièvement ce que tu cherches.');
+      return [description, 'problem'];
+    }
     if (!category.value && !description.value.trim()) {
       const group = document.getElementById('short-need-group');
       reportValidation([group, ...category, description], 'Choisis une catégorie ou décris le problème.', group);
@@ -504,13 +573,24 @@
       reportValidation([phone, email], 'Indique ton numéro de téléphone ou ton courriel.', contactFields);
       return [phone, 'contact'];
     }
-    const digits = phone.value.trim().replace(/[\s().-]/g, '').replace(/^\+1/, '').replace(/^1(?=\d{10}$)/, '');
-    const issue = phone.value.trim() && !/^[2-9]\d{2}[2-9]\d{6}$/.test(digits) ? 'phone'
-      : email.value.trim() && email.validity.typeMismatch ? 'email' : null;
+    const issue = phone.value.trim() && !GreazContact.phone(phone.value) ? 'phone'
+      : email.value.trim() && (email.validity.typeMismatch || !GreazContact.email(email.value)) ? 'email' : null;
     if (issue) return [showValidationError(issue === channel ? 'customer.contact.value' : 'customer.secondary_contact.value', channel), 'contact'];
     if (!sector.value.trim()) {
       reportValidation([sector], 'Entre ta ville ou ton code postal.');
       return [sector, 'location'];
+    }
+    if (serviceRoute === 'evaluation') {
+      if (!vehiclePicker.hidden && choice === '') {
+        reportValidation([vehicleChoice], 'Choisis le véhicule à évaluer ou sélectionne la saisie manuelle.');
+        return [vehicleChoice, 'vehicle'];
+      }
+      const missing = ['make', 'model', 'year'].find(field => !form.elements[field].value.trim());
+      if (missing) {
+        const input = form.elements[missing];
+        reportValidation([input], 'Indique la marque, le modèle et l’année du véhicule à évaluer.');
+        return [input, 'vehicle'];
+      }
     }
     const invalidNumber = [...form.querySelectorAll('input[type="number"]')].find(input => !input.validity.valid);
     if (invalidNumber) {
@@ -563,25 +643,25 @@
         feedback.textContent = 'Rétablis la session utilisée au premier envoi pour reprendre cette demande.';
         return;
       }
-      const headers = { 'Content-Type': 'application/json' };
-      if (user) {
-        headers.Authorization = `Bearer ${await user.getIdToken()}`;
-      } else if (!pending.attempted) {
-        const response = await fetch('/__test/request-session', { signal: clientRequestSignal(session, 10000) });
+      if (!user && !pending.attempted) {
+        const response = await sendClientRequest({ session, guestSession:true, timeout:10000 });
         if (!response.ok) throw new Error('Session indisponible');
       }
-      if (version !== draftVersion || !isClientSession(session)) return;
-      pending.attempted = true;
-      hasDraft = true;
-      persistDraft();
-      const response = await fetch('/__test/requests', {
-        method: 'POST', headers, body: pending.body, signal: clientRequestSignal(session, 15000)
+      const response = await sendClientRequest({
+        session, user, method:'POST', body,
+        beforeSend: () => {
+          if (version !== draftVersion) return false;
+          pending.attempted = true;
+          hasDraft = true;
+          persistDraft();
+          return true;
+        }
       });
-      handleExpiredClientResponse(response, session);
       const result = await response.json();
       if (version !== draftVersion) return;
       if (response.ok && result.request?.public_reference) {
         showReceipt(result.request, result.claim, JSON.parse(pending.body), user);
+        if (user && document.getElementById('acc-demandes')) loadClientDemandes();
         const status = { received: 'nouveau', awaiting_membership: 'attente_abonnement' }[result.request.state];
         greazMeasure('concierge', 'record_saved', channel, 'unknown', status);
         pending = null;
@@ -639,7 +719,7 @@
   forgetAttempt.onclick = () => {
     pending = null;
     clearDraft();
-    resetDraft('home', null);
+    resetDraft(clientUser ? 'account' : 'home', null, greazRoute());
     syncAttempt();
     applyProfile();
     title.focus();
@@ -661,7 +741,7 @@
     const previous = editing;
     if (!previous) return;
     if (previous.submitted) {
-      resetDraft('home', null);
+      resetDraft('home', null, serviceRoute);
       showReceipt(previous.request, previous.claim, previous.submitted, previous.user);
     } else {
       ccCloseForm();
@@ -675,7 +755,7 @@
     ccToggleMic(mic.id, 'short-mic-label', 'short-description', message => { feedback.textContent = message; });
   });
   document.getElementById('short-request-new').addEventListener('click', () => {
-    resetDraft(entryPoint === 'price_checker' ? 'home' : entryPoint, null);
+    resetDraft(entryPoint === 'price_checker' ? 'home' : entryPoint, null, serviceRoute);
     prefillReferral();
     applyProfile();
     title.focus();
@@ -694,15 +774,15 @@
     }
   }
 
-  window.openShortRequest = function (point = 'home', context = null, vehicleId = null, trigger) {
+  window.openShortRequest = function (point = 'home', context = null, vehicleId = null, trigger, service = null) {
     rememberFormTrigger(trigger);
-    if (visitorDraftDeferred) {
+    if (visitorDraftDeferred || serviceRoute !== service) {
       visitorDraftDeferred = false;
-      restoreDraft(false);
+      selectServiceDraft(point, context, service);
     }
     if (!pending && !sending && !hasDraft) {
-      if (vehicleId && receipt.hidden && !comparison) entryPoint = point;
-      else if (vehicleId || entryPoint !== point || comparison !== context) resetDraft(point, context);
+      if (vehicleId && receipt.hidden && !comparison && serviceRoute === service) entryPoint = point;
+      else if (vehicleId || entryPoint !== point || comparison !== context || serviceRoute !== service) resetDraft(point, context, service);
     }
     prefillReferral();
     updateContactPreference();
@@ -734,11 +814,11 @@
     panel.classList.add('cc-form-hidden');
     panel.classList.remove('cc-reveal');
     if (editing) {
-      resetDraft('home', null);
+      resetDraft('home', null, serviceRoute);
       restoreDraft();
       panel.classList.add('cc-form-hidden');
     } else if (hasDraft) persistDraft(false);
-    else if (!pending && !sending) resetDraft('home', null);
+    else if (!pending && !sending) resetDraft('home', null, serviceRoute);
     if (restoreFocus) {
       const trigger = formTrigger?.tabIndex >= 0 && formTrigger.getClientRects().length
         ? formTrigger : document.querySelector('.cc-open-btn');

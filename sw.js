@@ -6,21 +6,27 @@
    jamais les appels Firebase/EmailJS, pour ne jamais servir de données
    clients périmées. */
 
-var CACHE_NAME = 'greaz-shell-v11';
+var CACHE_NAME = 'greaz-shell-v20';
 var CORE_ASSETS = [
   './',
   './index.html',
   './greaz-environment.js?v=2',
+  './greaz-supabase-config.js',
   './greaz-metrics.js',
-  './greaz-drafts.js',
+  './greaz-drafts.js?v=2',
+  './greaz-contact.js',
+  './greaz-requests.js?v=2',
+  './greaz-session.js',
+  './greaz-vehicles.js',
+  './greaz-dashboard.js?v=5',
   './greaz-app-update.js',
-  './greaz-accessibility.js',
+  './greaz-accessibility.js?v=2',
   './greaz-entretien.html',
-  './greaz-local-signup.js?v=3',
-  './greaz-local-vehicle.js?v=4',
-  './greaz-claim.js?v=3',
-  './greaz-request-progress.js?v=6',
-  './greaz-short-request.js?v=12',
+  './greaz-local-signup.js?v=4',
+  './greaz-local-vehicle.js?v=6',
+  './greaz-claim.js?v=5',
+  './greaz-request-progress.js?v=8',
+  './greaz-short-request.js?v=18',
   './manifest.json',
   './icon-192.png',
   './icon-512.png'

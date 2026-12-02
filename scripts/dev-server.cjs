@@ -1,13 +1,46 @@
 const http = require('node:http');
 const fs = require('node:fs/promises');
 const path = require('node:path');
+const { anonKey, functionsUrl } = require('../greaz-supabase-config.js');
 const { listLiveDirectory } = require('../server/live-directory.cjs');
 const { localQuotes, renderLocalAdmin } = require('../server/local-admin.cjs');
 const ROOT = path.resolve(__dirname, '..');
-const PUBLIC = new Set(['index.html', 'greaz-entretien.html', 'greaz-environment.js', 'greaz-metrics.js', 'greaz-short-request.js', 'greaz-local-signup.js', 'greaz-local-vehicle.js', 'greaz-claim.js', 'greaz-request-progress.js', 'greaz-drafts.js', 'greaz-app-update.js', 'greaz-accessibility.js', 'manifest.json', 'icon-192.png', 'icon-512.png', 'icon-512-maskable.png']);
+const PUBLIC = new Set(['index.html', 'greaz-entretien.html', 'greaz-environment.js', 'greaz-supabase-config.js', 'greaz-metrics.js', 'greaz-short-request.js', 'greaz-local-signup.js', 'greaz-local-vehicle.js', 'greaz-claim.js', 'greaz-request-progress.js', 'greaz-drafts.js', 'greaz-contact.js', 'greaz-requests.js', 'greaz-session.js', 'greaz-vehicles.js', 'greaz-dashboard.js', 'greaz-app-update.js', 'greaz-accessibility.js', 'manifest.json', 'icon-192.png', 'icon-512.png', 'icon-512-maskable.png']);
 const CSP = "default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' http://127.0.0.1:8080 http://127.0.0.1:9099 ws://127.0.0.1:8080; frame-src 'none'; form-action 'self'; worker-src 'none'; object-src 'none'; base-uri 'self'";
+const NEARBY_SERVICES = new Map([
+  ['nearby-gas-prices', 3],
+  ['nearby-ev-charging', 5]
+]);
 
-function createServer({ requestApi: suppliedApi, readDirectory = listLiveDirectory } = {}) {
+async function serveNearbyStations(req, res, service, params, fetchNearby) {
+  if (req.method !== 'GET') {
+    res.setHeader('Allow', 'GET');
+    return res.writeHead(405).end();
+  }
+  const lat = Number(params.get('lat'));
+  const lng = Number(params.get('lng'));
+  if (!params.get('lat')?.trim() || !params.get('lng')?.trim() ||
+      !Number.isFinite(lat) || Math.abs(lat) > 90 || !Number.isFinite(lng) || Math.abs(lng) > 180) {
+    return res.writeHead(400).end(JSON.stringify({ ok: false, error: 'INVALID_COORDINATES' }));
+  }
+  const upstream = new URL(service, functionsUrl);
+  upstream.search = new URLSearchParams({
+    lat: lat.toFixed(3), lng: lng.toFixed(3), limit: '8', max_km: String(NEARBY_SERVICES.get(service))
+  });
+  try {
+    const response = await fetchNearby(upstream, {
+      headers: { Authorization: 'Bearer ' + anonKey }, redirect: 'error', signal: AbortSignal.timeout(8000)
+    });
+    if (!response.ok) throw new Error('Nearby service returned HTTP ' + response.status);
+    const data = await response.json();
+    if (!data.ok || !Array.isArray(data.stations)) throw new Error('Invalid nearby response');
+    res.end(JSON.stringify({ ok: true, stations: data.stations }));
+  } catch {
+    res.writeHead(502).end(JSON.stringify({ ok: false, error: 'NEARBY_UNAVAILABLE' }));
+  }
+}
+
+function createServer({ requestApi: suppliedApi, readDirectory = listLiveDirectory, fetchNearby = fetch } = {}) {
   let requestApi = suppliedApi;
   const directories = new Map();
   function publicDirectory(collection) {
@@ -89,6 +122,9 @@ function createServer({ requestApi: suppliedApi, readDirectory = listLiveDirecto
       // Discard bodies: never persist personal data or forward to a provider.
       req.resume();
       res.setHeader('Content-Type', 'application/json');
+      if (NEARBY_SERVICES.has(service) && url.pathname === '/__test/services/' + service) {
+        return serveNearbyStations(req, res, service, url.searchParams, fetchNearby);
+      }
       if (service === 'upload-file') {
         res.writeHead(501).end(JSON.stringify({ error: 'Upload simulé : aucun fichier envoyé. Backend absent du dépôt.' }));
       } else if (['email', 'send-push', 'save-push-subscription'].includes(service)) {

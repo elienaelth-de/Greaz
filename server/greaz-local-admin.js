@@ -16,6 +16,55 @@
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data)
   });
 
+  function readVehiclePhoto(image) {
+    if (image.type !== 'image/jpeg' || image.size > 140 * 1024) {
+      return Promise.reject(new Error('Choisis une photo JPEG plus légère pour le test local.'));
+    }
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = () => reject(new Error('Impossible de lire la photo.'));
+      reader.readAsDataURL(image);
+    });
+  }
+
+  window.saveLocalVehiclePhoto = async function (input) {
+    const file = input.files?.[0];
+    input.value = '';
+    const uid = _dossierUid;
+    const vehicle = _dossierVehicles[0];
+    const operator = firebase.auth().currentUser?.uid;
+    if (!file || !uid || !vehicle || !operator || _dossierPhotoBusy) return;
+    if (!file.type.startsWith('image/') || file.size > 10 * 1024 * 1024) {
+      alert('Choisis une image de 10 Mo ou moins.');
+      return;
+    }
+    const stillOpen = () => _dossierUid === uid && firebase.auth().currentUser?.uid === operator;
+    _dossierPhotoBusy = true;
+    renderDossierVehiclePhoto();
+    try {
+      const photo = await readVehiclePhoto(await resizeImageFile(file, 800, 0.75));
+      const reference = db.collection('clients').doc(uid);
+      const vehicles = await db.runTransaction(async transaction => {
+        const snapshot = await transaction.get(reference);
+        if (!stillOpen()) return null;
+        const current = snapshot.data()?.vehicles || [];
+        const index = current.findIndex((item, position) => vehicle.vehicle_id ? item.vehicle_id === vehicle.vehicle_id :
+          position === 0 && item.make === vehicle.make && item.model === vehicle.model && item.year === vehicle.year);
+        if (index < 0) throw new Error('Ce véhicule ne figure plus dans le dossier.');
+        const updated = current.map((item, position) => position === index ? { ...item, photo_url: photo } : item);
+        transaction.update(reference, { vehicles: updated });
+        return updated;
+      });
+      if (vehicles && stillOpen()) _dossierVehicles = vehicles;
+    } catch (error) {
+      if (stillOpen()) alert('Erreur d’envoi de la photo : ' + error.message);
+    } finally {
+      _dossierPhotoBusy = false;
+      renderDossierVehiclePhoto();
+    }
+  };
+
   const labels = {
     assign: 'M’affecter le dossier', save_details: 'Corriger le contact, le secteur ou le véhicule',
     request_info: 'Demander des précisions', start: 'Passer en traitement', publish_quote: 'Publier les options',
@@ -85,6 +134,7 @@
     const slots = { morning:'Matin', afternoon:'Après-midi', evening:'Soir' };
     const fields = [
       ['Responsable', quote.assignee || 'Non affecté'], ['Client', quote.customer],
+      ['Service', { consultation:'Consultation', purchase_support:'Évaluation du véhicule', insurance_support:'Accompagnement assurance' }[quote.service_kind]],
       [quote.contact?.channel === 'phone' ? 'Téléphone choisi' : 'Courriel choisi', quote.contact?.value || 'À vérifier'],
       ['Secteur', quote.sector?.value], ['Adresse', quote.address], ['Besoin', quote.need], ['Code partenaire', quote.referral],
       ['Véhicule', vehicleLabel],

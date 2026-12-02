@@ -41,11 +41,16 @@ Comptes exclusivement locaux, mot de passe commun `Local-Test-123!` :
 | client@example.test | Non-membre, sans véhicule |
 | membre@example.test | Membre, sans véhicule |
 | free-client@example.test | Non-membre, droit gratuit vérifié pour le formulaire court |
-| paid-client@example.test | Membre de démonstration, admissibilité active pour le formulaire court et véhicule fictif |
+| paid-client@example.test | Membre de démonstration, admissibilité active pour le formulaire court et deux véhicules fictifs |
 
 Pendant que les émulateurs tournent, exécuter `node scripts/seed-local-quote-client.cjs free`
 ou `node scripts/seed-local-quote-client.cjs paid` pour créer le compte correspondant.
 Relancer la commande conserve le décompte des demandes déjà envoyées.
+
+Le compte membre créé par le script contient une Toyota Corolla et un Hyundai
+Palisade, chacun avec une photo de démonstration générée. Dans l’admin local, le dossier client permet
+aussi d’ajouter, de remplacer ou de retirer la photo du premier véhicule.
+La vignette est enregistrée dans l’émulateur Firestore.
 
 Ne saisir aucune donnée réelle dans ces comptes. Aucun compte de production
 n'est nécessaire. Les stockages navigateur sont préfixés `demo-greaz:` pour éviter
@@ -53,9 +58,62 @@ de rejouer une ancienne file de prospects ou de réutiliser un compteur réel.
 
 ## Vérifier
 
+Dans **Mon espace → Prix du carburant et de la recharge**, les prix de
+référence viennent de `settings/market_prices` dans l’émulateur. Si le
+document est absent, la section affiche des prix fictifs identifiés comme tels.
+**Voir les prix près de moi** utilise les services publics de stations et de
+bornes via le serveur web local. Autoriser la position et utiliser un véhicule
+hybride dans le profil pour vérifier les deux résultats au même endroit.
+Le serveur transmet les coordonnées arrondies à trois décimales. En cas
+d’échec d’un fournisseur, une station ou borne de démonstration permet de
+tester l’affichage en local.
+
 ```sh
 npm test
 ```
+
+## Parcours de demande et modules partagés (GZ-30)
+
+| Point d’entrée | Moment de collecte | Destination |
+| --- | --- | --- |
+| Accueil, Mon espace, vérificateur de prix et services d’accompagnement en local | Besoin, puis prénom, moyen de contact et secteur au moment de soumettre. Le véhicule peut être choisi depuis le profil, saisi ou omis selon le service. Les coordonnées disponibles sont préremplies. Le comparatif de prix reste attaché à la demande quand il existe. | Formulaire court commun et API de demandes locale avec validation de `requests_v1`. |
+| Formulaires historiques de soumission et de demande client | Coordonnées et lieu au moment de soumettre. Le profil connecté fournit les valeurs existantes. Une évaluation connectée utilise le secteur. | Collection historique `leads` via le SDK Firestore. |
+| Demande de rendez-vous chez un professionnel | Date et plage horaire, véhicule et coordonnées. Adresse du rendez-vous pour un service mobile. | Collection `appointments` via le SDK Firestore pour le formulaire historique. Les rendez-vous liés à une demande structurée en local utilisent l’API de demandes locale. |
+| Calculateur d’entretien et fenêtre de suivi sur l’accueil | Calcul avec les données de véhicule en premier. Lors du suivi, le calculateur demande le prénom et le courriel, ainsi que le secteur en local. Le téléphone est facultatif. | En local, le calculateur utilise le contrat `requests_v1`. La fenêtre d’accueil, le calculateur public et les envois historiques reprenables utilisent `leads`. Les reprises réutilisent leur identifiant. |
+
+- `greaz-contact.js` appartient à l’équipe Interface et au responsable du
+  contrat de demandes. Le navigateur et le contrat Node partagent les formats
+  de contact. Chaque formulaire reste responsable des champs requis et du
+  moment où il les présente.
+- `greaz-requests.js` appartient à l’équipe Interface/Serveur. Il centralise
+  les destinations, le jeton du client connecté, le signal d’annulation et la
+  reprise des créations historiques. Le service serveur et le contrat restent
+  responsables des permissions, des états et de l’idempotence de `requests_v1`.
+- `greaz-session.js` et `greaz-vehicles.js` appartiennent à l’équipe Interface.
+  Le premier invalide les opérations d’une session sortante. Le second partage
+  la génération d’identifiants et la représentation des véhicules. La page
+  conserve la responsabilité de vider les vues et de démonter les abonnements.
+- `greaz-drafts.js` conserve les brouillons et les envois en attente. Garder les
+  formats de brouillon compatibles lors d’une mise à jour. La suite de tests
+  vérifie la reprise, la séparation par compte et le stockage dans l’émulateur.
+
+### Publier les fichiers statiques
+
+Le responsable technique coordonne la version du site. Publier les deux pages
+HTML, leurs scripts, le manifeste et `sw.js` ensemble depuis la source GitHub
+Pages configurée pour `greaz.ca`. Les arguments `?v=` changent pour chaque
+script modifié déjà référencé. Mettre à jour les mêmes références et le nom du
+cache dans `sw.js`, ainsi que la liste de fichiers servis localement pour
+tout nouveau module navigateur.
+
+Avant publication, exécuter `npm test` et `npm run test:integration`, puis
+ouvrir les deux pages dans un navigateur avec les émulateurs. Vérifier une
+demande fictive, une reprise et un changement de compte. Après publication,
+vérifier le chargement des fichiers statiques et l’ouverture des pages. En cas
+de retour arrière, republier ensemble les pages et les scripts de la dernière
+version validée, avec un nouveau nom de cache pour signaler la mise à jour.
+
+## Tests d’intégration et scénarios locaux
 
 Pour lancer un cycle d'intégration avec démarrage et arrêt automatiques des
 émulateurs sur les ports distincts 18080 et 19099, sans arrêter une session de
@@ -94,6 +152,14 @@ Le comparatif transmet les valeurs connues et modifiables. Fermer le formulaire
 puis repartir de l’accueil réinitialise le contexte du comparatif. Les
 réservations auprès d’un garage et les demandes d’accompagnement du simulateur
 gardent leurs propres écrans et leur intention dans les données locales.
+
+Pour essayer GZ-21, générer le **Plan d’entretien** avec la marque, l’année
+et le kilométrage. Les dépenses se trouvent ensuite dans **Estimer le coût
+de possession**. Un montant vide reste inconnu, et un zéro saisi est pris en
+compte. En local, demander un accompagnement pour envoyer le véhicule et le
+secteur avec le contrat commun. Pour tester la reprise, couper le réseau
+avant l’envoi, puis le rétablir et réessayer. La référence apparaît après
+confirmation de l’API. Le lien de rattachement est disponible après réception.
 
 Pour essayer GZ-09, choisir **Mon espace → En créer un**. Le formulaire local
 demande le prénom, le courriel et le mot de passe, avec le nom de famille
@@ -293,7 +359,7 @@ serveur validé. GZ-05 doit les harmoniser.
 | `ccSubmit` | `leads`, `nouveau` ou `attente_abonnement` | `type`, `source: conciergerie`, `client_name`, `client_phone`, `client_email`, `address`, `vehicle_make`, `vehicle_year`, `vehicle_km`, `problem`, `description`, `booking_code`, `is_member`, `is_first_free`, `referral_code`, `client_uid`, `created_at` |
 | `submitClient` | `leads`, `nouveau` | Coordonnées, adresse, assurance/naissance, type/marque/modèle/année et financement véhicule, problème, description, urgence, préférence de contact, référence partenaire, code, UID, date |
 | `submitBooking` | `appointments`, `en_attente` | Professionnel ID/nom/type, coordonnées et profil assistance, véhicule, date, créneau, problème, description, référence, code, UID, date de création |
-| Simulateur entretien | `leads`, `nouveau`, `source: simulateur` | Profil acheteur/propriétaire, coordonnées, véhicule/kilométrage, problème, description, estimations de coûts et valeur, mode de paiement, budget et calendrier achat, date |
+| Simulateur entretien | En local, `requests_v1` avec `entry.point: maintenance_simulator`. En production, `leads`, `source: simulateur`. | Le suivi local transmet le contact, le secteur, le véhicule, le besoin et le contexte d’achat éventuellement renseigné. Le format historique conserve ses champs d’estimation. |
 
 Les devis ne deviennent pas payés à la création d'une demande. Les champs
 d'assurance et de naissance ainsi que les montants simulés doivent faire l'objet

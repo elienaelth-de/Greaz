@@ -135,24 +135,15 @@
   }
 
   async function fetchStatus(id, user) {
-    const session = captureClientSession();
-    const headers = user ? { Authorization: `Bearer ${await user.getIdToken()}` } : {};
-    if ((user && user.uid !== session.user?.uid) || !isClientSession(session)) throw new Error('Session terminée');
-    const response = await fetch(`/__test/requests/status/${encodeURIComponent(id)}`, { headers, signal: clientRequestSignal(session, 15000) });
-    if (user) handleExpiredClientResponse(response, session);
+    const response = await sendClientRequest({ path:`/status/${encodeURIComponent(id)}`, user:user ?? null });
     if (!response.ok) throw new Error('Request status unavailable');
     return (await response.json()).request;
   }
 
   async function requestAction(action, id, user, method = 'GET', body) {
-    const session = captureClientSession();
-    const headers = user ? { Authorization: `Bearer ${await user.getIdToken()}` } : {};
-    if ((user && user.uid !== session.user?.uid) || !isClientSession(session)) throw new Error('Session terminée');
-    if (body) headers['Content-Type'] = 'application/json';
-    const response = await fetch(`/__test/requests/${action}/${encodeURIComponent(id)}`, {
-      method, headers, body: body && JSON.stringify(body), signal: clientRequestSignal(session, 15000)
+    const response = await sendClientRequest({
+      path:`/${action}/${encodeURIComponent(id)}`, user:user ?? null, method, body:body ? JSON.stringify(body) : undefined
     });
-    if (user) handleExpiredClientResponse(response, session);
     const result = await response.json();
     if (!response.ok) throw Object.assign(new Error(result.error?.code), { code: result.error?.code, field: result.error?.field });
     return result;
@@ -185,8 +176,9 @@
     };
     edit.hidden = remove.hidden = false;
     edit.onclick = () => run(async () => callbacks.open(await manage(summary.request_id, user)));
-    remove.onclick = () => {
-      if (!window.confirm(`Supprimer la demande ${summary.public_reference} ?`)) return;
+    remove.onclick = async () => {
+      if (!await GreazAccess.confirmAction({ title: 'Supprimer cette demande ?', text: `Réf. ${summary.public_reference}` }) ||
+        !container.isConnected || remove.disabled || remove.hidden || container.hidden) return;
       return run(async () => {
         await manage(summary.request_id, user, 'DELETE', { revision: summary.revision });
         callbacks.deleted();

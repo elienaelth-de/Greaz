@@ -88,42 +88,7 @@
     }
   }
 
-  function encodeScalar(value) {
-    if (value === null) return { nullValue: null };
-    if (typeof value === 'string') return { stringValue: value };
-    if (typeof value === 'boolean') return { booleanValue: value };
-    if (Number.isSafeInteger(value)) return { integerValue: String(value) };
-    if (Number.isFinite(value)) return { doubleValue: value };
-    throw new TypeError('Unsupported lead field');
-  }
-
-  async function createLead({ local, project, apiKey, attempt, onCreated, fetcher = root.fetch }) {
-    if (!UUID.test(attempt.id)) throw new TypeError('Invalid submission identifier');
-    const host = local ? 'http://127.0.0.1:8080' : 'https://firestore.googleapis.com';
-    const projectId = local ? 'demo-greaz' : project;
-    const params = new URLSearchParams({ documentId: attempt.id });
-    if (!local && apiKey) params.set('key', apiKey);
-    const url = `${host}/v1/projects/${encodeURIComponent(projectId)}/databases/(default)/documents/leads?${params}`;
-    const fields = Object.fromEntries(Object.entries(attempt.lead).map(([name, value]) => [name, encodeScalar(value)]));
-    fields.created_at = { timestampValue: attempt.createdAt };
-    let response;
-    try {
-      response = await fetcher(url, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ fields }), signal: AbortSignal.timeout(10000)
-      });
-    } catch { return 'pending'; }
-    if (response.ok) {
-      onCreated?.();
-      return 'saved';
-    }
-    if (response.status === 409 && (await response.json().catch(() => null))?.error?.status === 'ALREADY_EXISTS') return 'saved';
-    return [408, 429].includes(response.status) || response.status >= 500 ? 'pending' : 'failed';
-  }
-
-  const api = { openDraft, openOutbox, capture, restore, createLead, newAttempt: lead => ({
-    id: root.crypto.randomUUID(), createdAt: new Date().toISOString(), lead
-  }) };
+  const api = { openDraft, openOutbox, capture, restore };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.GreazDrafts = api;
 })(globalThis);

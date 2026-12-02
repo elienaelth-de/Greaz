@@ -10,11 +10,12 @@ const end = html.indexOf('function ccShowSuccess(', start);
 assert.ok(start >= 0 && end > start);
 
 // Execute the actual submission, counter and paywall functions, with no SDK or network.
-function setup({ member = false, count = 0, signedIn = false } = {}) {
+function setup({ member = false, count = 0, signedIn = false, route = 'soumission' } = {}) {
   const values = {
     'cc-vehicle': 'Toyota Corolla', 'cc-year': '2020', 'cc-km': '65000',
     'cc-name': 'Camille', 'cc-surname': 'Test', 'cc-phone': '514-555-1234',
     'cc-email': 'camille@example.test', 'cc-address': '123 rue Exemple, Montréal',
+    'cc-valuation-sector': 'Laval',
     'cc-desc': 'Freins bruyants',
   };
   const elements = Object.fromEntries(Object.entries(values).map(([id, value]) => [id, { value }]));
@@ -26,12 +27,14 @@ function setup({ member = false, count = 0, signedIn = false } = {}) {
   let save = async () => { if (fail) throw new Error('permission-denied'); };
   const ctx = vm.createContext({
     document: { getElementById: id => elements[id] },
+    GreazContact: require('../greaz-contact.js'), GreazRequests: require('../greaz-requests.js'),
     localStorage: { getItem: key => stored.get(key), setItem: (key, value) => stored.set(key, value) },
     console: { error() {} },
-    _ccProblem: 'Freins', clientUser: signedIn ? { uid: 'test-user' } : null,
+    _ccProblem: 'Freins', clientUser: signedIn ? { uid: 'test-user' } : null, greazRoute: () => route,
     clientData: { membre: member, address: values['cc-address'] },
     firebase: { firestore: { FieldValue: { serverTimestamp: () => 'test-timestamp' } } },
     db: { collection: name => {
+      if (name === 'clients') return { doc: () => ({ update: async data => { calls.profileUpdate = data; } }) };
       assert.equal(name, 'leads');
       return {
         add: async data => { calls.writes.push(data); await save(); },
@@ -51,9 +54,18 @@ function setup({ member = false, count = 0, signedIn = false } = {}) {
     awardPoints: async () => { calls.points++; },
   });
   ctx.window = ctx;
-  vm.runInContext(html.slice(start, end), ctx);
+  const sectorHelper = html.match(/^function legacyValuationSectorOnly\(\).*$/m)[0];
+  vm.runInContext(sectorHelper + '\n' + html.slice(start, end), ctx);
   return { ctx, calls, elements, values, stored, setFailure: value => { fail = value; }, setSave: fn => { save = fn; } };
 }
+
+test('a signed-in legacy valuation uses the sector and preserves the street address on the profile', async () => {
+  const app = setup({ signedIn:true, member:true, route:'evaluation' });
+  await app.ctx.ccSubmit();
+  assert.equal(app.calls.writes[0].address, 'Laval');
+  assert.equal(app.calls.profileUpdate, undefined);
+  assert.equal(app.ctx.clientData.address, '123 rue Exemple, Montréal');
+});
 
 for (const scenario of [
   { name: 'first free request', count: 0 },

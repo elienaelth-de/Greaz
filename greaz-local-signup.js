@@ -98,7 +98,7 @@
       }
     } catch {
       greazMeasure('signup', 'signup_failed', 'email', 'account');
-      if (element('overlay-account').classList.contains('open') && firebase.auth().currentUser?.uid === user.uid) {
+      if (element('account-page').classList.contains('open') && firebase.auth().currentUser?.uid === user.uid) {
         resume(user);
         showError('Ton compte existe. Le profil n’a pas pu être enregistré. Réessaie pour terminer l’inscription.');
       }

@@ -12,6 +12,7 @@
   const stack = [];
   const blocked = new Set();
   let recentTrigger = null;
+  let confirming = false;
   const top = () => stack.at(-1);
   const focused = () => document.activeElement;
   const canFocus = element => element instanceof HTMLElement && element.isConnected &&
@@ -81,7 +82,7 @@
   }, true);
   document.addEventListener('keydown', event => {
     const entry = top();
-    if (!entry || event.defaultPrevented) return;
+    if (!entry || confirming || event.defaultPrevented) return;
     if (event.key === 'Escape') {
       event.preventDefault();
       entry.dismiss();
@@ -95,11 +96,36 @@
     }
   });
   document.addEventListener('focusin', event => {
-    if (top() && !top().node.contains(event.target)) focusDialog(top());
+    if (!confirming && top() && !top().node.contains(event.target)) focusDialog(top());
   });
   new MutationObserver(() => {
-    if (top() && !top().node.contains(focused())) focusDialog(top());
+    if (!confirming && top() && !top().node.contains(focused())) focusDialog(top());
   }).observe(document.body, { childList: true, subtree: true });
+
+  async function confirmAction({ title, text, confirmLabel = 'Supprimer' }) {
+    if (confirming) return false;
+    if (!root.Swal?.fire) return root.confirm([title, text].filter(Boolean).join('\n\n'));
+    const opener = canFocus(recentTrigger) ? recentTrigger : focused();
+    confirming = true;
+    try {
+      const result = await root.Swal.fire({
+        titleText: title, text, icon: 'warning',
+        showCancelButton: true, cancelButtonText: 'Annuler', confirmButtonText: confirmLabel,
+        confirmButtonColor: '#a2231a', cancelButtonColor: '#505761',
+        reverseButtons: true, focusConfirm: false, focusCancel: true, returnFocus: false,
+        heightAuto: false, allowOutsideClick: false, keydownListenerCapture: true,
+        customClass: { container: 'greaz-confirmation' }
+      });
+      return result.isConfirmed === true;
+    } finally {
+      confirming = false;
+      if (canFocus(opener)) focus(opener);
+    }
+  }
+
+  function dismissConfirmation() {
+    if (confirming) root.Swal.close();
+  }
 
   function setError(targets, message, anchor = targets[0]) {
     const id = anchor.id + '-validation';
@@ -160,5 +186,5 @@
     document.addEventListener('focusout', () => queueMicrotask(updateKeyboard));
   }
 
-  root.GreazAccess = { open, close, setError, revealField };
+  root.GreazAccess = { open, close, setError, revealField, confirmAction, dismissConfirmation };
 })(globalThis);

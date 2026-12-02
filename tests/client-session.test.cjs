@@ -23,7 +23,8 @@ function harness() {
       nodes.set(id, {
         textContent: '', value: '', style: {},
         replaceChildren() { this.textContent = ''; },
-        classList: { add: k => classes.add(k), remove: k => classes.delete(k), contains: k => classes.has(k) }
+        classList: { add: k => classes.add(k), remove: k => classes.delete(k), contains: k => classes.has(k),
+          toggle: (k, on) => on ? classes.add(k) : classes.delete(k) }
       });
     }
     return nodes.get(id);
@@ -36,8 +37,9 @@ function harness() {
   const read = new Promise(resolve => { resolvedRead = resolve; });
   const shown = [];
   const context = vm.createContext({
-    AbortController, AbortSignal, window, document: { body: node('body'), getElementById: node },
+    AbortController, AbortSignal, Event, window, document: { body: node('body'), getElementById: node, querySelectorAll: () => [] },
     firebase: { auth: () => auth }, GreazEnvironment: { local: true },
+    GreazSession: require('../greaz-session.js'),
     GreazSignup: { busy: () => false, clearDraft: uid => stops.push(['draft', uid]) },
     GreazClaim: { close: () => stops.push('claim') }, GreazVehicle: { resetSession() {} },
     GreazAccess: { close() {} },
@@ -48,6 +50,7 @@ function harness() {
     closeChatDrawer() {}, stopGasSlideshow: () => stops.push('gas'), stopEvSlideshow: () => stops.push('ev'),
     clearClientNotifBadge() {}, ccStopMic() {}, resetLegacyRequestForm() {}, bindLegacyDraftScope() {},
     updateNavAccount() {}, renderHomeDashboard() {}, toast() {}, clientProfileLoadVersion: 0,
+    greazRoute: () => 'mon-espace', navigateGreaz() {}, applyGreazRoute: options => shown.push(options.jump ? 'restored route' : 'route'),
     loadClientProfile() {}, setTimeout: callback => { timeout = callback; return 1; }, clearTimeout: () => stops.push('timer'),
     db: { collection: () => ({ where: () => ({ get: () => read }) }) },
     renderExpenseTotalsAndList: () => shown.push(context._clientExpenses)
@@ -58,12 +61,24 @@ function harness() {
     section('async function clientLogout(', '/* ── Espace client'),
     section('async function loadClientExpenses()', '/* Filtre selon véhicule')
   ].join('\n'), context);
-  observer(A);
+  node('body').classList.add('auth-pending');
   return { context, A, B, auth, observer, node, stops, finishSignOut: () => finishSignOut(), timeout: () => timeout(), resolvedRead, shown };
 }
 
+test('the restored account route waits for the first Auth result', () => {
+  const h = harness();
+  assert.equal(h.node('body').classList.contains('auth-pending'), true);
+  assert.deepEqual(h.shown, []);
+  h.observer(h.A);
+  assert.equal(h.node('body').classList.contains('auth-pending'), false);
+  assert.equal(h.node('body').classList.contains('auth-signed-in'), true);
+  assert.deepEqual(h.shown, ['restored route']);
+});
+
 test('logout removes account data before Firebase finishes and rejects delayed work from A', async () => {
   const h = harness();
+  h.observer(h.A);
+  h.shown.length = 0;
   h.node('account-body').textContent = 'Dossier A';
   h.node('chat-input').value = 'Message A';
   h.node('home-dash-body').textContent = 'Véhicule A';
@@ -83,6 +98,7 @@ test('logout removes account data before Firebase finishes and rejects delayed w
   await logout;
   h.auth.currentUser = h.B;
   h.observer(h.B);
+  h.shown.length = 0;
   h.resolvedRead({ docs: [{ id: 'expense-A', data: () => ({ title: 'Dépense A' }) }] });
   await lateRead;
   h.timeout();
@@ -96,6 +112,7 @@ test('logout removes account data before Firebase finishes and rejects delayed w
 
 test('returning from history leaves the profile hidden until Auth validates it', async () => {
   const h = harness();
+  h.observer(h.A);
   let verify;
   h.A.getIdToken = force => {
     assert.equal(force, true);
@@ -113,6 +130,7 @@ test('returning from history leaves the profile hidden until Auth validates it',
 
 test('an expired session on history return clears the profile and signs out', async () => {
   const h = harness();
+  h.observer(h.A);
   h.node('account-body').textContent = 'Dossier A';
   h.node('body').classList.add('account-state-suspended');
   h.A.getIdToken = async () => { throw Object.assign(new Error('Expired'), { code: 'auth/user-token-expired' }); };

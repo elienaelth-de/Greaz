@@ -1,13 +1,24 @@
 'use strict';
 
+const { readFile } = require('node:fs/promises');
+const { join } = require('node:path');
 const { PASSWORD } = require('./seed-local.cjs');
 const { createLocalStore } = require('../server/local-store.cjs');
 const { loadLocalSecret } = require('../server/local-request-api.cjs');
 const { createRequestService } = require('../server/request-service.cjs');
 
+async function demoPhoto(filename) {
+  const image = await readFile(join(__dirname, '..', 'test-support', filename), 'base64');
+  return 'data:image/jpeg;base64,' + image;
+}
+
 async function seedQuoteClient(tier) {
   if (!['free', 'paid'].includes(tier)) throw new Error('Usage: node scripts/seed-local-quote-client.cjs [free|paid]');
   const paid = tier === 'paid';
+  const [corollaPhoto, palisadePhoto] = paid ? await Promise.all([
+    demoPhoto('2020-toyota-corolla-demo.jpg'),
+    demoPhoto('2022-hyundai-palisade-demo.jpg')
+  ]) : [];
   const store = createLocalStore();
   const { auth, db } = store;
   const uid = `greaz-demo-${tier}-client`;
@@ -28,7 +39,12 @@ async function seedQuoteClient(tier) {
     const existing = await transaction.get(profile);
     const data = { prenom: 'Camille', nom: 'Démo', email, membre: paid };
     if (paid && !existing.exists) {
-      data.vehicles = [{ vehicle_id: 'greaz-demo-paid-vehicle', make: 'Toyota', model: 'Corolla', year: 2020, km: 65000 }];
+      data.vehicles = [
+        { vehicle_id: 'greaz-demo-paid-vehicle', make: 'Toyota', model: 'Corolla', year: 2020, km: 65000,
+          photo_url: corollaPhoto },
+        { vehicle_id: 'greaz-demo-palisade', make: 'Hyundai', model: 'Palisade', year: 2022, km: 85000,
+          fuel: 'Essence', photo_url: palisadePhoto }
+      ];
     }
     transaction.set(profile, data, { merge: true });
     transaction.set(db.collection('request_entitlements').doc(scope), paid

@@ -11,32 +11,47 @@ test('a mobile viewport offset does not inflate the keyboard inset', () => {
   assert.equal(keyboardInset(844, 844, 12), 0);
 });
 
-test('the prospect dialog waits while a visitor is writing or has a saved draft', () => {
+test('destructive confirmations default to cancel and require an explicit confirmation', async () => {
+  let options, respond;
+  const source = fs.readFileSync(path.join(__dirname, '../greaz-accessibility.js'), 'utf8');
+  const context = vm.createContext({
+    document: { body: {}, addEventListener() {} },
+    MutationObserver: class { observe() {} },
+    HTMLElement: class {},
+    Swal: { fire(params) { options = params; return new Promise(resolve => { respond = resolve; }); } },
+  });
+  vm.runInContext(source, context);
+  const action = { title: 'Supprimer cette demande ?', text: 'Réf. GZ-TEST' };
+  const pending = context.GreazAccess.confirmAction(action);
+  assert.equal(options.focusCancel, true);
+  assert.equal(options.confirmButtonText, 'Supprimer');
+  assert.equal(await context.GreazAccess.confirmAction(action), false);
+  respond({ isDismissed: true });
+  assert.equal(await pending, false);
+  const confirmed = context.GreazAccess.confirmAction(action);
+  respond({ isConfirmed: true });
+  assert.equal(await confirmed, true);
+});
+
+test('the prospect dialog opens on demand and never interrupts another open form', () => {
   const source = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
+  const setup = source.slice(source.indexOf('function initLeadPopup()'), source.indexOf('function lpTryShow()'));
+  assert.doesNotMatch(setup, /setTimeout|mouseout|lpTryShow/);
   const popup = source.slice(source.indexOf('function lpTryShow()'), source.indexOf('function lpClose()'));
-  for (const state of [
-    { visibleForm: true },
-    { editing: true },
-    { draft: 'demande' },
-    { draft: 'conciergerie' },
-    {},
-  ]) {
+  for (const visibleForm of [true, false]) {
     let opened = false;
     vm.runInNewContext(popup + '\nlpTryShow();', {
-      lpSeen: () => false,
+      greazAuthReady: true,
       firebase: { auth: () => ({ currentUser: null }) },
       clientUser: null,
       document: {
         getElementById: () => ({ classList: { contains: () => false } }),
-        querySelector: () => state.visibleForm,
-        activeElement: { matches: () => state.editing },
+        querySelector: () => visibleForm,
       },
-      GreazDrafts: { openDraft: kind => ({ load: () => state.draft === kind }) },
       GreazAccess: { open: () => { opened = true; } },
       lpClose() {},
-      lpMarkSeen() {},
       lpRenderForm() {},
     });
-    assert.equal(opened, Object.keys(state).length === 0, JSON.stringify(state));
+    assert.equal(opened, !visibleForm);
   }
 });

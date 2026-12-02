@@ -37,6 +37,8 @@ function renderLocalAdmin(source) {
     </section>
     <!-- CLIENTS -->`],
     [/firebase\.initializeApp\(\{[\s\S]*?\n\}\);/, 'firebase.initializeApp({});'],
+    [/function onDossierVehPhotoSelected\(input\)\{[\s\S]*?(?=function removeDossierVehPhoto\()/,
+      'function onDossierVehPhotoSelected(input){ return saveLocalVehiclePhoto(input); }\n'],
     [/(<script src="https:\/\/cdn\.jsdelivr\.net\/npm\/@emailjs\/browser[^>]*><\/script>)/, '$1\n<script src="/admin/greaz-local-admin.js"></script>'],
     [/<link rel="manifest"[^>]*>/, '']
   ];
@@ -95,6 +97,7 @@ async function localQuotes(req, res) {
         actions: availableActions(record, user.uid),
         assignee: record.operations?.assigned_name ?? null,
         entry: record.entry.point,
+        service_kind: summary.service_kind,
         price_check: record.entry.price_check,
         customer: customerDisplayName(record.customer),
         contact: record.customer.contact,

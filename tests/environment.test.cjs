@@ -90,6 +90,17 @@ test('local server restricts connections, file access and service destinations',
   assert.match(csp, /connect-src 'self' http:\/\/127\.0\.0\.1:8080 http:\/\/127\.0\.0\.1:9099 ws:\/\/127\.0\.0\.1:8080;/);
   assert.match(csp, /worker-src 'none'/);
   assert.doesNotMatch(csp.split('connect-src ')[1].split(';')[0], /googleapis|supabase|emailjs/);
+  const homepage = await page.text();
+  const simulator = await (await fetch(origin + '/greaz-entretien.html')).text();
+  for (const asset of ['greaz-contact.js', 'greaz-requests.js?v=2', 'greaz-session.js', 'greaz-vehicles.js']) {
+    assert.ok(homepage.includes('src="' + asset + '"'));
+    const response = await fetch(origin + '/' + asset);
+    assert.equal(response.status, 200);
+    assert.match(response.headers.get('content-type'), /javascript/);
+  }
+  for (const asset of ['greaz-contact.js', 'greaz-requests.js?v=2']) {
+    assert.ok(simulator.includes('src="' + asset + '"'));
+  }
   assert.equal((await fetch(`${origin}/docs/GREAZ-SUIVI-CONSOLIDE-FR.md`)).status, 404);
   assert.equal((await fetch(`${origin}/sw.js`)).status, 404);
   assert.equal((await fetch(`${origin}/.git/config`)).status, 404);
@@ -102,4 +113,34 @@ test('local server restricts connections, file access and service destinations',
   assert.equal((await fetch(`${origin}/__test/services/email`, { method: 'POST', body: '{}' })).status, 200);
   assert.equal((await fetch(`${origin}/__test/services/upload-file`, { method: 'POST' })).status, 501);
   assert.match(await (await fetch(`${origin}/__test/payment`)).text(), /Aucun paiement/);
+});
+
+test('local station searches only forward rounded coordinates to the two read-only services', async t => {
+  const requests = [];
+  const server = createServer({ fetchNearby: async (url, options) => {
+    requests.push({ url, options });
+    if (url.pathname.endsWith('/nearby-ev-charging')) return new Response('', { status: 503 });
+    return Response.json({ ok: true, stations: [{ brand: 'Station fictive' }] });
+  } });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  const origin = 'http://127.0.0.1:' + server.address().port + '/__test/services/';
+  const query = '?lat=46.813912&lng=-71.208015&max_km=500&extra=ignored';
+  assert.equal((await fetch(origin + 'nearby-gas-prices' + query, { method: 'POST' })).status, 405);
+  assert.equal((await fetch(origin + 'nearby-gas-prices?lat=NaN&lng=-71')).status, 400);
+  assert.equal((await fetch(origin + 'nearby-ev-charging?lng=-71')).status, 400);
+  const gas = await fetch(origin + 'nearby-gas-prices' + query, {
+    headers: { Authorization: 'Bearer ignored', 'X-Firebase-Token': 'ignored' }
+  });
+  assert.deepEqual(await gas.json(), { ok: true, stations: [{ brand: 'Station fictive' }] });
+  assert.equal((await fetch(origin + 'nearby-ev-charging' + query)).status, 502);
+  assert.deepEqual(requests.map(({ url }) => [url.pathname, Object.fromEntries(url.searchParams)]), [
+    ['/functions/v1/nearby-gas-prices', { lat: '46.814', lng: '-71.208', limit: '8', max_km: '3' }],
+    ['/functions/v1/nearby-ev-charging', { lat: '46.814', lng: '-71.208', limit: '8', max_km: '5' }]
+  ]);
+  for (const { options } of requests) {
+    assert.deepEqual(Object.keys(options.headers), ['Authorization']);
+    assert.notEqual(options.headers.Authorization, 'Bearer ignored');
+    assert.equal(options.redirect, 'error');
+  }
 });

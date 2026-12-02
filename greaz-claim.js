@@ -18,6 +18,10 @@
   }
 
   function openFlow(proof, prefill = null) {
+    if (!greazAuthReady) {
+      window.addEventListener('greaz:auth-ready', () => openFlow(proof, prefill), { once: true });
+      return;
+    }
     active = { proof, prefill };
     openAccount();
     if (!firebase.auth().currentUser) renderAuth('signup');
@@ -56,7 +60,7 @@
   }
 
   function showAccountClaim() {
-    if (!active || !clientUser || !element('overlay-account').classList.contains('open')) return false;
+    if (!active || !clientUser || !element('account-page').classList.contains('open')) return false;
     if (element('claim-confirm')) return true;
     element('account-title').textContent = 'Rattacher ma demande';
     element('account-body').innerHTML = `<p>La demande sera ajoutée au compte <strong id="claim-account"></strong>.</p>
@@ -82,19 +86,15 @@
     button.disabled = later.disabled = true;
     feedback.textContent = 'Rattachement en cours…';
     try {
-      const token = await session.user.getIdToken();
-      if (!isClientSession(session) || active !== attempt || controller.signal.aborted) return;
-      const response = await fetch('/__test/requests/claim', {
-        method: 'POST', signal: AbortSignal.any([clientRequestSignal(session, 15000), controller.signal]),
-        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      const response = await sendClientRequest({
+        path:'/claim', session, method:'POST', signal:controller.signal, beforeSend: () => active === attempt,
         body: JSON.stringify({ proof: attempt.proof })
       });
-      handleExpiredClientResponse(response, session);
       const result = await response.json();
       if (!isClientSession(session) || active !== attempt) return;
       if (response.ok) {
         active = null;
-        if (element('overlay-account').classList.contains('open')) {
+        if (element('account-page').classList.contains('open')) {
           renderAccount();
           toast('Ta demande est rattachée à ton compte.', 'ok');
         }
@@ -132,13 +132,7 @@
   }
 
   async function myRequests(user) {
-    const session = captureClientSession();
-    const token = await user.getIdToken();
-    if (session.user?.uid !== user.uid || !isClientSession(session)) throw new Error('Session terminée');
-    const response = await fetch('/__test/requests/mine', {
-      headers: { Authorization: `Bearer ${token}` }, signal: clientRequestSignal(session, 15000)
-    });
-    handleExpiredClientResponse(response, session);
+    const response = await sendClientRequest({ path:'/mine', user });
     if (!response.ok) throw new Error('Requests unavailable');
     return (await response.json()).requests;
   }

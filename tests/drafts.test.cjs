@@ -1,6 +1,7 @@
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
-const { openDraft, openOutbox, capture, restore, newAttempt, createLead } = require('../greaz-drafts.js');
+const { openDraft, openOutbox, capture, restore } = require('../greaz-drafts.js');
+const { newAttempt, createLead } = require('../greaz-requests.js');
 
 test('drafts persist across openings, expire and stay scoped to their account', () => {
   const entries = new Map();

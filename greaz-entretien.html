@@ -3,9 +3,11 @@
 <head>
 <script src="greaz-environment.js?v=2"></script>
 <script src="greaz-metrics.js"></script>
-<script src="greaz-drafts.js"></script>
+<script src="greaz-drafts.js?v=2"></script>
+<script src="greaz-contact.js"></script>
+<script src="greaz-requests.js?v=2"></script>
 <script defer src="greaz-app-update.js"></script>
-<script defer src="greaz-accessibility.js"></script>
+<script defer src="greaz-accessibility.js?v=2"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>Greaz — Plan d'entretien</title>
@@ -72,10 +74,6 @@ body::after{content:'';position:fixed;bottom:-160px;left:-140px;width:360px;heig
 .veh-name{font-family:var(--display);font-size:1.55rem;font-weight:700;letter-spacing:-.02em;line-height:1.1}
 .veh-meta{font-size:13.5px;color:rgba(255,255,255,.72);margin-top:7px}
 .veh-profile{display:inline-flex;align-items:center;gap:6px;margin-top:14px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.14);border-radius:22px;padding:6px 14px;font-size:12px;font-weight:600;backdrop-filter:blur(4px)}
-.km-gauge{margin-top:16px}
-.km-gauge-bar{height:8px;background:rgba(255,255,255,.14);border-radius:10px;overflow:hidden}
-.km-gauge-fill{height:100%;border-radius:10px;background:linear-gradient(90deg,var(--mint),#5FE3A1);transition:width 1s var(--ease)}
-.km-gauge-lbl{font-size:11px;color:rgba(255,255,255,.6);margin-top:6px;display:flex;justify-content:space-between}
 .fin-toggle{display:flex;align-items:center;gap:13px;background:linear-gradient(135deg,var(--amberlt),#FDF6E3);border:1.5px solid rgba(201,146,9,.2);border-radius:18px;padding:15px 17px;margin-bottom:18px;cursor:pointer;transition:transform .2s var(--ease),box-shadow .2s}
 .fin-toggle:hover{transform:translateY(-1px);box-shadow:0 6px 18px rgba(201,146,9,.14)}
 .fin-check{width:26px;height:26px;border-radius:9px;border:2px solid var(--amber);flex-shrink:0;display:flex;align-items:center;justify-content:center;transition:all .25s var(--spring);font-size:15px;color:#fff;background:#fff}
@@ -201,6 +199,12 @@ body::after{content:'';position:fixed;bottom:-160px;left:-140px;width:360px;heig
 /* Section "tu penses acheter" dans le formulaire */
 .buy-section,.niv-field{padding:clamp(14px,3.5vw,20px);border:1px solid var(--line);border-radius:16px;background:#FAF9F7}
 .buy-section{margin-top:20px}
+.ownership-tool{margin:24px 0;border:1px solid var(--line2);border-radius:20px;background:#fff}
+.ownership-tool summary{padding:16px 18px;color:var(--blue);font-weight:800;cursor:pointer}
+.ownership-tool summary span{margin-inline-start:6px;color:var(--muted);font-size:.8em;font-weight:500}
+.ownership-content{padding:0 16px 16px}
+.ownership-content .own-note{overflow-wrap:anywhere}
+.ownership-content .cost-row{gap:10px;flex-wrap:wrap}
 .buy-section .fld:last-child,.buy-section #credit-fields > .fld:last-child{margin-bottom:0}
 .buy-section .row2 > .fld{margin-bottom:var(--field-gap)}
 .buy-section .fld input,.buy-section .fld select,.niv-field input{background-color:#fff;border-color:var(--line2)}
@@ -312,13 +316,16 @@ body::after{content:'';position:fixed;bottom:-160px;left:-140px;width:360px;heig
         <option value="autoroute">Surtout autoroute (longs trajets)</option>
       </select></div>
     </div>
+    <button class="btn" id="calculator-submit" type="submit">Voir mon plan <span class="btn-arrow">→</span></button>
+  </form>
+  <div id="ownership-fields" hidden>
     <div class="buy-section">
       <div class="buy-head">💸 Tes dépenses récurrentes <span>(optionnel)</span></div>
-      <div class="buy-sub">Ajoute ce que tu dépenses déjà — on te donne ton <b>vrai coût de char</b>, chaque semaine, pas juste l'entretien.</div>
+      <div class="buy-sub">Indique les montants que tu connais pour obtenir une estimation par mois et par semaine.</div>
       <div class="fld">
         <label for="fuel-amount" id="fuel-field-label">⛽ Essence (ce que tu dépenses)</label>
         <div class="row2">
-          <div class="fld-wrap"><span class="fld-ic">💵</span><input type="number" id="fuel-amount" placeholder="60" inputmode="numeric"></div>
+          <div class="fld-wrap"><span class="fld-ic">💵</span><input type="number" id="fuel-amount" min="0" step="0.01" placeholder="60" inputmode="numeric"></div>
           <div class="fld-wrap"><span class="fld-ic">🔁</span><select id="fuel-freq" aria-label="Fréquence des dépenses de carburant">
             <option value="week" selected>par semaine</option>
             <option value="biweek">aux 2 semaines</option>
@@ -327,9 +334,9 @@ body::after{content:'';position:fixed;bottom:-160px;left:-140px;width:360px;heig
         </div>
       </div>
       <div class="fld">
-        <label>🛡️ Assurance</label>
+        <label for="ins-amount">🛡️ Assurance</label>
         <div class="row2">
-          <div class="fld-wrap"><span class="fld-ic">💵</span><input type="number" id="ins-amount" placeholder="120" inputmode="numeric"></div>
+          <div class="fld-wrap"><span class="fld-ic">💵</span><input type="number" id="ins-amount" min="0" step="0.01" placeholder="120" inputmode="numeric"></div>
           <div class="fld-wrap"><span class="fld-ic">🔁</span><select id="ins-freq" aria-label="Fréquence du paiement d’assurance">
             <option value="month" selected>par mois</option>
             <option value="biweek">aux 2 semaines</option>
@@ -340,10 +347,10 @@ body::after{content:'';position:fixed;bottom:-160px;left:-140px;width:360px;heig
     </div>
     <div class="buy-section">
       <div class="buy-head" id="buy-head">🚗 Ton véhicule — financement <span>(optionnel)</span></div>
-      <div class="buy-sub" id="buy-sub">Ajoute le prix pour voir ton <b>vrai coût total</b> — pas juste le char.</div>
+      <div class="buy-sub" id="buy-sub">Ajoute ton paiement ou le prix du véhicule, si tu les connais.</div>
       <div class="fld">
         <label for="buy-price" id="buy-price-lbl">Prix d'achat</label>
-        <div class="fld-wrap"><span class="fld-ic">🏷️</span><input type="number" id="buy-price" placeholder="15000" inputmode="numeric"></div>
+        <div class="fld-wrap"><span class="fld-ic">🏷️</span><input type="number" id="buy-price" min="0" step="0.01" placeholder="15000" inputmode="numeric"></div>
       </div>
       <div class="fld">
         <label>Comment tu paies ?</label>
@@ -356,7 +363,7 @@ body::after{content:'';position:fixed;bottom:-160px;left:-140px;width:360px;heig
         <div class="fld">
           <label for="pay-amount">Ton paiement auto (ce que tu paies déjà)</label>
           <div class="row2">
-            <div class="fld-wrap"><span class="fld-ic">💵</span><input type="number" id="pay-amount" placeholder="90" inputmode="numeric"></div>
+            <div class="fld-wrap"><span class="fld-ic">💵</span><input type="number" id="pay-amount" min="0" step="0.01" placeholder="90" inputmode="numeric"></div>
             <div class="fld-wrap"><span class="fld-ic">🔁</span><select id="pay-freq" aria-label="Fréquence du paiement auto">
               <option value="week">par semaine</option>
               <option value="biweek" selected>aux 2 semaines</option>
@@ -369,28 +376,26 @@ body::after{content:'';position:fixed;bottom:-160px;left:-140px;width:360px;heig
         <div class="row2">
           <div class="fld">
             <label for="buy-rate">Taux d'intérêt (%)</label>
-            <div class="fld-wrap"><span class="fld-ic">📈</span><input type="number" id="buy-rate" placeholder="7" inputmode="decimal" step="0.1"></div>
-          </div>
-          <div class="fld">
-            <label for="buy-term">Durée (années)</label>
-            <div class="fld-wrap"><span class="fld-ic">📆</span><select id="buy-term">
-              <option value="">—</option>
-              <option value="3">3 ans</option>
-              <option value="4">4 ans</option>
-              <option value="5" selected>5 ans</option>
-              <option value="6">6 ans</option>
-              <option value="7">7 ans</option>
-            </select></div>
+            <div class="fld-wrap"><span class="fld-ic">📈</span><input type="number" id="buy-rate" min="0" max="100" placeholder="7" inputmode="decimal" step="0.01"></div>
           </div>
         </div>
         <div class="fld">
           <label for="buy-down">Mise de fonds <span style="color:var(--faint);font-weight:400">(optionnel)</span></label>
-          <div class="fld-wrap"><span class="fld-ic">💵</span><input type="number" id="buy-down" placeholder="0" inputmode="numeric"></div>
+          <div class="fld-wrap"><span class="fld-ic">💵</span><input type="number" id="buy-down" min="0" step="0.01" placeholder="0" inputmode="numeric"></div>
         </div>
       </div>
+      <div class="fld">
+        <label for="buy-term">Durée de la projection</label>
+        <div class="fld-wrap"><span class="fld-ic">📆</span><select id="buy-term">
+          <option value="3">3 ans</option>
+          <option value="4">4 ans</option>
+          <option value="5" selected>5 ans</option>
+          <option value="6">6 ans</option>
+          <option value="7">7 ans</option>
+        </select></div>
+      </div>
     </div>
-    <button class="btn" id="calculator-submit" type="submit">Voir mon plan <span class="btn-arrow">→</span></button>
-  </form>
+  </div>
   <section id="results" role="region" aria-label="Plan d’entretien" tabindex="-1"></section>
 </div>
 <script>
@@ -405,10 +410,11 @@ const calculatorDraft = GreazDrafts.openDraft('entretien');
 const calculatorOutbox = GreazDrafts.openOutbox('entretien');
 const calculatorFields = ['make', 'model', 'motor', 'year', 'km', 'usage', 'fuel-amount', 'fuel-freq',
   'ins-amount', 'ins-freq', 'buy-price', 'pay-amount', 'pay-freq', 'buy-rate', 'buy-term', 'buy-down'];
-const leadFields = ['lead-name', 'lead-surname', 'lead-email', 'lead-phone', 'lead-timeline', 'lead-budget'];
+const leadFields = ['lead-name', 'lead-surname', 'lead-email', 'lead-phone', 'lead-sector', 'lead-timeline', 'lead-budget'];
 let leadAttempt = null;
 let leadSending = false;
 let leadState = '';
+let leadReceipt = null;
 let restoredLead = null;
 let calculatorTouched = false;
 
@@ -434,9 +440,10 @@ function persistCalculator() {
   if (!calculatorTouched) return false;
   const snapshot = {
     values: GreazDrafts.capture(document, calculatorFields),
-    profile: _profile, payMode: _payMode, plan: document.getElementById('results').style.display === 'block',
+    profile: _profile, payMode: _payMode, motorManual: _motorManual, plan: document.getElementById('results').style.display === 'block',
+    ownershipOpen: Boolean(document.getElementById('ownership-tool')?.open),
     contact: leadState === 'saved' ? {} : GreazDrafts.capture(document, leadFields),
-    attempt: leadAttempt, state: leadState
+    attempt: leadAttempt, state: leadState, reference: leadReceipt?.reference
   };
   const saved = calculatorDraft.save(snapshot);
   return leadAttempt ? calculatorOutbox.save(leadAttempt.id, snapshot) || saved : saved;
@@ -448,7 +455,7 @@ function paintLeadState(state, persisted = true) {
   if (!feedback || !button) return;
   const descriptions = {
     sending: 'Envoi en cours…',
-    saved: 'Demande reçue. Notre équipe a reçu tes renseignements.',
+    saved: leadReceipt?.reference ? 'Demande enregistrée · Référence '+leadReceipt.reference : 'Demande reçue. Notre équipe a reçu tes renseignements.',
     pending: persisted ? 'En attente de confirmation. Réessaie le même envoi après la reconnexion.'
       : 'En attente de confirmation. Le stockage est indisponible. Garde cette page ouverte pour réessayer.',
     failed: leadAttempt ? 'La reprise a été refusée. La réception initiale reste à confirmer.'
@@ -459,6 +466,10 @@ function paintLeadState(state, persisted = true) {
   feedback.dataset.state = state;
   button.disabled = state === 'sending';
   button.hidden = state === 'saved';
+  const claimLink = document.getElementById('lead-claim');
+  const proof = leadReceipt?.claim?.proof;
+  claimLink.hidden = state !== 'saved' || !/^[a-f0-9]{64}$/.test(proof || '');
+  if (!claimLink.hidden) claimLink.href = './#reprendre-demande='+proof;
   document.getElementById('lead-membership').hidden = state !== 'saved';
   button.textContent = leadAttempt ? 'Réessayer l’envoi' : 'Recevoir mon accompagnement →';
   document.getElementById('lead-forget').hidden = !leadAttempt || leadSending;
@@ -479,13 +490,21 @@ async function sendCalculatorLead() {
   paintLeadState('sending');
   persistCalculator();
   let result;
+  let issue;
   try {
-    result = await GreazDrafts.createLead({
-      local: GreazEnvironment.local, project: firebaseConfig.projectId, apiKey: firebaseConfig.apiKey, attempt
-    });
+    if (attempt.submission) {
+      const outcome = await GreazRequests.sendQueuedSubmission(attempt, { onStart:persistCalculator });
+      result = outcome.state;
+      if (result === 'saved') leadReceipt = outcome;
+      if (result === 'failed') issue = outcome.field;
+    } else {
+      result = await GreazRequests.createLead({
+        local: GreazEnvironment.local, project: firebaseConfig.projectId, apiKey: firebaseConfig.apiKey, attempt
+      });
+    }
   } catch { result = 'failed'; }
   leadSending = false;
-  if (result === 'saved' || (result === 'failed' && !retry)) {
+  if (result === 'saved' || (result === 'failed' && (!retry || issue))) {
     if (result === 'saved') calculatorOutbox.settle(attempt.id);
     else calculatorOutbox.remove(attempt.id);
     leadAttempt = null;
@@ -493,6 +512,7 @@ async function sendCalculatorLead() {
   leadState = result;
   const persisted = persistCalculator();
   paintLeadState(result, persisted);
+  if (issue === 'location.sector.value') reportCalcField('lead-sector', 'Entre une ville ou un code postal canadien valide.');
   if (result === 'saved') greazMeasure('maintenance_simulator', 'record_saved', 'email', 'unknown', 'nouveau');
   if (result === 'failed') greazMeasure('maintenance_simulator', 'record_failed', 'email');
   if (result === 'pending') greazMeasure('maintenance_simulator', 'record_queued', 'email');
@@ -587,11 +607,11 @@ function setProfile(p){
   var priceLbl = document.getElementById('buy-price-lbl');
   if(p==='acheteur'){
     if(head) head.innerHTML = '🛒 Le véhicule que tu veux acheter <span>(optionnel)</span>';
-    if(sub) sub.innerHTML = 'Ajoute le prix pour voir ton <b>vrai coût total</b> avant d\'acheter.';
+    if(sub) sub.innerHTML = 'Indique le prix demandé et les modalités que tu connais.';
     if(priceLbl) priceLbl.textContent = 'Prix demandé';
   } else {
     if(head) head.innerHTML = '🚗 Ton véhicule actuel <span>(optionnel)</span>';
-    if(sub) sub.innerHTML = 'Ajoute le prix payé pour voir ton <b>vrai coût total</b>.';
+    if(sub) sub.innerHTML = 'Indique le prix payé ou tes paiements en cours.';
     if(priceLbl) priceLbl.textContent = 'Prix payé';
   }
   updatePaymentFieldsVisibility();
@@ -601,6 +621,7 @@ function setPayMode(m){
   document.getElementById('pay-credit').classList.toggle('active', m==='credit');
   document.getElementById('pay-cash').classList.toggle('active', m==='comptant');
   updatePaymentFieldsVisibility();
+  updateOwnership();
 }
 // Propriétaire actuel qui est à crédit → il connaît déjà son vrai paiement, pas besoin de le
 // recalculer (taux/durée). Acheteur qui magasine → on lui estime le paiement avec taux/durée.
@@ -699,7 +720,7 @@ function kmFmt(n){ return Math.round(n).toLocaleString('fr-CA'); }
 // Convertit un montant récurrent (semaine / 2 semaines / mois) en équivalents hebdo/mensuel/annuel —
 // pour pouvoir additionner carburant, assurance et paiement auto peu importe comment la personne les entre.
 function normalizeFreq(amount, freq){
-  if(!amount || amount <= 0) return { week:0, month:0, year:0 };
+  if(amount === null) return { week:null, month:null, year:null };
   if(freq === 'week') return { week:amount, month:amount*52/12, year:amount*52 };
   if(freq === 'biweek') return { week:amount/2, month:amount*26/12, year:amount*26 };
   return { week:amount*12/52, month:amount, year:amount*12 };
@@ -748,7 +769,6 @@ function estimateMarketValue(make, age, km){
   var round50 = function(n){ return Math.max(500, Math.round(n/50)*50); };
   return { min: round50(center*0.85), max: round50(center*1.15), center: round50(center) };
 }
-var _isFinanced = false;
 var _motorManual = false;  // devient true si l'utilisateur choisit à la main (ou si le NIV a trouvé la motorisation)
 var MOTOR_ICONS = { essence:'⛽', hybride:'🔋', diesel:'🛢️', electrique:'⚡' };
 var FUEL_LABELS = {
@@ -898,12 +918,15 @@ function applyDecodedVehicle(r){
     document.getElementById('motor-ic').textContent = MOTOR_ICONS[motorVal];
     _motorManual = true; // empêche autoDetectMotor() d'écraser ce que le NIV vient de trouver
     updateFuelLabel();
+  } else {
+    autoDetectMotor();
   }
   return applied;
 }
 // Remplit le menu des modèles selon la marque choisie
 function fillModels(){
   _motorManual = false;
+  autoDetectMotor('');
   var make = document.getElementById('make').value;
   var sel = document.getElementById('model');
   var list = MODELS_BY_MAKE[make];
@@ -921,10 +944,9 @@ function fillModels(){
   sel.innerHTML += '<option value="__autre__">Autre / pas dans la liste</option>';
 }
 // Détecte la motorisation d'après le modèle choisi (suffixe ⚡/🔋 ou mots-clés)
-function autoDetectMotor(){
+function autoDetectMotor(modelValue){
   if(_motorManual) return;
-  var model = document.getElementById('model').value.toLowerCase().trim();
-  if(!model) return;
+  var model = (modelValue ?? document.getElementById('model').value).toLowerCase().trim();
   var sel = document.getElementById('motor');
   var found = null;
   // Le suffixe dans la liste est le plus fiable
@@ -934,11 +956,9 @@ function autoDetectMotor(){
     for(var i=0;i<EV_KEYWORDS.length;i++){ if(model.indexOf(EV_KEYWORDS[i])!==-1){ found='electrique'; break; } }
     if(!found){ for(var j=0;j<HYBRID_KEYWORDS.length;j++){ if(model.indexOf(HYBRID_KEYWORDS[j])!==-1){ found='hybride'; break; } } }
   }
-  if(found){
-    sel.value = found;
-    document.getElementById('motor-ic').textContent = MOTOR_ICONS[found];
-    updateFuelLabel();
-  }
+  sel.value = found || 'essence';
+  document.getElementById('motor-ic').textContent = MOTOR_ICONS[sel.value];
+  updateFuelLabel();
 }
 // ═══════════ DISTRIBUTION : courroie vs chaîne ═══════════
 // Ce qui varie vraiment par modèle. Une chaîne se remplace pas, une courroie oui.
@@ -954,9 +974,9 @@ function getDistributionType(make, model, year, motorCode){
   return 'incertain';
 }
 var DISTRIB_ITEMS = {
-  courroie:  { nom:'Courroie de distribution', ic:'🔗', km:130000, min:600, max:1300, imp:'critique', why:'Si elle casse, le moteur est FINI. À remplacer à temps (souvent 100-160k km).' },
-  chaine:    { nom:'Chaîne de distribution (inspection)', ic:'🔗', km:150000, min:0, max:120, imp:'recommande', why:'Bonne nouvelle : une chaîne se remplace pas comme une courroie. Juste une inspection.' },
-  incertain: { nom:'Distribution — courroie ou chaîne ?', ic:'🔗', km:130000, min:0, max:1300, imp:'recommande', why:'Vérifie ton manuel : une chaîne se remplace pas, une courroie oui (~100-160k km, 600-1300$).' },
+  courroie:  { nom:'Distribution · courroie supposée', ic:'🔗', km:130000, min:600, max:1300, imp:'recommande', why:'Confirme le type de distribution et l’intervalle du constructeur pour ton moteur.' },
+  chaine:    { nom:'Distribution · chaîne supposée', ic:'🔗', km:150000, min:0, max:120, imp:'recommande', why:'Confirme le type de distribution et les contrôles prévus pour ton moteur.' },
+  incertain: { nom:'Distribution · type à confirmer', ic:'🔗', km:130000, min:0, max:1300, imp:'recommande', why:'Consulte le manuel pour connaître le type de distribution et son entretien.' },
 };
 function reportCalcField(id, message){
   const field = document.getElementById(id);
@@ -966,6 +986,96 @@ function reportCalcField(id, message){
   field.addEventListener('input', () => GreazAccess.setError([field], '', anchor), { once:true });
   GreazAccess.revealField(field);
 }
+function ownershipProjection({ annualCost, profile, payMode, fuel, fuelFrequency, insurance, insuranceFrequency,
+  price, rate, down, years, paid, paidFrequency }) {
+  const fuelCost = normalizeFreq(fuel, fuelFrequency);
+  const insCost = normalizeFreq(insurance, insuranceFrequency);
+  const isCash = payMode === 'comptant';
+  const knowsPayment = !isCash && profile === 'proprietaire';
+  const maintMonthly = annualCost / 12;
+  const term = years || 5;
+  let carPaymentMonthly = null;
+  let totalCar = null;
+  let interest = null;
+  if (isCash) {
+    carPaymentMonthly = 0;
+    totalCar = price;
+  } else if (knowsPayment && paid !== null) {
+    carPaymentMonthly = normalizeFreq(paid, paidFrequency).month;
+    totalCar = carPaymentMonthly * 12 * term;
+  } else if (!knowsPayment && price !== null && rate !== null) {
+    const months = term * 12;
+    const deposit = Math.min(price, down ?? 0);
+    const principal = price - deposit;
+    const r = rate / 1200;
+    carPaymentMonthly = r ? principal * r / (1 - (1 + r) ** -months) : principal / months;
+    totalCar = carPaymentMonthly * months + deposit;
+    interest = totalCar - price;
+  }
+  const totalMonthly = maintMonthly + (fuelCost.month ?? 0) + (insCost.month ?? 0) + (carPaymentMonthly ?? 0);
+  const monthlyPartial = [fuelCost.month, insCost.month, carPaymentMonthly].includes(null);
+  const maintTotal = annualCost * term;
+  const fuelTotal = fuelCost.year === null ? null : fuelCost.year * term;
+  const insTotal = insCost.year === null ? null : insCost.year * term;
+  const ownership = totalCar === null ? null : {
+    term, totalCar, interest, knowsPayment, maintTotal, fuelTotal, insTotal,
+    grandTotal: totalCar + maintTotal + (fuelTotal ?? 0) + (insTotal ?? 0),
+    partial: [fuelTotal, insTotal].includes(null)
+  };
+  return { fuelCost, insCost, isCash, price, carPaymentMonthly, maintMonthly, totalMonthly,
+    totalWeekly: totalMonthly * 12 / 52, monthlyPartial, ownership };
+}
+
+function updateOwnership(){
+  const plan = window._lastPlan;
+  const results = document.getElementById('ownership-results');
+  if (!plan || !results) return;
+  const value = id => document.getElementById(id).value;
+  const amount = id => {
+    const input = document.getElementById(id);
+    return input.value.trim() && input.validity.valid && Number.isFinite(Number(input.value)) ? Number(input.value) : null;
+  };
+  const d = ownershipProjection({
+    annualCost:plan.annualCost, profile:_profile, payMode:_payMode, fuel:amount('fuel-amount'),
+    fuelFrequency:value('fuel-freq'), insurance:amount('ins-amount'), insuranceFrequency:value('ins-freq'),
+    price:amount('buy-price'), rate:amount('buy-rate'), down:amount('buy-down'), years:Number(value('buy-term')),
+    paid:amount('pay-amount'), paidFrequency:value('pay-freq')
+  });
+  Object.assign(plan, d);
+  const row = (label, amount, note = '') => '<div class="cost-row"><div><div class="cost-row-l">'+label+'</div>'
+    +(note ? '<div class="cost-row-sub">'+note+'</div>' : '')+'</div><div class="cost-row-v">'
+    +(amount === null ? 'Non renseigné' : money(amount))+'</div></div>';
+  const title = d.monthlyPartial ? 'Sous-total mensuel estimé' : 'Total mensuel estimé';
+  let html = '<div class="sec"><div class="sec-head"><h3 class="sec-title">Budget mensuel estimé</h3></div><div class="cost-block">'
+    +row('Carburant / recharge', d.fuelCost.month)+row('Assurance', d.insCost.month)
+    +row('Paiement auto', d.carPaymentMonthly, d.isCash ? 'Achat comptant' : '')
+    +row('Entretien', d.maintMonthly, 'Pneus saisonniers inclus')
+    +row(title, d.totalMonthly, 'Environ '+money(d.totalWeekly)+' par semaine')
+    +'</div>'+(d.monthlyPartial ? '<p class="own-note">Le sous-total exclut les montants non renseignés.</p>' : '')+'</div>';
+  const market = plan.marketValue;
+  html += '<div class="sec"><div class="sec-head"><h3 class="sec-title">Valeur marchande estimée</h3></div>'
+    +'<div class="own-hero"><div class="own-hero-big">'+money(market.min)+' – '+money(market.max)+'</div></div>'
+    +'<p class="own-note">Fourchette indicative fondée sur des tendances générales de dépréciation. L’état et l’historique du véhicule peuvent modifier sa valeur.</p>';
+  if (d.price !== null) {
+    const comparison = d.price < market.min ? 'sous la fourchette indicative' : d.price > market.max ? 'au-dessus de la fourchette indicative' : 'dans la fourchette indicative';
+    html += '<p class="own-note">Le prix saisi de '+money(d.price)+' se situe '+comparison+'.</p>';
+  }
+  html += '</div>';
+  const o = d.ownership;
+  if (o) {
+    html += '<div class="sec"><div class="sec-head"><h3 class="sec-title">Projection sur '+o.term+' ans</h3></div><div class="cost-block">'
+      +row('Véhicule', o.totalCar, d.isCash ? 'Prix d’achat' : o.knowsPayment ? 'Paiement actuel projeté sur la durée' : 'Financement estimé')
+      +(o.interest !== null ? row('Intérêts inclus dans le financement', o.interest) : '')
+      +row('Assurance', o.insTotal)+row('Carburant / recharge', o.fuelTotal)+row('Entretien', o.maintTotal)
+      +row(o.partial ? 'Sous-total estimé' : 'Total estimé', o.grandTotal)
+      +'</div><p class="own-note">Projection à dépenses constantes. Les économies potentielles sur l’entretien sont estimées à '
+      +money(o.maintTotal * 0.15)+'.</p></div>';
+  } else {
+    html += '<p class="own-note">Pour une projection sur plusieurs années, indique le prix comptant ou les modalités de financement.</p>';
+  }
+  results.innerHTML = html;
+}
+
 function generate(focusResult = true){
   var make = document.getElementById('make').value;
   var modelRaw = document.getElementById('model').value.trim();
@@ -1030,74 +1140,6 @@ function generate(focusResult = true){
   var seasonalAnnual = seasonalAvg * 2;
   annualCost += seasonalAnnual;
   var cost5y = annualCost * 5;
-  var savings = annualCost * 0.32;
-  var lifePct = Math.min(100, Math.round(km / 250000 * 100));
-  // ═══════════ DÉPENSES RÉCURRENTES (carburant/recharge, assurance) ═══════════
-  // On demande ce que la personne dépense déjà, peu importe sa fréquence préférée, et on
-  // ramène tout à un mois/une semaine commun pour pouvoir tout additionner ensemble.
-  var fuelAmount = parseFloat(document.getElementById('fuel-amount').value) || 0;
-  var fuelFreq = document.getElementById('fuel-freq').value;
-  var fuelCost = normalizeFreq(fuelAmount, fuelFreq);
-  var insAmount = parseFloat(document.getElementById('ins-amount').value) || 0;
-  var insFreq = document.getElementById('ins-freq').value;
-  var insCost = normalizeFreq(insAmount, insFreq);
-  var maintMonthly = annualCost / 12;
-  // Valeur marchande estimée — toujours calculée, peu importe si un prix d'achat est entré,
-  // pour qu'on puisse comparer "ce que t'as payé" à "ce que ça vaut typiquement".
-  var marketValue = estimateMarketValue(make, age, km);
-  // ═══════════ PLAN DE POSSESSION (si prix d'achat fourni) ═══════════
-  var buyPrice = parseFloat(document.getElementById('buy-price').value);
-  var ownership = null;
-  var carPaymentMonthly = 0;
-  var isCash = (_payMode === 'comptant');
-  if(buyPrice && buyPrice > 0){
-    var term = parseInt(document.getElementById('buy-term').value) || 5;
-    var totalCar, interest, monthly, rate, down, knowsPayment;
-    if(isCash){
-      // Payé comptant : le prix EST le coût — pas d'étalement, pas d'intérêts à inventer.
-      rate = 0; down = buyPrice; monthly = 0; totalCar = buyPrice; interest = 0;
-      knowsPayment = false;
-    } else if(_profile === 'proprietaire'){
-      // Propriétaire actuel à crédit : il connaît déjà son vrai paiement — on l'utilise
-      // directement plutôt que de le réestimer avec un taux qui pourrait pas matcher son contrat.
-      var payAmount = parseFloat(document.getElementById('pay-amount').value) || 0;
-      var payFreqV = document.getElementById('pay-freq').value;
-      var payNorm = normalizeFreq(payAmount, payFreqV);
-      monthly = payNorm.month;
-      totalCar = monthly * term * 12;
-      interest = null; // inconnu — on invente pas un chiffre qu'on n'a pas
-      rate = null; down = 0;
-      knowsPayment = true;
-    } else {
-      // Acheteur qui magasine : on estime le paiement avec taux/durée/mise de fonds.
-      rate = parseFloat(document.getElementById('buy-rate').value) || 0;
-      down = parseFloat(document.getElementById('buy-down').value) || 0;
-      var financed = Math.max(0, buyPrice - down);
-      var n = term * 12;
-      var r = rate / 100 / 12;
-      monthly = r === 0 ? financed / n : financed * r * Math.pow(1+r,n) / (Math.pow(1+r,n) - 1);
-      totalCar = monthly * n + down;
-      interest = totalCar - buyPrice;
-      knowsPayment = false;
-    }
-    var maintTotal = annualCost * term;          // entretien sur la durée choisie
-    var fuelTotal = fuelCost.year * term;         // carburant/recharge sur la même durée
-    var insTotal = insCost.year * term;           // assurance sur la même durée
-    var grandTotal = totalCar + maintTotal + fuelTotal + insTotal;  // vrai coût total, tout inclus
-    // Économie Greaz PRUDENTE : ~15% de l'entretien seulement (magasinage + éviter urgences) —
-    // Greaz compare des prix de garages, pas l'assurance ou le carburant.
-    var greazSaves = Math.round(maintTotal * 0.15);
-    ownership = {
-      price: buyPrice, down: down, rate: rate, term: term, isCash: isCash, knowsPayment: knowsPayment,
-      monthly: monthly, totalCar: totalCar, interest: interest,
-      maintTotal: maintTotal, fuelTotal: fuelTotal, insTotal: insTotal,
-      grandTotal: grandTotal, greazSaves: greazSaves,
-    };
-    carPaymentMonthly = monthly;
-  }
-  // Le vrai coût de char, chaque mois / chaque semaine — carburant + assurance + paiement + entretien
-  var totalMonthly = maintMonthly + fuelCost.month + insCost.month + carPaymentMonthly;
-  var totalWeekly = totalMonthly * 12 / 52;
   // Petit feedback sur le bouton pour un rendu premium
   var gBtn = document.getElementById('calculator-submit');
   if(gBtn){ gBtn.innerHTML = '<span class="btn-spin"></span> On calcule...'; gBtn.disabled=true; }
@@ -1105,12 +1147,9 @@ function generate(focusResult = true){
     renderResults({
       make:make, model:model, year:year, km:km, isLuxe:isLuxe, motor:motor,
       kmPerYear:kmPerYear, dueNow:dueNow, soon:soon, upcoming:upcoming,
-      annualCost:annualCost, cost5y:cost5y, savings:savings, lifePct:lifePct,
-      usage:usage, distribType:distribType, ownership:ownership,
+      annualCost:annualCost, cost5y:cost5y, usage:usage,
       seasonalAvg:seasonalAvg, kmWarning:kmWarning,
-      fuelCost:fuelCost, insCost:insCost, maintMonthly:maintMonthly,
-      carPaymentMonthly:carPaymentMonthly, totalMonthly:totalMonthly, totalWeekly:totalWeekly,
-      isCash:isCash, marketValue:marketValue,
+      marketValue:estimateMarketValue(make, age, km), motorEstimated:!_motorManual,
     }, focusResult);
     if(gBtn){ gBtn.innerHTML = 'Voir mon plan <span class="btn-arrow">→</span>'; gBtn.disabled=false; }
   }, 60);
@@ -1118,8 +1157,8 @@ function generate(focusResult = true){
 function itemHtml(e, state, idx){
   var m = e.m;
   var whenTxt, whenCls;
-  if(state==='due'){ whenTxt = '⚠ À faire maintenant'; whenCls='due'; }
-  else if(state==='soon'){ whenTxt = 'Dans ~'+kmFmt(e.kmUntil)+' km · '+e.monthsUntil+' mois'; whenCls='soon'; }
+  if(state==='due'){ whenTxt = 'Repère vers '+kmFmt(e.nextThreshold)+' km'; whenCls='due'; }
+  else if(state==='soon'){ whenTxt = 'Dans ~'+kmFmt(e.kmUntil)+' km · ~'+e.monthsUntil+' mois'; whenCls='soon'; }
   else { whenTxt = 'Vers '+kmFmt(e.nextThreshold)+' km'; whenCls='ok'; }
   var crit = m.imp==='critique' ? '<span class="crit-dot" title="critique"></span>' : '';
   return '<div class="item '+whenCls+'" style="animation-delay:'+(idx*0.04)+'s">'
@@ -1141,47 +1180,32 @@ function renderResults(d, focusResult){
   var profile = (d.isLuxe ? '💎 Premium' : '✨ Standard');
   var html =
     '<div class="veh-hero reveal-stagger"><div class="veh-hero-in">'
-    + '<div class="veh-hero-label">Ton plan d\'entretien</div>'
+    + '<div class="veh-hero-label">Ton plan d’entretien estimé</div>'
     + '<div class="veh-name">'+vehName+'</div>'
-    + '<div class="veh-meta">'+kmFmt(d.km)+' km · environ '+kmFmt(d.kmPerYear)+' km par année</div>'
+    + '<div class="veh-meta">'+kmFmt(d.km)+' km · hypothèse de '+kmFmt(d.kmPerYear)+' km par année</div>'
     + '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">'
-    +   '<span class="veh-profile">'+motorBadge+'</span>'
+    +   '<span class="veh-profile">'+motorBadge+(d.motorEstimated ? ' · supposée, à confirmer' : '')+'</span>'
     +   '<span class="veh-profile">'+profile+'</span>'
     +   (d.usage ? '<span class="veh-profile">'+({ville:'🏙️ Ville',autoroute:'🛣️ Autoroute',mixte:'🔀 Mixte'}[d.usage]||'')+'</span>' : '')
     + '</div>'
-    + '<div class="km-gauge">'
-    +   '<div class="km-gauge-bar"><div class="km-gauge-fill" id="kmfill" style="width:0%"></div></div>'
-    +   '<div class="km-gauge-lbl"><span>0 km</span><span>aujourd\'hui</span><span>250k</span></div>'
-    + '</div>'
-    + '</div></div>';
+    + '</div></div>'
+    + '<div class="motor-banner"><b>Repères calculés au kilométrage.</b> Le simulateur utilise les intervalles génériques de Greaz, sans inspection ni historique des travaux réellement effectués. Le manuel de ton véhicule tient compte du modèle, de la motorisation, du temps et des conditions d’utilisation.</div>';
   // Avertissement si le kilométrage semble incohérent avec l'année (coquille probable)
   if(d.kmWarning){
     html += '<div class="motor-banner motor-warn">⚠️ '+d.kmWarning+'</div>';
   }
-  // Bannière contextuelle selon la motorisation
-  if(d.motor === 'electrique'){
-    html += '<div class="motor-banner motor-elec">⚡ <b>Ton électrique, c\'est différent :</b> pas de vidange, pas de bougies, pas de courroie. On surveille surtout ta <b>batterie</b>, tes <b>freins</b> (qui durent plus longtemps grâce au freinage régénératif) pis tes <b>pneus</b> (qui s\'usent plus vite). Voici ton vrai plan.</div>';
-  } else if(d.motor === 'hybride'){
-    html += '<div class="motor-banner motor-hyb">🔋 <b>Ton hybride combine les deux :</b> il a un moteur à essence (vidange, bougies) ET une batterie. On surveille les deux côtés. Voici ton plan complet.</div>';
-  } else if(d.motor === 'diesel'){
-    html += '<div class="motor-banner motor-dies">🛢️ <b>Ton diesel :</b> vidanges plus espacées mais huile plus exigeante. Surveille aussi le système d\'échappement. Voici ton plan.</div>';
-  }
-  html += '<div class="fin-toggle'+(_isFinanced?' on':'')+' reveal-stagger" id="fin-toggle" onclick="toggleFin()" style="animation-delay:.06s">'
-    + '<div class="fin-check">'+(_isFinanced?'✓':'')+'</div>'
-    + '<div class="fin-txt"><b>Ta voiture est en financement ? 💳</b><br>Coche pour voir pourquoi l\'entretien est encore plus important.</div>'
-    + '</div>';
   if(d.dueNow.length){
-    html += '<div class="sec"><div class="sec-head"><span class="sec-title">🔴 À faire maintenant</span><span class="sec-pill red">'+d.dueNow.length+' item(s)</span></div>';
+    html += '<div class="sec"><div class="sec-head"><span class="sec-title">Repères les plus proches</span><span class="sec-pill red">'+d.dueNow.length+'</span></div>';
     html += d.dueNow.map(function(e,i){ return itemHtml(e,'due',i); }).join('');
     html += '</div>';
   }
   if(d.soon.length){
-    html += '<div class="sec"><div class="sec-head"><span class="sec-title">🟠 Ça s\'en vient</span><span class="sec-pill amber">prochains mois</span></div>';
+    html += '<div class="sec"><div class="sec-head"><span class="sec-title">Repères à venir</span></div>';
     html += d.soon.map(function(e,i){ return itemHtml(e,'soon',i); }).join('');
     html += '</div>';
   }
   if(d.upcoming.length){
-    html += '<div class="sec"><div class="sec-head"><span class="sec-title">🟢 À planifier</span><span class="sec-pill mint">'+d.upcoming.length+' item(s)</span></div>';
+    html += '<div class="sec"><div class="sec-head"><span class="sec-title">Repères plus éloignés</span></div>';
     html += d.upcoming.map(function(e,i){ return itemHtml(e,'ok',i); }).join('');
     html += '</div>';
   }
@@ -1196,80 +1220,14 @@ function renderResults(d, focusResult){
     +   '</div>'
     +   '<div class="item-cost"><div class="item-cost-val">'+money(d.seasonalAvg)+'</div><div class="item-cost-lbl">par changement</div></div>'
     + '</div></div>';
-  var moneyOrDash = function(n){ return (n && n>0) ? money(n) : '—'; };
-  // ═══════════ TON VRAI COÛT DE CHAR, CHAQUE MOIS (carburant + assurance + paiement + entretien) ═══════════
-  html += '<div class="sec"><div class="sec-head"><span class="sec-title">💳 Ton vrai coût de char</span></div>'
+  html += '<div class="sec"><div class="sec-head"><span class="sec-title">💰 Budget d’entretien estimé</span></div>'
     + '<div class="cost-block">'
-    +   '<div class="cost-row"><div><div class="cost-row-l"><span class="cost-ic">⛽</span>Carburant / recharge</div><div class="cost-row-sub" style="margin-left:31px">'+(d.fuelCost.month>0?'par mois':'ajoute-le plus haut pour un portrait complet')+'</div></div><div class="cost-row-v">'+moneyOrDash(d.fuelCost.month)+'</div></div>'
-    +   '<div class="cost-row"><div><div class="cost-row-l"><span class="cost-ic">🛡️</span>Assurance</div><div class="cost-row-sub" style="margin-left:31px">'+(d.insCost.month>0?'par mois':'ajoute-la plus haut pour un portrait complet')+'</div></div><div class="cost-row-v">'+moneyOrDash(d.insCost.month)+'</div></div>'
-    +   '<div class="cost-row"><div><div class="cost-row-l"><span class="cost-ic">🚗</span>Paiement auto</div><div class="cost-row-sub" style="margin-left:31px">'+(d.isCash?'payé comptant':(d.carPaymentMonthly>0?'par mois':'pas de financement entré'))+'</div></div><div class="cost-row-v">'+(d.isCash?'0 $':moneyOrDash(d.carPaymentMonthly))+'</div></div>'
-    +   '<div class="cost-row"><div><div class="cost-row-l"><span class="cost-ic">🔧</span>Entretien</div><div class="cost-row-sub" style="margin-left:31px">par mois, pneus saisonniers inclus</div></div><div class="cost-row-v">'+money(d.maintMonthly)+'</div></div>'
-    +   '<div class="cost-row hero"><div><div class="cost-row-l"><span class="cost-ic">💰</span>Ton vrai total</div><div class="cost-row-sub" style="margin-left:31px">environ '+money(d.totalWeekly)+' par semaine</div></div><div class="cost-row-v" data-count="'+Math.round(d.totalMonthly)+'">0 $</div></div>'
+    +   '<div class="cost-row"><div><div class="cost-row-l"><span class="cost-ic">🔧</span>Entretien par année</div><div class="cost-row-sub" style="margin-left:31px">avec deux changements de pneus saisonniers</div></div><div class="cost-row-v" data-count="'+Math.round(d.annualCost)+'">0 $</div></div>'
+    +   '<div class="cost-row"><div><div class="cost-row-l"><span class="cost-ic">📆</span>Sur 5 ans</div><div class="cost-row-sub" style="margin-left:31px">projection au rythme estimé</div></div><div class="cost-row-v" data-count="'+Math.round(d.cost5y)+'">0 $</div></div>'
+    +   '<div class="cost-row"><div class="cost-row-sub">Montants indicatifs du barème interne Greaz. Date de référence et échantillon inconnus.</div></div>'
     + '</div></div>';
-  // ═══════════ VALEUR MARCHANDE ESTIMÉE ═══════════
-  html += '<div class="sec"><div class="sec-head"><span class="sec-title">🚘 Valeur marchande estimée</span></div>'
-    + '<div class="own-hero">'
-    +   '<div class="own-hero-top">Fourchette typique pour ce véhicule, au Québec</div>'
-    +   '<div class="own-hero-big">'+money(d.marketValue.min)+' – '+money(d.marketValue.max)+'</div>'
-    +   '<div class="own-hero-sub">'+vehName+' · '+kmFmt(d.km)+' km</div>'
-    + '</div>';
-  if(d.ownership){
-    var mv = d.marketValue, paid = d.ownership.price, cmpCls, cmpTxt;
-    if(paid < mv.min){
-      cmpCls = 'motor-hyb';
-      cmpTxt = '👍 T\'as payé '+money(paid)+' — en dessous de la valeur typique. Possiblement une bonne affaire (ou ça vaut la peine de vérifier pourquoi — kilométrage réel, accidents, condition).';
-    } else if(paid > mv.max){
-      cmpCls = 'motor-dies';
-      cmpTxt = '💬 T\'as payé '+money(paid)+' — au-dessus de la valeur typique. Pas nécessairement mauvais si le char est en excellent état ou bien équipé, mais ça vaut la peine de valider.';
-    } else {
-      cmpCls = 'motor-elec';
-      cmpTxt = '✅ T\'as payé '+money(paid)+' — dans la fourchette typique du marché.';
-    }
-    html += '<div class="motor-banner '+cmpCls+'" style="margin-bottom:0;margin-top:14px">'+cmpTxt+'</div>';
-  }
-  html += '<div class="own-note">📊 Estimation approximative basée sur les tendances générales de dépréciation au Canada (pas une évaluation exacte de TON véhicule précis — l\'état, les options, les accidents, la région et la demande locale font varier le prix réel). Pour une évaluation précise, un outil spécialisé ou un évaluateur reste la meilleure référence.</div>'
-    + '</div>';
-  html += '<div class="sec"><div class="sec-head"><span class="sec-title">💰 Juste l\'entretien</span></div>'
-    + '<div class="cost-block">'
-    +   '<div class="cost-row"><div><div class="cost-row-l"><span class="cost-ic">🔧</span>Entretien bien fait</div><div class="cost-row-sub" style="margin-left:31px">par année, en moyenne (pneus saisonniers inclus)</div></div><div class="cost-row-v" data-count="'+Math.round(d.annualCost)+'">0 $</div></div>'
-    +   '<div class="cost-row"><div><div class="cost-row-l"><span class="cost-ic">📆</span>Sur 5 ans</div><div class="cost-row-sub" style="margin-left:31px">durée typique d\'un financement</div></div><div class="cost-row-v" data-count="'+Math.round(d.cost5y)+'">0 $</div></div>'
-    +   '<div class="cost-row hero"><div><div class="cost-row-l"><span class="cost-ic">🎉</span>Greaz te fait économiser</div><div class="cost-row-sub" style="margin-left:31px">par année, en magasinant pour toi</div></div><div class="cost-row-v" data-count="'+Math.round(d.savings)+'">0 $</div></div>'
-    + '</div></div>';
-  // ═══════════ PLAN DE POSSESSION (si prix d'achat fourni) ═══════════
-  if(d.ownership){
-    var o = d.ownership;
-    var m2 = function(n){ return Math.round(n).toLocaleString('fr-CA') + ' $'; };
-    var carRowSub, carRowVal;
-    if(o.isCash){
-      carRowSub = 'payée comptant — pas d\'intérêts';
-      carRowVal = m2(o.totalCar);
-    } else if(o.knowsPayment){
-      carRowSub = m2(o.monthly)+'/mois (ton paiement actuel) · sur '+o.term+' ans à ce rythme';
-      carRowVal = m2(o.totalCar);
-    } else {
-      carRowSub = m2(o.monthly)+'/mois'+(o.interest>0?' · dont '+m2(o.interest)+' d\'intérêts':'');
-      carRowVal = m2(o.totalCar);
-    }
-    html += '<div class="sec"><div class="sec-head"><span class="sec-title">🛒 Ton vrai coût sur '+o.term+' ans</span></div>'
-      + '<div class="own-hero">'
-      +   '<div class="own-hero-top">Ce char te coûte pas '+m2(o.price)+'…</div>'
-      +   '<div class="own-hero-big">'+m2(o.grandTotal)+'</div>'
-      +   '<div class="own-hero-sub">c\'est ton vrai coût sur '+o.term+' ans, tout inclus — char, assurance, carburant et entretien</div>'
-      + '</div>'
-      + '<div class="cost-block" style="margin-top:12px">'
-      +   '<div class="cost-row"><div><div class="cost-row-l"><span class="cost-ic">🚗</span>La voiture</div><div class="cost-row-sub" style="margin-left:31px">'+carRowSub+'</div></div><div class="cost-row-v">'+carRowVal+'</div></div>'
-      +   (o.insTotal>0 ? '<div class="cost-row"><div><div class="cost-row-l"><span class="cost-ic">🛡️</span>Assurance</div><div class="cost-row-sub" style="margin-left:31px">sur '+o.term+' ans, au rythme actuel</div></div><div class="cost-row-v">'+m2(o.insTotal)+'</div></div>' : '')
-      +   (o.fuelTotal>0 ? '<div class="cost-row"><div><div class="cost-row-l"><span class="cost-ic">⛽</span>Carburant / recharge</div><div class="cost-row-sub" style="margin-left:31px">sur '+o.term+' ans, au rythme actuel</div></div><div class="cost-row-v">'+m2(o.fuelTotal)+'</div></div>' : '')
-      +   '<div class="cost-row"><div><div class="cost-row-l"><span class="cost-ic">🔧</span>L\'entretien prévu</div><div class="cost-row-sub" style="margin-left:31px">sur '+o.term+' ans, pneus saisonniers inclus</div></div><div class="cost-row-v">'+m2(o.maintTotal)+'</div></div>'
-      +   '<div class="cost-row hero"><div><div class="cost-row-l"><span class="cost-ic">🎉</span>Greaz t\'aide à économiser</div><div class="cost-row-sub" style="margin-left:31px">estimation prudente sur l\'entretien</div></div><div class="cost-row-v">~'+m2(o.greazSaves)+'</div></div>'
-      + '</div>'
-      + '<div class="own-note">💡 '+(o.isCash ? 'Payé comptant, le prix du char est un montant fixe, sans intérêts.' : (o.knowsPayment ? 'On a utilisé ton vrai paiement actuel, en supposant qu\'il reste pareil sur '+o.term+' ans.' : 'Le paiement de la voiture pis les intérêts sont des <b>calculs exacts</b> selon le taux et la durée entrés.'))+' L\'entretien est estimé selon les intervalles constructeurs (pneus saisonniers inclus). L\'assurance et le carburant/la recharge sont projetés au rythme que t\'as entré — ça peut changer avec le temps. L\'économie Greaz est une estimation prudente (magasinage des prix + éviter les réparations d\'urgence).</div>'
-      + '</div>';
-  }
-  html += '<div class="fin-note'+(_isFinanced?' show':'')+'" id="fin-note">'
-    + '<h4>💳 Ta voiture est en financement</h4>'
-    + '<p>Tu la payes chaque mois, qu\'elle roule bien ou pas. Si tu négliges l\'entretien, elle brise avant la fin de tes paiements — pis tu te retrouves à payer un char qui vaut plus rien. <b>L\'entretien, c\'est protéger l\'argent que t\'as déjà investi.</b> Une transmission grillée ou un moteur surchauffé, c\'est 3000 à 5000 $ — assez pour couvrir des années d\'entretien préventif. 🛡️</p>'
-    + '</div>';
+  html += '<details class="ownership-tool" id="ownership-tool"><summary>Estimer le coût de possession <span>Facultatif</span></summary>'
+    + '<div class="ownership-content"><div id="ownership-mount"></div><div id="ownership-results"></div></div></details>';
   html += '<div class="pitch reveal-stagger"><div class="pitch-in">'
     + '<div class="pitch-badge">🛡️ Pourquoi Greaz</div>'
     + '<h3>Dépenser moins,<br>sans y penser. 💙</h3>'
@@ -1303,8 +1261,9 @@ function renderResults(d, focusResult){
     +   '<div><label for="lead-name">Prénom *</label><input class="lead-inp" id="lead-name" placeholder="Prénom" required autocomplete="given-name" maxlength="80"></div>'
     +   '<div><label for="lead-surname">Nom</label><input class="lead-inp" id="lead-surname" placeholder="Nom" autocomplete="family-name" maxlength="80"></div>'
     + '</div>'
-    + '<label for="lead-email">Courriel *</label><input class="lead-inp" id="lead-email" type="email" inputmode="email" autocomplete="email" required>'
-    + '<label for="lead-phone">Téléphone (facultatif)</label><input class="lead-inp" id="lead-phone" type="tel" inputmode="tel" autocomplete="tel">'
+    + GreazContact.fieldMarkup('email', { id:'lead-email', label:'Courriel *', className:'lead-inp', required:true })
+    + GreazContact.fieldMarkup('phone', { id:'lead-phone', label:'Téléphone (facultatif)', className:'lead-inp' })
+    + (GreazEnvironment.local ? '<label for="lead-sector">Ville ou code postal *</label><input class="lead-inp" id="lead-sector" placeholder="Ex. Laval ou H7T 1R3" maxlength="120" required>' : '')
     + (isBuyer
         ? '<div class="lead-inp-row">'
           +   '<select class="lead-inp" id="lead-timeline" aria-label="Période d’achat prévue"><option value="">Tu achètes quand ?</option><option>Cette semaine</option><option>Ce mois-ci</option><option>Dans 1-3 mois</option><option>Je magasine</option></select>'
@@ -1314,6 +1273,7 @@ function renderResults(d, focusResult){
     + '<div class="lead-err" id="lead-err" role="status" aria-live="polite"></div>'
     + '<button class="lead-btn" id="lead-btn" type="submit">Recevoir mon accompagnement →</button>'
     + '<button class="lead-btn" type="button" id="lead-forget" onclick="forgetCalculatorLead()" hidden>Oublier l’envoi local</button>'
+    + '<a class="lead-btn" id="lead-claim" rel="noreferrer" hidden>Rattacher à mon compte</a>'
     + '<div class="lead-note">Gratuit, sans engagement.</div>'
     + '<div class="lead-upsell" id="lead-membership" hidden>'
     +   '<div class="lead-upsell-title">Veux-tu l’accompagnement complet ?</div>'
@@ -1323,9 +1283,17 @@ function renderResults(d, focusResult){
     +   '<a class="lead-upsell-btn" href="'+GREAZ_SUB_LINK+'" target="_blank" rel="noopener">Devenir membre — 14,99$/mois →</a>'
     + '</div>'
     + '</form>';
-  html += '<div class="disclaimer"><b>D\'où viennent ces chiffres ?</b> Les intervalles sont basés sur les recommandations moyennes des constructeurs et de l\'industrie'+(d.usage==='ville'?', ajustés pour la conduite en ville (trajets courts = usure plus rapide)':(d.usage==='autoroute'?', ajustés pour la conduite sur autoroute':''))+'. Les prix sont des moyennes observées au Québec, pneus saisonniers inclus. <b>La référence exacte reste le manuel de ton véhicule</b> — les intervalles varient selon le moteur, l\'année et les conditions. Confirme toujours avec ton mécano.</div>';
+  html += '<div class="disclaimer"><b>Hypothèses du simulateur</b><br>Le kilométrage annuel est extrapolé à partir de l’année et du compteur, entre 8 000 et 35 000 km par an. Greaz réduit les intervalles de 25 % pour la ville et les augmente de 10 % pour l’autoroute. Ces coefficients sont des hypothèses générales.</div>';
   window._lastPlan = d;   // pour la sauvegarde du prospect
+  const ownershipFields = document.getElementById('ownership-fields');
+  const wasOpen = document.getElementById('ownership-tool')?.open || restoredLead?.ownershipOpen;
   document.getElementById('results').innerHTML = html;
+  document.getElementById('ownership-mount').append(ownershipFields);
+  ownershipFields.hidden = false;
+  const tool = document.getElementById('ownership-tool');
+  tool.open = Boolean(wasOpen);
+  tool.addEventListener('toggle', persistCalculator);
+  updateOwnership();
   document.getElementById('form-card').style.display = 'none';
   document.getElementById('results').style.display = 'block';
   if(focusResult) document.getElementById('results').focus({preventScroll:true});
@@ -1337,7 +1305,6 @@ function renderResults(d, focusResult){
   paintLeadState(leadState);
   persistCalculator();
   window.scrollTo({ top:0, behavior:'smooth' });
-  setTimeout(function(){ var f=document.getElementById('kmfill'); if(f) f.style.width = d.lifePct + '%'; }, 300);
   // Anime les montants qui montent (effet premium)
   setTimeout(runCountUps, 450);
 }
@@ -1356,15 +1323,36 @@ async function saveLead(){
   var bgEl = document.getElementById('lead-budget');
   var timeline = tlEl ? (tlEl.value||'') : '';
   var budget = bgEl ? (bgEl.value||'') : '';
-  var isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email);
   if(!firstName){ greazMeasure('maintenance_simulator', 'validation_failed', 'email', 'identity'); reportCalcField('lead-name', 'Entre ton prénom.'); return; }
-  if(!isEmail){ greazMeasure('maintenance_simulator', 'validation_failed', 'email', 'contact'); reportCalcField('lead-email', 'Entre une adresse courriel valide.'); return; }
+  if(!GreazContact.email(email)){ greazMeasure('maintenance_simulator', 'validation_failed', 'email', 'contact'); reportCalcField('lead-email', 'Entre une adresse courriel valide.'); return; }
+  if(phone && !GreazContact.phone(phone)){ greazMeasure('maintenance_simulator', 'validation_failed', 'email', 'contact'); reportCalcField('lead-phone', 'Entre un numéro canadien valide à 10 chiffres.'); return; }
 
   var p = window._lastPlan || {};
   var isBuyer = (_profile === 'acheteur');
+  if (GreazEnvironment.local) {
+    const sector = document.getElementById('lead-sector').value.trim();
+    if (!sector) { reportCalcField('lead-sector', 'Entre ta ville ou ton code postal.'); return; }
+    const id = crypto.randomUUID();
+    const details = [isBuyer ? 'Accompagnement avant achat' : 'Suivi du plan d’entretien',
+      timeline && 'Achat prévu : '+timeline, budget && 'Budget : '+budget].filter(Boolean).join('\n');
+    leadAttempt = {
+      id, createdAt:new Date().toISOString(), submission:{
+        schema_version:1, submission_id:id, kind:isBuyer ? 'purchase_support' : 'maintenance_support',
+        entry:{ point:'maintenance_simulator' },
+        customer:{ first_name:firstName, last_name:lastName || null, contact:{ channel:'email', value:email },
+          secondary_contact:phone ? { channel:'phone', value:phone } : null },
+        need:{ category:null, description:details },
+        location:{ sector:{ kind:/\d/.test(sector) ? 'postal_code' : 'city', value:sector }, service_address:null },
+        vehicle:{ make:p.make, model:p.model || null, year:p.year, odometer_km:p.km }
+      }
+    };
+    calculatorTouched = true;
+    await sendCalculatorLead();
+    return;
+  }
   var veh = [p.year,p.make,p.model].filter(Boolean).join(' ');
   var payTxt = (p.ownership ? (_payMode==='comptant'?'comptant':'à crédit') : 'non précisé');
-  var priceTxt = (p.ownership ? Math.round(p.ownership.price)+'$' : 'non précisé');
+  var priceTxt = p.price != null ? Math.round(p.price)+'$' : 'non précisé';
   var totalTxt = (p.ownership ? Math.round(p.ownership.grandTotal)+'$' : 'non calculé');
   var fuelTxt = (p.fuelCost && p.fuelCost.month>0) ? Math.round(p.fuelCost.month)+'$/mois' : 'non précisé';
   var insTxt = (p.insCost && p.insCost.month>0) ? Math.round(p.insCost.month)+'$/mois' : 'non précisé';
@@ -1378,31 +1366,30 @@ async function saveLead(){
     + 'Carburant/recharge : '+fuelTxt+'\n'
     + 'Assurance : '+insTxt+'\n'
     + 'Entretien estimé : '+(p.annualCost?Math.round(p.annualCost)+'$/an':'—')+'\n'
-    + 'Vrai coût total (tout inclus) : '+totalMonthlyTxt+'\n'
-    + 'Coût total prévisionnel sur la durée : '+totalTxt
+    + (p.monthlyPartial ? 'Sous-total mensuel estimé : ' : 'Total mensuel estimé : ')+totalMonthlyTxt+'\n'
+    + (p.ownership?.partial ? 'Sous-total prévisionnel : ' : 'Projection sur la durée : ')+totalTxt
     + (isBuyer ? '\nAchat prévu : '+(timeline||'non précisé')+'\nBudget : '+(budget||'non précisé') : '');
   var lead = {
     type:'client', source:'simulateur',
-    ...(GreazEnvironment.local ? { request_kind:isBuyer ? 'purchase_support' : 'maintenance_support', entry_point:'maintenance_simulator' } : {}),
     profile: _profile,                       // 'acheteur' ou 'proprietaire'
     client_name:name, client_prenom:firstName, client_nom:lastName, client_email:email, client_phone:phone,
     problem: isBuyer ? 'Accompagnement avant achat' : 'Suivi d\'entretien',
     description: desc,
     vehicle_make: veh, vehicle_year: p.year||'', vehicle_km: p.km||'',
-    buy_price: (p.ownership?Math.round(p.ownership.price):null),
+    buy_price: (p.price != null ? Math.round(p.price) : null),
     market_value_min: (p.marketValue?Math.round(p.marketValue.min):null),
     market_value_max: (p.marketValue?Math.round(p.marketValue.max):null),
     pay_mode: (p.ownership?_payMode:null),
     est_total: (p.ownership?Math.round(p.ownership.grandTotal):null),
     est_annual: (p.annualCost?Math.round(p.annualCost):null),
-    fuel_monthly: (p.fuelCost && p.fuelCost.month>0 ? Math.round(p.fuelCost.month) : null),
-    insurance_monthly: (p.insCost && p.insCost.month>0 ? Math.round(p.insCost.month) : null),
+    fuel_monthly: p.fuelCost?.month == null ? null : Math.round(p.fuelCost.month),
+    insurance_monthly: p.insCost?.month == null ? null : Math.round(p.insCost.month),
     total_monthly_cost: (p.totalMonthly ? Math.round(p.totalMonthly) : null),
     buy_timeline: timeline, buy_budget: budget,
     status:'nouveau',
   };
   calculatorTouched = true;
-  leadAttempt = GreazDrafts.newAttempt(lead);
+  leadAttempt = GreazRequests.newAttempt(lead);
   await sendCalculatorLead();
 }
 // Anime chaque nombre [data-count] de 0 jusqu'à sa valeur
@@ -1423,22 +1410,16 @@ function runCountUps(){
     requestAnimationFrame(step);
   });
 }
-function toggleFin(){
-  _isFinanced = !_isFinanced;
-  var t = document.getElementById('fin-toggle');
-  var note = document.getElementById('fin-note');
-  var check = t.querySelector('.fin-check');
-  t.classList.toggle('on', _isFinanced);
-  check.textContent = _isFinanced ? '✓' : '';
-  note.classList.toggle('show', _isFinanced);
-  if(_isFinanced){ setTimeout(function(){ note.scrollIntoView({behavior:'smooth',block:'center'}); }, 100); }
-}
 function restart(){
   if (leadSending || leadAttempt) {
     document.getElementById('lead-capture')?.scrollIntoView({ block: 'center' });
     return;
   }
   leadState = '';
+  leadReceipt = null;
+  const ownershipFields = document.getElementById('ownership-fields');
+  ownershipFields.hidden = true;
+  document.getElementById('results').before(ownershipFields);
   document.getElementById('results').replaceChildren();
   _motorManual = false;
   document.getElementById('results').style.display = 'none';
@@ -1466,15 +1447,18 @@ if (previousCalculator) {
   fillModels();
   GreazDrafts.restore(document, previousCalculator.values);
   updateMotorIcon();
+  _motorManual = previousCalculator.motorManual === true;
   if (previousCalculator.plan) {
     restoredLead = previousCalculator;
     leadAttempt = previousCalculator.attempt;
     leadState = leadAttempt && previousCalculator.state !== 'failed' ? 'pending' : previousCalculator.state || '';
+    leadReceipt = previousCalculator.reference ? { reference:previousCalculator.reference } : null;
     window.addEventListener('DOMContentLoaded', () => generate(false), { once:true });
   }
 }
 function recordCalculatorChange(event) {
-  if (event.target.closest('#form-card, #lead-capture')) {
+  if (event.target.closest('#form-card, #lead-capture, #ownership-fields')) {
+    if (event.target.closest('#ownership-fields')) updateOwnership();
     calculatorTouched = true;
     persistCalculator();
   }
