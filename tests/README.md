@@ -51,5 +51,11 @@ Ces fonctions pures ne sont pas encore raccordées aux écritures de l'applicati
 `npm test` vérifie l'opération avec un stockage transactionnel isolé et un serveur
 HTTP loopback. `npm run test:integration` vérifie également les transactions et
 l'identité avec les émulateurs réels, ainsi que les refus des accès directs aux
-collections privées. Aucune livraison externe ni attribution de points n'est
-effectuée. Voir [REQUEST-SERVICE.md](../REQUEST-SERVICE.md).
+collections privées et les protections du solde de fidélité. Les crédits de
+test sont attribués dans l’émulateur. Voir [REQUEST-SERVICE.md](../REQUEST-SERVICE.md).
+
+## GZ-15 — Parcours de bout en bout
+
+`npm test` et `npm run test:integration` rejouent les scénarios automatisés.
+Le [rapport GZ-15](../docs/GZ-15-VALIDATION-FR.md) consigne les preuves,
+le contrôle navigateur et les conditions de retour arrière.

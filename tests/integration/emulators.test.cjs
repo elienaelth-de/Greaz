@@ -5,19 +5,22 @@ const path = require('node:path');
 const vm = require('node:vm');
 const { seed, firestore, firestoreOrigin, authOrigin, PASSWORD } = require('../../scripts/seed-local.cjs');
 const { createTracker } = require('../../greaz-metrics.js');
+const { createLocalStore } = require('../../server/local-store.cjs');
 
-test('local accounts, saved requests, denied writes and retries against emulators', async () => {
+test('local accounts, saved requests, denied writes and retries against emulators', async t => {
   assert.equal(process.env.GCLOUD_PROJECT, 'demo-greaz');
   assert.equal(process.env.FIRESTORE_EMULATOR_HOST, '127.0.0.1:18080');
   assert.equal(process.env.FIREBASE_AUTH_EMULATOR_HOST, '127.0.0.1:19099');
-  await seed();
+  const { db } = createLocalStore();
+  t.after(() => db.terminate());
+  await seed(db);
   const response = await fetch(`${authOrigin}/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=demo-api-key`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ email: 'client@example.test', password: PASSWORD, returnSecureToken: true })
   });
   assert.equal(response.status, 200);
   const auth = await response.json();
-  const client = await fetch(`${firestore}/clients/${auth.localId}`);
+  const client = await fetch(`${firestore}/clients/${auth.localId}`, { headers: { Authorization: `Bearer ${auth.idToken}` } });
   assert.equal(client.status, 200);
   assert.equal((await client.json()).fields.membre.booleanValue, false);
 
@@ -29,7 +32,7 @@ test('local accounts, saved requests, denied writes and retries against emulator
     let denied = true, counter = scenario.count;
     const success = [], toast = [], saved = [];
     const elements = Object.fromEntries(Object.entries({
-      'cc-vehicle': 'Toyota', 'cc-year': '2020', 'cc-km': '65000', 'cc-name': 'Camille Test',
+      'cc-vehicle': 'Toyota', 'cc-year': '2020', 'cc-km': '65000', 'cc-name': 'Camille', 'cc-surname': 'Test',
       'cc-phone': '5145551234', 'cc-email': 'client@example.test', 'cc-address': '123 rue Exemple', 'cc-desc': 'Freins'
     }).map(([id, value]) => [id, { value }]));
     elements['cc-cta'] = { disabled: false, innerHTML: 'Envoyer' };
@@ -42,6 +45,9 @@ test('local accounts, saved requests, denied writes and retries against emulator
       getReferralCode: () => '', GREAZ_PRICE: '14,99 $',
       firebase: { firestore: { FieldValue: { serverTimestamp: () => new Date().toISOString() } } },
       ccShowSuccess: (...args) => success.push(args), ccToast: text => toast.push(text),
+      clearLegacyRequestDraft() {},
+      captureClientSession: () => ({ user: null }),
+      isClientSession: () => true,
       greazMeasure: (entry, event, contact, group, status) => metrics.record(entry, event, {
         contact: contact || 'unknown', group: group || 'unknown', status: status || 'unknown'
       }),
@@ -58,8 +64,9 @@ test('local accounts, saved requests, denied writes and retries against emulator
         if (!result.ok) { assert.equal(result.status, 403); throw new Error('permission-denied'); }
         const stored = await result.json(); saved.push(stored);
         const readback = await fetch(`${firestoreOrigin}/v1/${stored.name}`);
-        assert.equal(readback.status, 200);
-        assert.equal((await readback.json()).fields.booking_code.stringValue, data.booking_code);
+        assert.equal(readback.status, 403);
+        const savedLead = await db.doc('leads/' + stored.name.split('/').at(-1)).get();
+        assert.equal(savedLead.data().booking_code, data.booking_code);
       } }) }
     });
     ctx.window = ctx;

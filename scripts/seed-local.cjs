@@ -17,7 +17,7 @@ async function json(url, options) {
   if (!response.ok) throw new Error(JSON.stringify(body));
   return body;
 }
-async function seed() {
+async function seed(db) {
   for (const member of [false, true]) {
     const email = member ? 'membre@example.test' : 'client@example.test';
     let auth;
@@ -32,17 +32,15 @@ async function seed() {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: credentials
       });
     }
-    await json(`${firestore}/clients/${auth.localId}`, {
-      method: 'PATCH', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ fields: {
-        prenom: { stringValue: 'Camille' }, nom: { stringValue: 'Test' }, email: { stringValue: email },
-        phone: { stringValue: '5145551234' }, address: { stringValue: '123 rue Exemple, Montréal' },
-        membre: { booleanValue: member }, points: { integerValue: '0' },
-        vehicles: { arrayValue: { values: [] } }
-      } })
-    });
+    await db.doc('clients/' + auth.localId).set({
+      prenom: 'Camille', nom: 'Test', email, phone: '5145551234', address: '123 rue Exemple, Montréal',
+      membre: member, vehicles: []
+    }, { merge: true });
     console.log(`Compte local prêt : ${email}`);
   }
 }
-if (require.main === module) seed().catch(error => { console.error(error); process.exitCode = 1; });
 module.exports = { seed, firestore, firestoreOrigin, authOrigin, PASSWORD, emulatorHost };
+if (require.main === module) {
+  const { db } = require('../server/local-store.cjs').createLocalStore();
+  seed(db).finally(() => db.terminate()).catch(error => { console.error(error.message); process.exitCode = 1; });
+}

@@ -13,7 +13,7 @@ assert.ok(start >= 0 && end > start);
 function setup({ member = false, count = 0, signedIn = false } = {}) {
   const values = {
     'cc-vehicle': 'Toyota Corolla', 'cc-year': '2020', 'cc-km': '65000',
-    'cc-name': 'Camille Test', 'cc-phone': '514-555-1234',
+    'cc-name': 'Camille', 'cc-surname': 'Test', 'cc-phone': '514-555-1234',
     'cc-email': 'camille@example.test', 'cc-address': '123 rue Exemple, Montréal',
     'cc-desc': 'Freins bruyants',
   };
@@ -41,6 +41,9 @@ function setup({ member = false, count = 0, signedIn = false } = {}) {
     refreshMemberStatus: async () => {}, isMember: () => member,
     getReferralCode: () => '', GREAZ_PRICE: '14,99 $',
     ccShowSuccess: (...args) => calls.success.push(args),
+    clearLegacyRequestDraft() {},
+    captureClientSession: () => ({ user: signedIn ? { uid: 'test-user' } : null }),
+    isClientSession: () => true,
     ccToast: message => calls.toast.push(message),
     greazMeasure: (...args) => calls.metrics.push(args),
     notifierNouvelleDemandeClient: () => { calls.notifications++; },

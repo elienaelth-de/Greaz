@@ -23,6 +23,7 @@ function createLocalStore() {
     run: callback => db.runTransaction(transaction => callback({
       get: async key => { const doc = await transaction.get(db.doc(key)); return doc.exists ? doc.data() : null; },
       create: (key, value) => transaction.create(db.doc(key), value),
+      update: (key, value) => transaction.update(db.doc(key), value),
       set: (key, value) => transaction.set(db.doc(key), value)
     }), { maxAttempts: 10 })
   };

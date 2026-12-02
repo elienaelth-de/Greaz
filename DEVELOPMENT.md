@@ -95,6 +95,111 @@ puis repartir de l’accueil réinitialise le contexte du comparatif. Les
 réservations auprès d’un garage et les demandes d’accompagnement du simulateur
 gardent leurs propres écrans et leur intention dans les données locales.
 
+Pour essayer GZ-09, choisir **Mon espace → En créer un**. Le formulaire local
+demande le prénom, le courriel et le mot de passe, avec le nom de famille
+facultatif. Si le compte Auth existe mais
+que son profil manque, la connexion permet de terminer l’inscription. Le prénom
+en attente est effacé après enregistrement et le mot de passe n’est pas stocké
+dans le brouillon.
+
+GZ-10 propose l’ajout d’un véhicule après l’inscription. Passer ou fermer le
+panneau permet d’utiliser Mon espace immédiatement. Dans le calendrier, une
+invitation à noter le dernier entretien peut être masquée pour ce véhicule dans
+ce navigateur. Les renseignements restent modifiables depuis sa fiche. En
+local, le NIV peut être enregistré et la saisie manuelle du véhicule reste
+disponible. Le calendrier attend un kilométrage et un carburant confirmés.
+
+Pour GZ-11, envoie une demande en tant que visiteur, puis utilise **Créer un compte
+ou me connecter** sur le reçu. Tu peux aussi copier le lien privé et l’ouvrir
+dans un autre navigateur relié au même serveur local. Une fois connecté, confirme
+le compte destinataire. Le lien expire après 24 heures. Une preuve utilisée ne
+peut pas transférer la demande à un autre compte. La décision originale de la
+demande est conservée et une première demande gratuite déjà utilisée compte
+aussi pour le compte qui la récupère selon la politique de démonstration.
+
+Pour GZ-12, connecte-toi et ouvre **Demander une soumission**. Les coordonnées
+connues sont préremplies. Le secteur doit être indiqué s’il ne vient pas déjà
+du vérificateur de prix. Choisis explicitement un véhicule enregistré, saisis
+un autre véhicule ou continue sans véhicule. Les corrections dans la demande
+sont propres à celle-ci et ne modifient pas le profil.
+
+Pour GZ-13, utilise **Actualiser le statut** sur le reçu ou dans **Mon espace**.
+Le reçu visiteur reste consultable dans sa session de soumission jusqu’au
+rattachement au compte. Le statut du dossier et celui du rendez-vous sont
+affichés séparément. Les changements d’état opérationnels relèvent du traitement
+administratif.
+
+Le reçu et **Mon espace** permettent de modifier ou supprimer une demande
+du formulaire court tant que son traitement n’a pas commencé. Une modification
+conserve la référence, l’admissibilité et les crédits. La suppression retire
+la demande des listes et annule la notification administrative encore en
+attente. Elle conserve une trace technique et le droit gratuit déjà utilisé.
+
+### Brouillons et mises à jour (GZ-17)
+
+- Le formulaire court, la conciergerie historique, l’inscription et le calculateur
+  conservent les champs autorisés dans l’onglet pendant 24 heures après la
+  dernière sauvegarde. La conciergerie et le formulaire court isolent les
+  brouillons par compte et effacent le brouillon courant au changement de session.
+  L’inscription reprend à la première étape après rechargement pour redemander
+  le mot de passe. Les mots de passe, jetons, liens privés, dates de naissance et
+  NIV sont exclus des brouillons. L’envoi confirmé retire les coordonnées du
+  brouillon lié.
+- Le calculateur conserve chaque envoi en attente dans le navigateur pendant
+  24 heures. Si une réponse manque, l’onglet affiche **En attente de confirmation**.
+  Reprendre l’envoi dans le calculateur réutilise l’identifiant d’origine et ne
+  réécrit pas le dossier déjà créé. La reprise est possible dans un nouvel onglet.
+  Les entrées de l’ancienne file sans identifiant stable restent à vérifier avant
+  tout renvoi.
+- Le formulaire court conserve la tentative dans le même onglet. La reprise
+  d’un envoi visiteur requiert sa session initiale. En l’absence de réseau ou du
+  SDK Firebase, la page indique la limite et conserve le brouillon disponible.
+- **Appliquer la mise à jour** active le service worker en attente. Les autres
+  onglets gardent leur page jusqu’à ce qu’on y applique l’actualisation. Le shell
+  met seulement en cache les pages et les fichiers statiques déclarés.
+  Les tests couvrent le cycle du service worker sans le servir dans
+  l’environnement local standard. Les autorisations de production restent à
+  valider avec GZ-16.
+
+### Fin de session sur un appareil partagé (GZ-18)
+
+- Dès la déconnexion ou le changement de compte, les champs préremplis, reçus,
+  coordonnées, véhicules, dépenses, messages, recherches et actions en cours
+  quittent l’interface. Les abonnements Firestore et minuteries propres au
+  compte s’arrêtent. Les réponses tardives appartiennent à l’ancienne session
+  et ne peuvent plus changer l’écran ni déclencher une nouvelle étape.
+- Le brouillon d’un compte est effacé au départ de ce compte. Un brouillon de
+  demande saisi et laissé en mode visiteur peut être rouvert comme visiteur
+  pendant sa période de conservation. Il n’est pas repris dans un compte.
+  Une tentative visiteur en cours est abandonnée localement à la connexion
+  pour éviter une reprise sous une autre identité. Le rattachement volontaire
+  d’une demande déjà reçue reste accessible avec son lien privé.
+- Au retour d’une page conservée dans l’historique, les éléments du compte restent
+  masqués tant que Firebase n’a pas validé la session. Un refus explicite
+  d’authentification déclenche le même nettoyage que la déconnexion. En cas de
+  panne réseau sur ce retour, la vérification reprend à la reconnexion.
+- Les changements déjà confirmés côté serveur et les fichiers que le client a
+  téléchargés restent disponibles en dehors de la session. Le nettoyage ne
+  concerne que l’interface et le stockage contrôlés par Greaz dans le navigateur.
+
+### Navigation et accessibilité (GZ-19)
+
+- Dans le navigateur à 390 × 844 px, ouvrir la soumission au clavier, choisir
+  une catégorie avec les flèches, laisser les coordonnées vides et envoyer. Le
+  focus va au téléphone. L’arbre d’accessibilité expose le message comme une
+  alerte et le relie au champ. Avec un courriel mal formé, le focus passe au
+  courriel. Après correction et envoi à l’émulateur, le titre du reçu prend
+  le focus. La page tient dans la largeur du navigateur.
+- Au clavier, **Mon espace** et **Conditions d’utilisation** placent le focus
+  sur leur titre à l’ouverture. La touche Échap rend le focus au bouton
+  d’origine. À 390 px, le calculateur d’entretien signale la marque manquante
+  près du champ et place le focus sur le résultat après un calcul réussi.
+- Les tests automatisés couvrent la suspension de la fenêtre de collecte
+  pendant la saisie et quand un brouillon visiteur existe. Ils couvrent aussi
+  le calcul de l’espace pris par le clavier virtuel. L’annonce vocale dans
+  VoiceOver ou TalkBack et le clavier virtuel sur téléphone restent à
+  vérifier sur appareil.
+
 ### Panneau administratif local
 
 Enregistrer la [page HTML du panneau Greaz](https://greaz-dash.github.io/panel/gx7k2-panel.html)
@@ -104,11 +209,34 @@ développement et utiliser `admin@example.test` avec le mot de passe de test
 indiqué ci-dessus. Le serveur adapte la copie HTML à la demande et redirige
 Firebase vers les émulateurs. Les courriels et les notifications sont simulés.
 
-L’onglet **Soumissions locales** affiche en lecture seule les 50 dernières
-demandes `requests_v1`, le moyen de contact choisi et l’état de la notification
-administrative. L’onglet **Clients** continue de lire les dossiers existants
-de l’émulateur. La file de notifications est consultable sans déclencher de
-livraison.
+Dans **Soumissions locales**, ouvrir **Traiter la demande** et choisir
+**M’affecter le dossier**. Un seul moyen de contact suffit. Une ville ou un code
+postal suffit pour le secteur et l’adresse complète est facultative.
+
+Pour GZ-20, partir d’une demande admissible dans **Mes demandes**, choisir un
+prestataire, une date et une plage souhaitées. Le service sur place réutilise
+l’adresse du dossier ou du profil. L’administration voit les préférences dans
+ce même dossier. Après la préparation, **Confirmer le rendez-vous** publie la
+date et l’heure retenues dans **Mes rendez-vous**. Les rendez-vous directs
+restent dans l’onglet **Réservations** du panneau. Le répertoire local consulte
+le répertoire public en lecture seule.
+
+- Si la coordonnée est invalide, demander des précisions dans le suivi de la
+  demande. Corriger la coordonnée choisie une fois sa valeur vérifiée, puis
+  passer le dossier en traitement.
+- Si le véhicule est incomplet, compléter les renseignements connus ou
+  demander les précisions nécessaires à la réparation. Le dossier peut passer
+  en traitement avec un véhicule incomplet.
+- Publier les options ou préparer un rendez-vous, puis le confirmer après
+  validation avec le garage. Ces actions mettent à jour la demande d’origine
+  et sa référence. Le client voit les messages et le rendez-vous dans son suivi.
+- Les demandes en attente d’adhésion ou de vérification restent dans
+  **Demandes bloquées**. Un responsable peut y corriger les renseignements.
+  L’admissibilité doit être résolue pour poursuivre le traitement.
+
+L’onglet présente les demandes récentes et l’état de leur notification
+administrative. Les messages de traitement sont enregistrés dans le suivi
+local. L’onglet **Clients** affiche les dossiers existants de l’émulateur.
 
 Pour un contrôle manuel : envoyer une demande avec un compte fictif, vérifier la
 confirmation puis la liste dans Mon espace via le panneau de demandes existant.
@@ -140,10 +268,11 @@ couvert par le test d'intégration (`test_deny: true`), qui attend HTTP 403.
 - Les service workers sont désactivés en local et `sw.js` n'est pas servi.
   Utiliser un profil navigateur neuf si ce port était précédemment contrôlé par
   une ancienne version de l'application.
-- Les règles `test-support/firestore.local.rules` servent uniquement au banc de
-  test et autorisent les opérations hors refus explicite. **Elles ne constituent
-  pas une politique de sécurité et ne doivent jamais être déployées.** Aucun
-  `firebase.json` de déploiement ni alias vers un projet réel n'est fourni.
+- Les règles `test-support/firestore.local.rules` servent uniquement aux
+  émulateurs. Les dossiers privés sont réservés au propriétaire ou au
+  personnel local autorisé. Les demandes `requests_v1` et leurs collections
+  techniques passent par le service local. **Ne pas déployer ces règles de
+  test.** Voir [la vérification GZ-16](GZ-16-AUTORISATIONS-FR.md).
 
 Le panneau administratif, les fonctions serveur, leurs secrets et les règles
 Firestore de production ne sont pas versionnés ici. La réception administrative,

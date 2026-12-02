@@ -114,7 +114,9 @@
         "channel": "email",
         "masked_value": "e***@***"
       },
-      "appointment_state": "none"
+      "appointment_state": "none",
+      "editable": true,
+      "revision": 0
     }
   },
   {
@@ -232,7 +234,9 @@
         "channel": "phone",
         "masked_value": "***34"
       },
-      "appointment_state": "none"
+      "appointment_state": "none",
+      "editable": true,
+      "revision": 0
     }
   },
   {
@@ -344,7 +348,9 @@
         "channel": "email",
         "masked_value": "e***@***"
       },
-      "appointment_state": "none"
+      "appointment_state": "none",
+      "editable": true,
+      "revision": 0
     }
   },
   {
@@ -463,7 +469,11 @@
         "channel": "email",
         "masked_value": "e***@***"
       },
-      "appointment_state": "none"
+      "appointment_state": "none",
+      "editable": true,
+      "revision": 0,
+      "can_book": true,
+      "booking_revision": 0
     }
   },
   {
@@ -581,7 +591,9 @@
         "channel": "email",
         "masked_value": "e***@***"
       },
-      "appointment_state": "none"
+      "appointment_state": "none",
+      "editable": true,
+      "revision": 0
     }
   }
 ]

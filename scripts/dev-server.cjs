@@ -4,12 +4,21 @@ const path = require('node:path');
 const { listLiveDirectory } = require('../server/live-directory.cjs');
 const { localQuotes, renderLocalAdmin } = require('../server/local-admin.cjs');
 const ROOT = path.resolve(__dirname, '..');
-const PUBLIC = new Set(['index.html', 'greaz-entretien.html', 'greaz-environment.js', 'greaz-metrics.js', 'greaz-short-request.js', 'manifest.json', 'icon-192.png', 'icon-512.png', 'icon-512-maskable.png']);
+const PUBLIC = new Set(['index.html', 'greaz-entretien.html', 'greaz-environment.js', 'greaz-metrics.js', 'greaz-short-request.js', 'greaz-local-signup.js', 'greaz-local-vehicle.js', 'greaz-claim.js', 'greaz-request-progress.js', 'greaz-drafts.js', 'greaz-app-update.js', 'greaz-accessibility.js', 'manifest.json', 'icon-192.png', 'icon-512.png', 'icon-512-maskable.png']);
 const CSP = "default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' http://127.0.0.1:8080 http://127.0.0.1:9099 ws://127.0.0.1:8080; frame-src 'none'; form-action 'self'; worker-src 'none'; object-src 'none'; base-uri 'self'";
 
 function createServer({ requestApi: suppliedApi, readDirectory = listLiveDirectory } = {}) {
   let requestApi = suppliedApi;
   const directories = new Map();
+  function publicDirectory(collection) {
+    let cached = directories.get(collection);
+    if (!cached || cached.expires <= Date.now()) {
+      cached = { records: Promise.resolve().then(() => readDirectory(collection)), expires: Date.now() + 60000 };
+      directories.set(collection, cached);
+      cached.records.catch(() => { if (directories.get(collection) === cached) directories.delete(collection); });
+    }
+    return cached.records;
+  }
   return http.createServer(async (req, res) => {
     res.setHeader('Content-Security-Policy', CSP);
     res.setHeader('Cache-Control', 'no-store');
@@ -51,23 +60,20 @@ function createServer({ requestApi: suppliedApi, readDirectory = listLiveDirecto
         return;
       }
       const collection = url.pathname === '/__live/garages' ? 'mechanics_public' : 'partners';
-      let cached = directories.get(collection);
-      if (!cached || cached.expires <= Date.now()) {
-        cached = { records: Promise.resolve().then(() => readDirectory(collection)), expires: Date.now() + 60000 };
-        directories.set(collection, cached);
-      }
       try {
-        res.end(JSON.stringify(await cached.records));
+        res.end(JSON.stringify(await publicDirectory(collection)));
       } catch (error) {
-        if (directories.get(collection) === cached) directories.delete(collection);
         console.error(`Live directory (${collection}):`, error.message);
         res.writeHead(502).end(JSON.stringify({ error: 'LIVE_DIRECTORY_UNAVAILABLE' }));
       }
       return;
     }
-    if (['/__test/request-session', '/__test/requests'].includes(url.pathname)) {
+    if (['/__test/request-session', '/__test/requests', '/__test/requests/claim', '/__test/requests/mine'].includes(url.pathname)
+      || /^\/__test\/requests\/(?:status|manage|booking)\//.test(url.pathname)) {
       try {
-        requestApi ||= require('../server/local-request-api.cjs').createLocalRequestApi();
+        requestApi ||= require('../server/local-request-api.cjs').createLocalRequestApi({
+          readProfessional: async id => (await publicDirectory('mechanics_public')).find(record => record.id === id)
+        });
         await requestApi(req, res);
       } catch {
         res.writeHead(503, { 'Content-Type': 'application/json' }).end(JSON.stringify({ error: { code: 'SERVICE_UNAVAILABLE' } }));

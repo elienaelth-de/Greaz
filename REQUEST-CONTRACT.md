@@ -29,6 +29,7 @@ remplace jamais une valeur requise ; pour une valeur facultative, utiliser
 | `entry.referral_code` | Code partenaire facultatif, 32 caractères ASCII alphanumériques, tirets ou soulignements | Attribut de la demande, normalisé en majuscules. Ne prouve ni admissibilité ni récompense. |
 | `entry.price_check` | Facultatif, réservé à une demande `quotation` issue du `price_checker` | Réparation et libellé du comparatif, prix saisi, fourchette indicative, source `real` ou `estimate`, et tranche kilométrique si connue. |
 | `customer.first_name` | Texte non vide, maximum 80 caractères | Prénom, sans imposer le nom complet |
+| `customer.last_name` | Texte facultatif, maximum 80 caractères | Nom de famille, conservé séparément du prénom |
 | `customer.contact.channel` | `phone` ou `email`, jamais `both` | Moyen choisi |
 | `customer.contact.value` | Valeur non vide et syntaxiquement valide | Seule cette coordonnée est obligatoire |
 | `customer.secondary_contact` | Autre canal facultatif, même structure | Ne doit pas répéter le canal principal |
@@ -93,13 +94,13 @@ complétude. Opérations précisera les données utiles avant de déclarer le do
 prêt à chiffrer.
 
 Les étapes du dossier sont `received`, `needs_information`, `ready_for_quote`,
-`proposal_available`, `closed`. Elles ne remplacent pas la décision d'admissibilité.
-Pour l'affichage : fermeture prioritaire ; sinon attente d'adhésion ou vérification
-d'admissibilité ; sinon étape métier. Un état inconnu s'affiche « État à vérifier ».
+`processing`, `proposal_available`, `failed` et `closed`. Pour l’affichage,
+une fermeture ou un échec explicite est prioritaire, puis vient la décision
+d’admissibilité, puis l’étape du dossier. Un état inconnu s’affiche « État à vérifier ».
 
 Un `kind: appointment` initialise `appointment.state: requested`, sans identifiant
 de rendez-vous confirmé. Les autres demandes initialisent `none`. Les états
-ultérieurs `confirmed`, `completed` et `cancelled` seront alimentés par les
+ultérieurs `pending`, `confirmed`, `completed`, `failed` et `cancelled` seront alimentés par les
 opérations autorisées de GZ-36 ; une préférence de créneau ne les produit jamais.
 
 ## Identité et reprise
@@ -128,7 +129,7 @@ version. Elle ne doit pas être envoyée aux anciens lecteurs sans adaptation.
 | Dossier commun | Projection plate |
 | --- | --- |
 | Contact principal et secondaire | `client_phone` et `client_email`, avec `null` pour la coordonnée absente ; `contact_pref: phone ou email` |
-| `customer.first_name` | `client_name`, sans inventer un nom complet |
+| `customer.first_name` et `customer.last_name` | `client_name`, avec le nom de famille lorsqu’il est fourni |
 | `location.sector` et `service_address` | `sector` et `address`, jamais une ville présentée comme adresse complète |
 | Véhicule | `vehicle_id`, `vehicle_make`, `vehicle_model`, `vehicle_year`, `vehicle_km`, chacun nullable |
 | Contexte | `entry_point`, `request_kind`, `source` compatible avec les familles existantes |
@@ -146,6 +147,7 @@ libellés `formulaire` et `reservation_directe` distinguent les autres entrées.
 | Informations à préciser | `attente_informations` |
 | Prête à chiffrer | `en_traitement` |
 | Proposition disponible | `traite` |
+| Traitement interrompu | `echec` |
 | Fermée | `ferme` |
 | Attente d'adhésion | `attente_abonnement` |
 | Admissibilité à vérifier | `admissibilite_a_verifier` |
@@ -156,10 +158,9 @@ capacité nécessaire, la projection échoue avec `UNSUPPORTED_CONSUMER` ; elle 
 remplit jamais une coordonnée avec une chaîne fictive. Ces drapeaux sont une
 barrière d'intégration, pas une détection automatique du code administratif.
 
-Le lecteur actuel de Mon espace attend des dates avec `toDate()` et ne connaît
-pas tous ces statuts ; les préférences existantes utilisent notamment `sms`.
-GZ-14/GZ-36 devront adapter ces lecteurs, filtres et tris avant de rendre la
-projection active. Aucun nouvel écrit de rendez-vous ne doit être ajouté dans
+Le suivi de Mon espace reconnaît les statuts historiques et les préférences
+comme `sms`. GZ-14/GZ-36 portent sur les opérations et l’intégration de la
+projection. Aucun nouvel écrit de rendez-vous ne doit être ajouté dans
 `appointments` uniquement parce qu'une demande existe dans `leads`.
 
 ## Administration et modèles de notification

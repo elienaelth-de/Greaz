@@ -10,6 +10,7 @@ function memoryStore() {
         const result = await callback({
           get: async key => structuredClone(next.get(key) || null),
           create: (key, value) => { if (next.has(key)) throw new Error('already exists'); next.set(key, structuredClone(value)); },
+          update: (key, value) => { if (!next.has(key)) throw new Error('missing document'); Object.assign(next.get(key), structuredClone(value)); },
           set: (key, value) => next.set(key, structuredClone(value))
         });
         data = next;

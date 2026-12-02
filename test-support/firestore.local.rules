@@ -1,17 +1,137 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Test harness only. These are NOT the deployed production rules.
-    match /{collection}/{document=**} {
-      function protectedCollection() {
-        return collection in ['requests_v1', 'request_submissions', 'request_ledgers',
-          'request_entitlements', 'request_limits', 'request_vehicle_grants',
-          'request_professionals', 'request_outbox', 'request_public_refs'];
+    // Emulator fixtures only.
+    function signedIn() {
+      return request.auth != null;
+    }
+    function owner(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+    function staff() {
+      return signedIn() && request.auth.token.get('greaz_local_admin', false) == true &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+    function fixtureWriteAllowed() {
+      return request.resource.data.get('test_deny', false) != true;
+    }
+    function profileAuthorityFields() {
+      return ['points', 'membre', 'role', 'is_admin'];
+    }
+
+    match /clients/{uid} {
+      allow read: if owner(uid) || staff();
+      allow create: if fixtureWriteAllowed() && (staff() || (owner(uid) &&
+        request.resource.data.get('points', 0) == 0 &&
+        !request.resource.data.keys().hasAny(['membre', 'role', 'is_admin'])));
+      allow update: if fixtureWriteAllowed() && (staff() || (owner(uid) &&
+        !request.resource.data.diff(resource.data).affectedKeys().hasAny(profileAuthorityFields())));
+      allow delete: if staff() || (owner(uid) && resource.data.get('points', 0) == 0 &&
+        !resource.data.keys().hasAny(['membre', 'role', 'is_admin']));
+    }
+
+    match /admins/{uid} {
+      allow read: if staff();
+    }
+
+    match /appointments/{id} {
+      function validDateParts(parts) {
+        let parsed = timestamp.date(int(parts[0]), int(parts[1]), int(parts[2]));
+        return parsed.month() == int(parts[1]) && parsed.day() == int(parts[2]) && parsed >= request.time.date();
       }
-      allow read, delete: if !protectedCollection();
-      allow create, update: if !protectedCollection() &&
-        (!request.resource.data.keys().hasAny(['test_deny'])
-          || request.resource.data.test_deny != true);
+      function validDate(date) {
+        return date is string && date.matches('[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])') &&
+          validDateParts(date.split('-'));
+      }
+      function validPreference() {
+        let data = request.resource.data;
+        return data.status == 'en_attente' && data.time_slot in ['matin', 'aprem', 'soir'] &&
+          validDate(data.date) && data.mechanic_type in ['garage', 'mecanicien', 'mobile'] &&
+          (data.mechanic_type == 'garage' ? data.get('client_address', '') == '' :
+            plainText('client_address', 240) && data.client_address.trim().size() > 0) &&
+          data.get('confirmation_sent', false) == false && data.get('confirmation_sent_at', null) == null &&
+          data.get('job_created', false) == false;
+      }
+      function pendingOwnedAppointment() {
+        return owner(resource.data.client_uid) && resource.data.status == 'en_attente' &&
+          resource.data.get('confirmation_sent', false) != true &&
+          resource.data.get('confirmation_sent_at', null) == null &&
+          resource.data.get('job_created', false) != true;
+      }
+      function plainText(field, limit) {
+        let value = request.resource.data.get(field, '');
+        return value is string && value.size() <= limit && !value.matches('(?s).*[<>].*');
+      }
+      function validChanges() {
+        let data = request.resource.data;
+        let changed = data.diff(resource.data).affectedKeys();
+        return changed.hasOnly(['date', 'time_slot', 'vehicle_make', 'vehicle_model',
+          'vehicle_year', 'client_address', 'description']) &&
+          (!changed.hasAny(['date']) || validDate(data.date)) &&
+          data.time_slot in ['matin', 'aprem', 'soir'] &&
+          plainText('vehicle_make', 80) && plainText('vehicle_model', 80) &&
+          data.get('vehicle_year', '') is string && data.get('vehicle_year', '').matches('([0-9]{4})?') &&
+          (!changed.hasAny(['client_address']) || (resource.data.get('mechanic_type', '') != 'garage' &&
+            plainText('client_address', 240) && data.client_address.matches('.*[^ ].*'))) &&
+          plainText('description', 2000);
+      }
+      allow create: if fixtureWriteAllowed() && (owner(request.resource.data.get('client_uid', null)) ||
+        request.resource.data.get('client_uid', '') == '') && validPreference();
+      allow update: if (pendingOwnedAppointment() && validChanges()) ||
+        (staff() && (!(request.resource.data.status == 'confirme' && resource.data.status != 'confirme') ||
+          validDate(request.resource.data.date)));
+      allow delete: if pendingOwnedAppointment();
+    }
+
+    match /{collection}/{id} {
+      function legacyIntake() {
+        return collection in ['leads', 'appointments', 'rental_leads'];
+      }
+      function ownerRecords() {
+        return collection in ['service_history', 'expenses'];
+      }
+      function legacyStaffRecords() {
+        return collection in ['affiliates', 'claims', 'clients_crm', 'crm_client_internal',
+          'fleet_drivers', 'fleet_vehicles', 'fleets', 'garage_staff', 'jobs',
+          'mechanic_applications', 'obd_devices', 'obd_readings', 'partners',
+          'recurring_task_templates', 'settings', 'traffic', 'vehicle_values', 'workflow'];
+      }
+      function publicContent() {
+        return collection in ['mechanics_public', 'reviews', 'price_checks', 'vehicle_values'] ||
+          (collection == 'settings' && id in ['stats', 'market_prices']);
+      }
+      function validIntakeOwner() {
+        let uid = request.resource.data.get('client_uid', null);
+        return owner(uid) || uid in [null, ''];
+      }
+      allow read: if publicContent() ||
+        ((legacyIntake() || ownerRecords()) && owner(resource.data.client_uid)) ||
+        (staff() && (publicContent() || legacyIntake() || ownerRecords() || legacyStaffRecords()));
+      allow create: if fixtureWriteAllowed() && (
+        (legacyIntake() && collection != 'appointments' && validIntakeOwner()) ||
+        (ownerRecords() && owner(request.resource.data.client_uid)) ||
+        collection in ['reviews', 'price_checks', 'traffic'] ||
+        (staff() && (publicContent() || legacyIntake() || ownerRecords() || legacyStaffRecords())));
+      allow update: if (collection == 'traffic' && fixtureWriteAllowed()) ||
+        (collection != 'appointments' && staff() && (publicContent() || legacyIntake() || ownerRecords() || legacyStaffRecords()));
+      allow delete: if (collection == 'expenses' && owner(resource.data.client_uid)) ||
+        (staff() && (publicContent() || legacyIntake() || ownerRecords() || legacyStaffRecords()));
+    }
+
+    match /chats/{uid} {
+      allow read: if owner(uid) || staff();
+      allow create, update: if staff() || (owner(uid) && owner(request.resource.data.client_uid));
+      allow delete: if staff();
+    }
+
+    match /vehicle_transfers/{id} {
+      allow read: if staff() || owner(resource.data.from_uid) || owner(resource.data.claimed_by_uid);
+      allow create: if owner(request.resource.data.from_uid) &&
+        request.resource.data.status == 'pending' &&
+        request.resource.data.get('claimed_by_uid', null) == null;
+      allow update: if owner(resource.data.from_uid) && resource.data.status == 'pending' &&
+        request.resource.data.status == 'cancelled' &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']);
     }
   }
 }

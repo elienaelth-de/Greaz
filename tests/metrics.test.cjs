@@ -127,7 +127,9 @@ test('signup completion is emitted only after the profile write succeeds', async
     const context = vm.createContext({
       document: { getElementById: () => ({ style: {} }), querySelector: () => null },
       greazMeasure: (entry, event, contact, group) => tracker.record(entry, event, { contact: contact || 'unknown', group: group || 'unknown' }),
-      _signupData: { prenom: 'Fictif', email: 'test@example.test', pass: 'not-exported', phone: '5145551234', address: 'Lieu fictif' },
+      _signupData: { prenom: 'Fictif', email: 'test@example.test', phone: '5145551234', address: 'Lieu fictif' },
+      signupPassword: 'not-exported', signupDraft: { clear() {} },
+      isSignupAccountCurrent: () => true, clientTimeout() {},
       SIGNUP_BONUS_PTS: 10, isChauffeurUsage: () => false, getReferralCode: () => '',
       firebase: {
         auth: () => ({ createUserWithEmailAndPassword: async () => { if (failure === 'auth') throw new Error('private error'); return { user: { uid: 'private-uid' } }; } }),

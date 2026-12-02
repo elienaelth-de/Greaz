@@ -2,8 +2,8 @@
 
 GZ-06 — Version locale du 24 novembre 2026. Le service utilise le
 [contrat GZ-05](REQUEST-CONTRACT.md) pour enregistrer une demande et sa preuve
-de reprise dans une transaction Firestore. Il prépare les effets à traiter
-sans envoyer de courriel, de push ni attribuer de points.
+de reprise dans une transaction Firestore. Il prépare les notifications et
+crédite les points de soumission admissibles dans l’émulateur.
 
 ## Périmètre disponible
 
@@ -104,13 +104,16 @@ autorisations puis écrit ensemble :
 | `request_limits` | Compteurs par contexte et global, par minute |
 | `request_outbox` | Un effet de notification administrative et, si applicable, un effet de récompense, avec clés stables |
 
-Les références publiques et les effets sont créés une seule fois avec le
-dossier. La transaction n'envoie aucun message et n'appelle aucun fournisseur :
-ses reprises automatiques ne déclenchent pas de livraison ou de points.
+Une demande admissible d’un membre actif connecté crédite 10 points dans le
+solde existant. Le dossier, l’inscription du crédit et le solde sont modifiés
+dans la même transaction. L’ouverture de la liste récente, l’actualisation
+d’un dossier ou une reprise de l’envoi peuvent traiter une récompense déjà
+en attente. Un crédit confirmé est affiché sur le reçu. Ces opérations ne
+déclenchent aucun nouvel envoi ni double crédit.
 
 Un effet déjà marqué en échec ne disparaît pas lorsqu'un client rejoue sa
 soumission. La livraison de l'effet doit utiliser sa clé d'idempotence. Le worker
-de livraison et l'intégration des récompenses restent à réaliser ; une panne
+de livraison des notifications reste à réaliser ; une panne
 après acceptation par un fournisseur exige une preuve de déduplication chez ce
 fournisseur ou une procédure de réconciliation. La création unique d'un effet
 ne démontre pas à elle seule une livraison externe exactement une fois.
@@ -150,9 +153,11 @@ ne permet pas de porter directement les quotas de démonstration en production.
 - Corps limité à 16 Ko même sans `Content-Length`, champs strictement autorisés
   par GZ-05 et vérification de l'origine locale. L'origine n'est pas une preuve
   d'identité.
-- Un `vehicle_id` exige un compte et un droit privé dans
-  `request_vehicle_grants`. Un professionnel sélectionné exige un enregistrement
-  actif dans `request_professionals`.
+- Un `vehicle_id` exige un compte authentifié. La transaction vérifie que le
+  véhicule figure toujours dans le profil de ce compte. Le dossier conserve
+  les valeurs confirmées dans la demande, indépendamment des modifications du
+  profil. Un professionnel sélectionné exige un enregistrement actif dans
+  `request_professionals`.
 - Les règles de test refusent aux clients la lecture, l'énumération et l'écriture
   de toutes les collections de cette opération. Les autres collections restent
   celles du banc de test GZ-02 ; ces règles ne sont pas des règles de production.

@@ -3,6 +3,7 @@ const { randomBytes, createHmac, timingSafeEqual } = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 const { ServiceError, createRequestService } = require('./request-service.cjs');
+const { toClientSummary } = require('../contracts/requests-v1.cjs');
 
 function loadLocalSecret() {
   const file = path.join(__dirname, '../tmp/greaz-request-service.key');
@@ -32,7 +33,7 @@ function readBody(req) {
     req.on('error', () => reject(new ServiceError('REQUEST_INTERRUPTED', 400)));
   });
 }
-function createRequestApi({ service, verifyToken, secret, now = Date.now }) {
+function createRequestApi({ service, verifyToken, listOwnRequests, secret, now = Date.now }) {
   const sign = text => createHmac('sha256', secret).update(text).digest('hex');
   let budget = { window: -1, count: 0 };
   function session(req) {
@@ -43,6 +44,12 @@ function createRequestApi({ service, verifyToken, secret, now = Date.now }) {
     const expected = sign(parts[0] + '.' + parts[1]);
     if (!timingSafeEqual(Buffer.from(expected), Buffer.from(parts[2])) || Number(parts[1]) < now()) return null;
     return parts[0];
+  }
+  async function authenticatedUid(authorization) {
+    if (!authorization || authorization.length > 8192 || !/^Bearer \S+$/.test(authorization)) throw new ServiceError('AUTH_REQUIRED', 401);
+    const identity = await verifyToken(authorization.slice(7)).catch(() => null);
+    if (!identity?.uid) throw new ServiceError('AUTH_REQUIRED', 401);
+    return identity.uid;
   }
   return async (req, res) => {
     const reply = (status, body) => {
@@ -63,26 +70,51 @@ function createRequestApi({ service, verifyToken, secret, now = Date.now }) {
         }
         reply(200, { ready: true, environment: 'local' }); return;
       }
-      if (req.url !== '/__test/requests' || req.method !== 'POST') throw new ServiceError('METHOD_NOT_ALLOWED', 405);
+      if (req.url === '/__test/requests/mine' && req.method === 'GET') {
+        const uid = await authenticatedUid(req.headers.authorization);
+        return reply(200, { requests: await listOwnRequests(uid) });
+      }
+      const requestPath = /^\/__test\/requests\/(status|manage|booking)\/([a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12})$/.exec(req.url);
+      if (requestPath) {
+        const [, action, id] = requestPath;
+        const read = req.method === 'GET';
+        if (!read && !(req.method === 'PATCH' && action === 'booking') && !(action === 'manage' && ['PATCH', 'DELETE'].includes(req.method))) {
+          throw new ServiceError('METHOD_NOT_ALLOWED', 405);
+        }
+        if (!read && req.headers.origin !== 'http://' + host) throw new ServiceError('ORIGIN_REJECTED', 403);
+        if (!read && !/^application\/json(?:\s*;\s*charset=utf-8)?$/i.test(req.headers['content-type'] || '')) throw new ServiceError('JSON_REQUIRED', 415);
+        const uid = req.headers.authorization === undefined ? null : await authenticatedUid(req.headers.authorization);
+        if (action === 'booking' && !uid) throw new ServiceError('AUTH_REQUIRED', 401);
+        const guest = uid ? null : session(req);
+        if (!uid && !guest) throw new ServiceError('SESSION_REQUIRED', 428);
+        const actor = { uid, scope: service.scopeFor(uid ? 'uid' : 'guest', uid || guest) };
+        if (action === 'status') return reply(200, { request: await service.status(id, actor) });
+        if (action === 'booking') return reply(200, read ? await service.bookingDetails(id, actor)
+          : { request: await service.book(id, actor, await readBody(req)) });
+        return reply(200, await service.manage(id, actor, req.method, read ? null : await readBody(req)));
+      }
+      const claiming = req.url === '/__test/requests/claim';
+      if ((!claiming && req.url !== '/__test/requests') || req.method !== 'POST') throw new ServiceError('METHOD_NOT_ALLOWED', 405);
       if (req.headers.origin !== 'http://' + host) throw new ServiceError('ORIGIN_REJECTED', 403);
       if (!/^application\/json(?:\s*;\s*charset=utf-8)?$/i.test(req.headers['content-type'] || '')) throw new ServiceError('JSON_REQUIRED', 415);
       if (Number(req.headers['content-length']) > 16384) { req.resume(); throw new ServiceError('PAYLOAD_TOO_LARGE', 413); }
       let actor;
       const authorization = req.headers.authorization;
+      if (claiming) {
+        const uid = await authenticatedUid(authorization);
+        const { request } = await service.claim(await readBody(req), uid);
+        return reply(200, { request });
+      }
       if (authorization !== undefined) {
-        if (!/^Bearer \S+$/.test(authorization) || authorization.length > 8192) throw new ServiceError('AUTH_REQUIRED', 401);
-        let identity;
-        try { identity = await verifyToken(authorization.slice(7)); }
-        catch { throw new ServiceError('AUTH_REQUIRED', 401); }
-        if (!identity?.uid) throw new ServiceError('AUTH_REQUIRED', 401);
-        actor = { uid: identity.uid, scope: service.scopeFor('uid', identity.uid) };
+        const uid = await authenticatedUid(authorization);
+        actor = { uid, scope: service.scopeFor('uid', uid) };
       } else {
         const guest = session(req);
         if (!guest) throw new ServiceError('SESSION_REQUIRED', 428);
         actor = { uid: null, scope: service.scopeFor('guest', guest) };
       }
       const result = await service.submit(await readBody(req), actor);
-      reply(result.replayed ? 200 : 201, { request: result.request });
+      reply(result.replayed ? 200 : 201, { request: result.request, claim: result.claim });
     } catch (error) {
       const known = error instanceof ServiceError;
       if (error.code === 'RATE_LIMITED') res.setHeader('Retry-After', '60');
@@ -90,9 +122,18 @@ function createRequestApi({ service, verifyToken, secret, now = Date.now }) {
     }
   };
 }
-function createLocalRequestApi() {
-  const store = require('./local-store.cjs').createLocalStore();
-  const secret = loadLocalSecret();
-  return createRequestApi({ service: createRequestService({ store, secret }), verifyToken: store.verifyToken, secret });
+function createLocalRequestApi({
+  store = require('./local-store.cjs').createLocalStore(), secret = loadLocalSecret(), now = Date.now, readProfessional
+} = {}) {
+  const service = createRequestService({ store, secret, now, readProfessional });
+  async function listOwnRequests(uid) {
+    const docs = await store.db.collection('requests_v1').where('ownership.client_uid', '==', uid)
+      .orderBy('created_at', 'desc').limit(50).get();
+    const records = docs.docs.map(doc => doc.data()).filter(record => !record.deleted_at);
+    try { await service.settleListedRewards(uid, records); }
+    catch (error) { console.error('Local reward reconciliation failed:', error.code || error.name); }
+    return records.map(record => ({ ...toClientSummary(record), created_at: record.created_at, need: record.need }));
+  }
+  return createRequestApi({ service, verifyToken: store.verifyToken, listOwnRequests, secret, now });
 }
-module.exports = { createRequestApi, createLocalRequestApi, loadLocalSecret };
+module.exports = { createRequestApi, createLocalRequestApi, loadLocalSecret, readBody };

@@ -112,6 +112,7 @@ test('price-check context survives a quote and stays scoped to that entry point'
 test('normalization preserves data and does not mutate the supplied submission', () => {
   const submission = input();
   submission.customer.first_name = ' Camille ';
+  submission.customer.last_name = ' Tremblay-Roy ';
   submission.customer.contact.value = 'Camille@EXAMPLE.TEST';
   submission.customer.secondary_contact = { channel: 'phone', value: '(514) 555-1234' };
   submission.location.sector = { kind: 'postal_code', value: 'h2x1y4' };
@@ -119,6 +120,11 @@ test('normalization preserves data and does not mutate the supplied submission',
   const normalized = validateSubmission(submission);
   assert.deepEqual(submission, before);
   assert.equal(normalized.customer.first_name, 'Camille');
+  assert.equal(normalized.customer.last_name, 'Tremblay-Roy');
+  const record = createRecord(submission, context());
+  assert.equal(toLegacyLead(record, capabilities).client_name, 'Camille Tremblay-Roy');
+  assert.equal(toNotificationModel(record).customer_name, 'Camille Tremblay-Roy');
+  assert.deepEqual(validateSubmission({ ...input(), customer: { ...input().customer, last_name: null } }), validateSubmission(input()));
   assert.equal(normalized.customer.contact.value, 'Camille@example.test');
   assert.equal(normalized.customer.secondary_contact.value, '+15145551234');
   assert.equal(normalized.location.sector.value, 'H2X 1Y4');

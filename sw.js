@@ -6,33 +6,40 @@
    jamais les appels Firebase/EmailJS, pour ne jamais servir de données
    clients périmées. */
 
-var CACHE_NAME = 'greaz-shell-v7';
+var CACHE_NAME = 'greaz-shell-v11';
 var CORE_ASSETS = [
   './',
   './index.html',
   './greaz-environment.js?v=2',
   './greaz-metrics.js',
+  './greaz-drafts.js',
+  './greaz-app-update.js',
+  './greaz-accessibility.js',
+  './greaz-entretien.html',
+  './greaz-local-signup.js?v=3',
+  './greaz-local-vehicle.js?v=4',
+  './greaz-claim.js?v=3',
+  './greaz-request-progress.js?v=6',
+  './greaz-short-request.js?v=12',
   './manifest.json',
   './icon-192.png',
   './icon-512.png'
 ];
 
 self.addEventListener('install', function(event){
-  event.waitUntil(
-    caches.open(CACHE_NAME)
-      .then(function(cache){ return cache.addAll(CORE_ASSETS); })
-      .catch(function(){ /* si un fichier manque, on n'échoue pas l'install */ })
-  );
-  self.skipWaiting();
+  event.waitUntil(caches.open(CACHE_NAME).then(function(cache){ return cache.addAll(CORE_ASSETS); }));
+});
+
+self.addEventListener('message', function(event){
+  if(event.data?.type === 'SKIP_WAITING') event.waitUntil(self.skipWaiting());
 });
 
 self.addEventListener('activate', function(event){
-  event.waitUntil(
-    caches.keys().then(function(keys){
-      return Promise.all(keys.filter(function(k){ return k !== CACHE_NAME; }).map(function(k){ return caches.delete(k); }));
-    })
-  );
-  self.clients.claim();
+  event.waitUntil(caches.keys().then(function(keys){
+    return Promise.all(keys.filter(function(key){
+      return key.startsWith('greaz-shell-') && key !== CACHE_NAME;
+    }).map(function(key){ return caches.delete(key); }));
+  }).then(function(){ return self.clients.claim(); }));
 });
 
 // ═══ Notifications push — reçues même quand l'app est complètement
@@ -68,49 +75,35 @@ self.addEventListener('notificationclick', function(event){
   );
 });
 
+const scope = new URL(self.registration.scope);
+const shell = new Set(CORE_ASSETS.map(asset => new URL(asset, scope).href));
+const pages = new Set(['./', './index.html', './greaz-entretien.html'].map(asset => new URL(asset, scope).href));
+
 self.addEventListener('fetch', function(event){
-  var req = event.request;
-  if(req.method !== 'GET') return;
+  const req = event.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+  if (url.origin !== scope.origin) return;
+  if (req.mode === 'navigate') url.search = '';
+  if (!shell.has(url.href)) return;
 
-  // On ne touche jamais aux appels vers d'autres domaines (Firebase,
-  // EmailJS, polices, cartes, Stripe...) — ils passent directement au réseau.
-  if(!req.url.startsWith(self.location.origin)) return;
-
-  // La PAGE elle-même (navigation) : toujours essayer le réseau EN PREMIER,
-  // pour que tes mises à jour soient visibles tout de suite dans l'app
-  // installée sur le téléphone. Le cache ne sert que de filet si jamais
-  // le téléphone est hors-ligne au moment d'ouvrir l'app.
-  if(req.mode === 'navigate'){
-    // { cache: 'no-store' } est essentiel ici : sans ça, "fetch premier"
-    // peut quand même recevoir une copie périmée depuis le cache HTTP du
-    // navigateur (ou d'un CDN en avant de l'hébergement) au lieu d'aller
-    // vraiment chercher la dernière version — c'est ce qui faisait rester
-    // l'app figée sur une vieille version côté ordinateur, même après un
-    // rafraîchissement normal.
-    event.respondWith(
-      fetch(req, { cache: 'no-store' }).then(function(res){
-        var clone = res.clone();
-        caches.open(CACHE_NAME).then(function(cache){ cache.put(req, clone); });
-        return res;
-      }).catch(function(){
-        return caches.match(req).then(function(cached){ return cached || caches.match('./index.html'); });
-      })
-    );
-    return;
-  }
-
-  // Le reste (icônes, manifest...) : cache d'abord pour la vitesse, avec
-  // mise à jour silencieuse en arrière-plan.
-  event.respondWith(
-    caches.match(req).then(function(cached){
-      var network = fetch(req, { cache: 'no-store' }).then(function(res){
-        if(res && res.status === 200){
-          var clone = res.clone();
-          caches.open(CACHE_NAME).then(function(cache){ cache.put(req, clone); });
-        }
-        return res;
-      }).catch(function(){ return cached; });
-      return cached || network;
-    })
-  );
+  event.respondWith(caches.open(CACHE_NAME).then(async cache => {
+    if (!pages.has(url.href)) {
+      const saved = await cache.match(url.href);
+      if (saved) return saved;
+    }
+    try {
+      const response = await fetch(req, { cache: 'no-store' });
+      if (response.ok) {
+        // Cache pages under their canonical URL, without query strings or links.
+        await cache.put(url.href, response.clone()).catch(() => {});
+      }
+      return response;
+    } catch {
+      const saved = await cache.match(url.href);
+      return saved || new Response('Greaz est indisponible hors connexion. Réessaie une fois reconnecté.', {
+        status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' }
+      });
+    }
+  }));
 });

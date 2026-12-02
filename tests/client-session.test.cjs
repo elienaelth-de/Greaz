@@ -1,0 +1,126 @@
+const assert = require('node:assert/strict');
+const { readFileSync } = require('node:fs');
+const { test } = require('node:test');
+const vm = require('node:vm');
+
+const source = readFileSync('index.html', 'utf8');
+const section = (start, end) => source.slice(source.indexOf(start), source.indexOf(end, source.indexOf(start)));
+
+function harness() {
+  const A = { uid: 'account-A' };
+  const B = { uid: 'account-B' };
+  let finishSignOut;
+  let observer;
+  const auth = {
+    currentUser: A,
+    onAuthStateChanged: callback => { observer = callback; },
+    signOut: () => new Promise(resolve => { finishSignOut = () => { auth.currentUser = null; observer(null); resolve(); }; })
+  };
+  const nodes = new Map();
+  function node(id) {
+    if (!nodes.has(id)) {
+      const classes = new Set();
+      nodes.set(id, {
+        textContent: '', value: '', style: {},
+        replaceChildren() { this.textContent = ''; },
+        classList: { add: k => classes.add(k), remove: k => classes.delete(k), contains: k => classes.has(k) }
+      });
+    }
+    return nodes.get(id);
+  }
+  const stops = [];
+  let timeout;
+  const window = new EventTarget();
+  window.resetShortRequestSession = uid => stops.push(['form', uid]);
+  let resolvedRead;
+  const read = new Promise(resolve => { resolvedRead = resolve; });
+  const shown = [];
+  const context = vm.createContext({
+    AbortController, AbortSignal, window, document: { body: node('body'), getElementById: node },
+    firebase: { auth: () => auth }, GreazEnvironment: { local: true },
+    GreazSignup: { busy: () => false, clearDraft: uid => stops.push(['draft', uid]) },
+    GreazClaim: { close: () => stops.push('claim') }, GreazVehicle: { resetSession() {} },
+    GreazAccess: { close() {} },
+    localStorage: { removeItem() {} }, signupDraft: { clear() {} },
+    clearClientMapContext() {}, clearClientPriceCheck() {}, clearClientPushSubscription: () => stops.push('push'),
+    watchClientPoints: () => stops.push('points'), stopClientChatWatch: () => stops.push('chat'),
+    stopClientRdvWatch: () => stops.push('rdv'), stopClientHistoryWatch: () => stops.push('history'),
+    closeChatDrawer() {}, stopGasSlideshow: () => stops.push('gas'), stopEvSlideshow: () => stops.push('ev'),
+    clearClientNotifBadge() {}, ccStopMic() {}, resetLegacyRequestForm() {}, bindLegacyDraftScope() {},
+    updateNavAccount() {}, renderHomeDashboard() {}, toast() {}, clientProfileLoadVersion: 0,
+    loadClientProfile() {}, setTimeout: callback => { timeout = callback; return 1; }, clearTimeout: () => stops.push('timer'),
+    db: { collection: () => ({ where: () => ({ get: () => read }) }) },
+    renderExpenseTotalsAndList: () => shown.push(context._clientExpenses)
+  });
+  vm.runInContext([
+    section('let clientUser = null;', 'var _authMode'),
+    section('function setClientIdentity(user)', 'function updateNavAccount()'),
+    section('async function clientLogout(', '/* ── Espace client'),
+    section('async function loadClientExpenses()', '/* Filtre selon véhicule')
+  ].join('\n'), context);
+  observer(A);
+  return { context, A, B, auth, observer, node, stops, finishSignOut: () => finishSignOut(), timeout: () => timeout(), resolvedRead, shown };
+}
+
+test('logout removes account data before Firebase finishes and rejects delayed work from A', async () => {
+  const h = harness();
+  h.node('account-body').textContent = 'Dossier A';
+  h.node('chat-input').value = 'Message A';
+  h.node('home-dash-body').textContent = 'Véhicule A';
+  const sessionA = h.context.captureClientSession();
+  const lateRead = h.context.loadClientExpenses();
+  let timerRan = false;
+  h.context.clientTimeout(() => { timerRan = true; }, 100);
+  const logout = h.context.clientLogout();
+  assert.equal(sessionA.signal.aborted, true);
+  assert.equal(h.node('account-body').textContent, '');
+  assert.equal(h.node('home-dash-body').textContent, '');
+  assert.equal(h.node('chat-input').value, '');
+  assert.deepEqual(Array.from(h.context._clientExpenses), []);
+  assert.ok(h.stops.some(item => Array.isArray(item) && item[0] === 'draft' && item[1] === h.A.uid));
+  for (const name of ['points', 'chat', 'rdv', 'history', 'gas', 'ev', 'push', 'claim', 'timer']) assert.ok(h.stops.includes(name), name);
+  h.finishSignOut();
+  await logout;
+  h.auth.currentUser = h.B;
+  h.observer(h.B);
+  h.resolvedRead({ docs: [{ id: 'expense-A', data: () => ({ title: 'Dépense A' }) }] });
+  await lateRead;
+  h.timeout();
+  assert.equal(timerRan, false);
+  assert.deepEqual(Array.from(h.context._clientExpenses), []);
+  assert.deepEqual(h.shown, []);
+  assert.equal(h.context.captureClientSession().user.uid, h.B.uid);
+  assert.equal('clientUser' in h.context, false);
+  assert.equal('clientData' in h.context, false);
+});
+
+test('returning from history leaves the profile hidden until Auth validates it', async () => {
+  const h = harness();
+  let verify;
+  h.A.getIdToken = force => {
+    assert.equal(force, true);
+    return new Promise(resolve => { verify = resolve; });
+  };
+  const freeze = new Event('pagehide');
+  Object.defineProperty(freeze, 'persisted', { value: true });
+  h.context.window.dispatchEvent(freeze);
+  const resumed = h.context.resumeAccountView();
+  assert.equal(h.node('body').classList.contains('account-state-suspended'), true);
+  verify('fixture');
+  await resumed;
+  assert.equal(h.node('body').classList.contains('account-state-suspended'), false);
+});
+
+test('an expired session on history return clears the profile and signs out', async () => {
+  const h = harness();
+  h.node('account-body').textContent = 'Dossier A';
+  h.node('body').classList.add('account-state-suspended');
+  h.A.getIdToken = async () => { throw Object.assign(new Error('Expired'), { code: 'auth/user-token-expired' }); };
+  const resumed = h.context.resumeAccountView();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(h.node('account-body').textContent, '');
+  assert.equal(h.context.captureClientSession().user, null);
+  h.finishSignOut();
+  await resumed;
+  assert.equal(h.node('body').classList.contains('account-state-suspended'), false);
+});

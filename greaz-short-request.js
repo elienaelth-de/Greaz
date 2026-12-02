@@ -6,13 +6,37 @@
   const form = document.getElementById('short-request-form');
   const fields = document.getElementById('short-request-fields');
   const title = document.getElementById('short-request-title');
+  const cancelEdit = document.getElementById('short-edit-cancel');
+  const partnerCode = form.querySelector('.cc-partner-code');
   const feedback = document.getElementById('short-request-error');
   const submit = document.getElementById('short-request-submit');
   const submitLabel = document.getElementById('short-submit-label');
+  const forgetAttempt = document.getElementById('short-forget-attempt');
+  const draftFields = ['short-description', 'short-name', 'short-surname', 'short-phone', 'short-email',
+    'short-channel', 'short-address', 'short-sector', 'short-make', 'short-model', 'short-year',
+    'short-odometer', 'short-referral', 'short-price-amount', 'short-price-band'];
   const contactPreference = document.getElementById('short-contact-preference');
+  const contactSummary = document.getElementById('short-contact-summary');
+  const contactFields = document.getElementById('short-contact-fields');
+  const nameInputs = ['firstName', 'lastName'].map(name => form.elements[name].closest('.cc-field'));
+  const channelInputs = ['phone', 'email'].map(name => form.elements[name].closest('.cc-field'));
+  const locationSummary = document.getElementById('short-location-summary');
+  const locationFields = document.getElementById('short-location-fields');
+  const addressField = form.elements.address.closest('.cc-field');
+  const vehiclePicker = document.getElementById('short-vehicle-picker');
+  const vehicleChoice = document.getElementById('short-vehicle-choice');
+  const vehicleSummary = document.getElementById('short-vehicle-summary');
+  const vehicleFields = document.getElementById('short-vehicle-fields');
+  const vehicleInputs = ['make', 'model', 'year', 'odometer'];
+  const manual = ':manual';
   const mic = document.getElementById('short-mic');
   const receipt = document.getElementById('short-request-receipt');
   const receiptTitle = document.getElementById('short-receipt-title');
+  const receiptProgress = document.getElementById('short-receipt-progress');
+  const receiptReward = document.getElementById('short-receipt-reward');
+  const receiptRefresh = document.getElementById('short-receipt-refresh');
+  const receiptRefreshStatus = document.getElementById('short-receipt-refresh-status');
+  const receiptManage = document.getElementById('short-receipt-manage');
   const priceContext = document.getElementById('short-price-context');
   const priceSummary = document.getElementById('short-price-summary');
   const currency = new Intl.NumberFormat('fr-CA', { style: 'currency', currency: 'CAD' });
@@ -21,20 +45,198 @@
   document.getElementById('pc-local-vehicle').hidden = false;
   form.elements.mileageBand.replaceChildren(...Array.from(document.getElementById('pc-km').options, option => option.cloneNode(true)));
   const auth = firebase.auth();
-  const authReady = new Promise((resolve, reject) => {
-    const unsubscribe = auth.onAuthStateChanged(() => {
-      unsubscribe();
-      resolve();
-    }, reject);
-  });
   let pending = null;
   let sending = false;
   let referralLoaded = false;
   let entryPoint = 'home';
   let comparison = null;
+  let profileApplied = false;
+  let contactEdited = false;
+  let locationEdited = false;
+  let vehicles = new Map();
+  let choice = manual;
+  let manualVehicle = [];
+  let draftVersion = 0;
+  let editing = null;
+  let formTrigger = null;
+  let draftStore = null;
+  let hasDraft = false;
+  let restoredVehicle = null;
+  let visitorDraftDeferred = false;
+  const validationIssues = new Map();
+
+  function clearReceipt() {
+    receiptProgress.replaceChildren();
+    receiptManage.replaceChildren();
+    receiptManage.hidden = true;
+    document.getElementById('short-receipt-reference').textContent = '';
+    receiptReward.hidden = true;
+    receiptReward.querySelector('strong').textContent = '';
+    receiptRefresh.onclick = null;
+    receiptRefresh.disabled = false;
+    receiptRefreshStatus.textContent = '';
+    GreazClaim.showReceipt(null);
+  }
+
+  function resetShortRequestSession(uid) {
+    GreazDrafts.openDraft('demande', uid).clear();
+    hasDraft = false;
+    pending = null;
+    formTrigger = null;
+    resetDraft('home', null);
+    clearReceipt();
+    for (const block of [contactSummary, locationSummary, vehicleSummary]) block.querySelector('span').textContent = '';
+    vehicleChoice.replaceChildren();
+    panel.classList.remove('cc-reveal');
+    panel.classList.add('cc-form-hidden');
+    document.getElementById('cc-open-wrap').classList.remove('cc-gone');
+    markRequestOpen(false);
+    syncAttempt();
+  }
+
+  function persistDraft(open = !panel.classList.contains('cc-form-hidden')) {
+    if (!draftStore || !hasDraft || !receipt.hidden || editing) return false;
+    return draftStore.save({ values: GreazDrafts.capture(form, draftFields), category: form.elements.category.value,
+      entryPoint, comparison, vehicle: choice, pending, open });
+  }
+
+  function clearDraft() {
+    draftStore?.clear();
+    hasDraft = false;
+  }
+
+  function syncAttempt() {
+    fields.disabled = Boolean(pending) || sending;
+    updateDraftButton();
+    submitLabel.textContent = pending ? 'Réessayer l’envoi' : 'Envoyer ma demande';
+  }
+
+  function updateDraftButton() {
+    forgetAttempt.hidden = (!pending && !hasDraft) || sending || Boolean(editing);
+    forgetAttempt.textContent = pending ? 'Oublier cet envoi sur cet appareil' : 'Effacer le brouillon';
+  }
+
+  function restoreDraft(restoreOpen = true) {
+    const data = draftStore?.load();
+    if (!data) return;
+    resetDraft(data.entryPoint || 'home', data.comparison || null);
+    GreazDrafts.restore(form, data.values);
+    form.elements.category.value = data.category || '';
+    restoredVehicle = data.vehicle;
+    contactEdited = locationEdited = referralLoaded = true;
+    hasDraft = true;
+    pending = data.pending?.uid === observedUid ? data.pending : null;
+    updateContactPreference();
+    syncAttempt();
+    if (pending) feedback.textContent = 'En attente de confirmation. Réessaie le même envoi.';
+    if (restoreOpen && data.open && panel.classList.contains('cc-form-hidden')) {
+      document.getElementById('cc-open-wrap').classList.add('cc-gone');
+      panel.classList.remove('cc-form-hidden');
+      markRequestOpen(true);
+    }
+  }
+
+  function recap(block, lines) {
+    block.querySelector('span').textContent = lines.filter(Boolean).join(' · ');
+    block.hidden = false;
+  }
+
+  function editContact(input = form.elements.firstName, focus = true) {
+    contactEdited = true;
+    contactSummary.hidden = true;
+    contactFields.hidden = false;
+    [...nameInputs, ...channelInputs].forEach(field => { field.hidden = false; });
+    updateContactPreference();
+    if (focus) input.focus();
+  }
+
+  function editLocation(input = form.elements.address, focus = true) {
+    locationEdited = true;
+    locationSummary.hidden = true;
+    locationFields.hidden = false;
+    addressField.hidden = false;
+    if (focus) input.focus();
+  }
+
+  function readVehicle() {
+    return vehicleInputs.map(name => form.elements[name].value);
+  }
+
+  function vehicleLabel(vehicle) {
+    const identity = [vehicle.year, vehicle.make, vehicle.model].filter(Boolean).join(' ');
+    return [identity || 'Véhicule enregistré', vehicle.plate && `plaque ${vehicle.plate}`, vehicle.km && `${vehicle.km} km`].filter(Boolean).join(' · ');
+  }
+
+  function showVehicle(value, { summarizeManual = false } = {}) {
+    if (choice === manual) manualVehicle = readVehicle();
+    choice = value;
+    const selected = vehicles.get(value);
+    const values = selected ? [selected.make, selected.model, selected.year, selected.km] : value === manual ? manualVehicle : [];
+    vehicleInputs.forEach((name, index) => { form.elements[name].value = values[index] ?? ''; });
+    const [make, model, year, km] = readVehicle();
+    const hasSummary = Boolean(selected || (summarizeManual && (make || model || year || km)));
+    vehicleFields.hidden = hasSummary || (!vehiclePicker.hidden && value === '');
+    if (hasSummary) recap(vehicleSummary, [vehicleLabel({ make, model, year, km, plate: selected?.plate })]);
+    else vehicleSummary.hidden = true;
+  }
+
+  function populateVehicleChoices() {
+    vehicles = new Map((clientData.vehicles || []).filter(vehicle => /^[A-Za-z0-9_-]{1,128}$/.test(vehicle?.vehicle_id || ''))
+      .map(vehicle => [vehicle.vehicle_id, vehicle]));
+    vehicleChoice.replaceChildren(new Option('Aucun véhicule précisé', ''),
+      ...Array.from(vehicles, ([id, vehicle]) => new Option(vehicleLabel(vehicle), id)),
+      new Option(vehicles.size ? 'Saisir un autre véhicule' : 'Saisir un véhicule', manual));
+    vehiclePicker.hidden = false;
+  }
+
+  function applyProfile() {
+    if (profileApplied || pending || sending || !receipt.hidden || panel.classList.contains('cc-form-hidden')
+      || !clientData || !auth.currentUser || clientUser?.uid !== auth.currentUser.uid) return;
+    profileApplied = true;
+    if (!contactEdited) {
+      form.elements.firstName.value = clientData.prenom || '';
+      form.elements.lastName.value = clientData.nom || '';
+      const rawPhone = String(clientData.phone || '').trim();
+      const phone = rawPhone.replace(/[\s().-]/g, '').replace(/^\+1/, '').replace(/^1(?=\d{10}$)/, '');
+      form.elements.phone.value = /^[2-9]\d{2}[2-9]\d{6}$/.test(phone) ? rawPhone : '';
+      form.elements.email.value = [clientData.email, auth.currentUser.email].find(email => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email || '')) || '';
+      const channel = chosenChannel();
+      const name = form.elements.firstName.value.trim();
+      if (name || channel) {
+        recap(contactSummary, [name && [name, form.elements.lastName.value.trim()].filter(Boolean).join(' '), channel && form.elements[channel].value]);
+        contactFields.hidden = Boolean(name && channel);
+        nameInputs.forEach(field => { field.hidden = Boolean(name); });
+        channelInputs.forEach(field => { field.hidden = Boolean(channel); });
+      }
+    }
+    if (!locationEdited && clientData.address) {
+      form.elements.address.value = clientData.address;
+      recap(locationSummary, [clientData.address, form.elements.sector.value]);
+      addressField.hidden = true;
+      locationFields.hidden = Boolean(form.elements.sector.value);
+    }
+    populateVehicleChoices();
+    vehicleChoice.value = vehicles.has(restoredVehicle) ? restoredVehicle : (readVehicle().some(Boolean) ? manual : '');
+    showVehicle(vehicleChoice.value, { summarizeManual: Boolean(comparison) });
+    restoredVehicle = null;
+  }
 
   function resetDraft(point, context) {
+    draftVersion++;
+    editing = null;
+    restoredVehicle = null;
+    title.textContent = 'Demande de soumission';
+    clearValidation();
+    cancelEdit.hidden = true;
+    partnerCode.hidden = false;
+    submitLabel.textContent = 'Envoyer ma demande';
     form.reset();
+    profileApplied = contactEdited = locationEdited = false;
+    vehicles = new Map();
+    choice = manual;
+    contactSummary.hidden = locationSummary.hidden = vehicleSummary.hidden = vehiclePicker.hidden = true;
+    contactFields.hidden = locationFields.hidden = addressField.hidden = vehicleFields.hidden = false;
+    [...nameInputs, ...channelInputs].forEach(field => { field.hidden = false; });
     entryPoint = point;
     comparison = context;
     priceContext.hidden = !context;
@@ -55,11 +257,36 @@
     feedback.textContent = '';
     receipt.hidden = true;
     form.hidden = false;
+    manualVehicle = readVehicle();
+    if (context) showVehicle(manual, { summarizeManual: true });
     updateContactPreference();
   }
 
+  let observedUid;
+  const authReady = new Promise((resolve, reject) => auth.onAuthStateChanged(user => {
+    const uid = user?.uid ?? null;
+    if (observedUid !== uid) {
+      visitorDraftDeferred = Boolean(observedUid && !uid);
+      if (observedUid) resetShortRequestSession(observedUid);
+      else if (observedUid === null && pending) clearDraft();
+      // A guest receipt can stay visible during the account-claim flow.
+      if (observedUid === null && receipt.hidden) {
+        hasDraft = false;
+        pending = null;
+        resetDraft(entryPoint === 'price_checker' ? 'home' : entryPoint, null);
+      }
+      observedUid = uid;
+      draftStore = GreazDrafts.openDraft('demande', uid || 'visitor');
+      if (receipt.hidden && !hasDraft && !visitorDraftDeferred) restoreDraft();
+      syncAttempt();
+      if (hasDraft && !pending) persistDraft();
+    }
+    applyProfile();
+    resolve();
+  }, reject));
+
   function updateContactPreference() {
-    contactPreference.hidden = !(form.elements.phone.value.trim() && form.elements.email.value.trim());
+    contactPreference.hidden = channelInputs[0].hidden || !(form.elements.phone.value.trim() && form.elements.email.value.trim());
   }
 
   function chosenChannel() {
@@ -92,6 +319,7 @@
       entry,
       customer: {
         first_name: value('firstName'),
+        last_name: value('lastName'),
         contact: { channel, value: value(channel) },
         secondary_contact: secondary ? { channel: other, value: secondary } : null
       },
@@ -100,42 +328,196 @@
         sector: { kind: /\d/.test(sector) ? 'postal_code' : 'city', value: sector },
         service_address: value('address')
       },
-      vehicle: { make: value('make'), model: value('model'), year: number('year'), odometer_km: number('odometer') }
+      vehicle: { vehicle_id: vehicles.has(choice) ? choice : editing?.vehicleId ?? null,
+        make: value('make'), model: value('model'), year: number('year'), odometer_km: number('odometer') }
     };
   }
 
-  function showReceipt(request) {
+  function renderReceiptProgress(request) {
+    GreazRequestProgress.render(receiptProgress, request);
+    const points = request.reward?.points;
+    receiptReward.hidden = !(Number.isSafeInteger(points) && points > 0);
+    receiptReward.querySelector('strong').textContent = receiptReward.hidden ? '' : `+${points} points Greaz`;
+  }
+
+  function showReceipt(request, claim, submitted, user, modified = false) {
     form.hidden = true;
     receipt.hidden = false;
-    receiptTitle.textContent = request.label;
-    document.getElementById('short-receipt-reference').textContent = `Référence ${request.public_reference}`;
-    const next = document.getElementById('short-receipt-next');
-    if (request.state === 'awaiting_membership') {
-      next.textContent = 'Ta demande est enregistrée. Une adhésion active est nécessaire pour qu’elle soit traitée.';
-    } else if (request.state === 'eligibility_check') {
-      next.textContent = 'Ta demande est enregistrée. La prochaine étape est de vérifier son admissibilité.';
-    } else {
-      const contact = request.contact.channel === 'phone' ? 'par téléphone' : 'par courriel';
-      next.textContent = request.missing.includes('vehicle')
-        ? `Prochaine étape : préciser ton véhicule ${contact} pour préparer la soumission.`
-        : `Prochaine étape : examiner ta demande et te recontacter ${contact}.`;
+    receiptTitle.textContent = modified ? 'Demande modifiée !' : 'Demande envoyée !';
+    document.getElementById('short-receipt-reference').textContent = request.public_reference;
+    GreazClaim.showReceipt(claim, submitted);
+    const version = draftVersion;
+    const isCurrent = () => version === draftVersion && !receipt.hidden && (!user || auth.currentUser?.uid === user.uid);
+    function render(current) {
+      renderReceiptProgress(current);
+      GreazRequestProgress.bindManage(receiptManage, current, user, {
+        open: data => { if (isCurrent()) window.editShortRequest(data, user, claim, submitted); },
+        deleted: () => {
+          if (!isCurrent()) return;
+          ccCloseForm();
+          toast('Demande supprimée.', 'ok');
+          if (document.getElementById('acc-demandes')) loadClientDemandes();
+        }
+      });
     }
+    render(request);
+    GreazRequestProgress.bindRefresh(receiptRefresh, receiptRefreshStatus, async () => {
+      const current = await GreazRequestProgress.fetchStatus(request.request_id, user);
+      if (!isCurrent()) return false;
+      render(current);
+    });
     receiptTitle.focus({ preventScroll: true });
   }
 
-  function showValidationError(field, channel) {
-    const inputs = {
-      need: 'short-description', 'need.description': 'short-description',
-      'location.sector.value': 'short-sector', 'customer.first_name': 'short-name',
-      'location.service_address': 'short-address', 'entry.referral_code': 'short-referral',
-      'entry.price_check.amount': 'short-price-amount', 'entry.price_check.mileage_band': 'short-price-band',
-      'customer.contact.value': `short-${channel}`,
-      'customer.secondary_contact.value': channel === 'phone' ? 'short-email' : 'short-phone',
-      'vehicle.make': 'short-make', 'vehicle.model': 'short-model',
-      'vehicle.year': 'short-year', 'vehicle.odometer_km': 'short-odometer'
+  window.editShortRequest = function ({ request, details }, user, claim, submitted) {
+    if (sending || pending || (user && auth.currentUser?.uid !== user.uid)) {
+      toast('Termine l’envoi en cours avant de modifier une demande.', 'err');
+      return false;
+    }
+    rememberFormTrigger();
+    resetDraft('home', null);
+    const { customer, need, location, vehicle } = details;
+    editing = { request, user, claim, submitted, vehicleId: vehicle?.vehicle_id };
+    updateDraftButton();
+    profileApplied = true;
+    title.textContent = 'Modifier ma demande';
+    cancelEdit.hidden = false;
+    partnerCode.hidden = true;
+    submitLabel.textContent = 'Enregistrer les modifications';
+    const changes = {
+      firstName: customer.first_name, lastName: customer.last_name, channel: customer.contact.channel,
+      [customer.contact.channel]: customer.contact.value,
+      ...(customer.secondary_contact ? { [customer.secondary_contact.channel]: customer.secondary_contact.value } : {}),
+      category: need.category, description: need.description, address: location.service_address, sector: location.sector.value,
+      make: vehicle?.make, model: vehicle?.model, year: vehicle?.year, odometer: vehicle?.odometer_km
     };
-    feedback.textContent = 'Vérifie le champ indiqué, puis réessaie.';
-    return document.getElementById(inputs[field]);
+    for (const [name, value] of Object.entries(changes)) form.elements[name].value = value ?? '';
+    if (user && clientData && clientUser?.uid === user.uid) {
+      populateVehicleChoices();
+      choice = vehicles.has(vehicle?.vehicle_id) ? vehicle.vehicle_id : vehicle ? manual : '';
+      vehicleChoice.value = choice;
+      manualVehicle = choice === manual ? readVehicle() : [];
+      vehicleFields.hidden = choice === '';
+    }
+    updateContactPreference();
+    document.getElementById('cc-open-wrap').classList.add('cc-gone');
+    panel.classList.remove('cc-form-hidden');
+    panel.classList.add('cc-reveal');
+    markRequestOpen(true);
+    panel.scrollIntoView({ block: 'center' });
+    title.focus({ preventScroll: true });
+    return true;
+  };
+
+  async function saveEdit(channel) {
+    const attempt = editing;
+    const { customer, need, location, vehicle } = makeSubmission(channel);
+    sending = true;
+    fields.disabled = submit.disabled = cancelEdit.disabled = true;
+    feedback.textContent = '';
+    submitLabel.textContent = 'Enregistrement…';
+    try {
+      const { request } = await GreazRequestProgress.manage(attempt.request.request_id, attempt.user, 'PATCH',
+        { revision: attempt.request.revision, customer, need, location, vehicle });
+      if (editing !== attempt) return;
+      editing = null;
+      showReceipt(request, attempt.claim, { customer }, attempt.user, true);
+      if (document.getElementById('acc-demandes')) loadClientDemandes();
+    } catch (error) {
+      if (editing !== attempt) return;
+      fields.disabled = false;
+      if (error.code === 'VALIDATION_FAILED') {
+        const input = showValidationError(error.field, channel);
+        if (input) GreazAccess.revealField(input);
+      }
+      else if (error.code === 'VEHICLE_NOT_AUTHORIZED') feedback.textContent = 'Choisis un véhicule encore accessible dans ton profil.';
+      else feedback.textContent = GreazRequestProgress.manageMessage(error);
+    } finally {
+      sending = fields.disabled = submit.disabled = cancelEdit.disabled = false;
+      submitLabel.textContent = editing ? 'Enregistrer les modifications' : 'Envoyer ma demande';
+    }
+  }
+
+  function showValidationError(field, channel) {
+    const contactMessage = name => name === 'phone' ? 'Entre un numéro canadien valide à 10 chiffres.' : 'Entre une adresse courriel valide.';
+    const secondary = channel === 'phone' ? 'email' : 'phone';
+    const inputs = {
+      need: ['short-description', 'Décris le problème ou choisis une catégorie.'],
+      'need.description': ['short-description', 'Limite la description à 2 000 caractères.'],
+      'location.sector.value': ['short-sector', 'Entre une ville ou un code postal canadien valide.'],
+      'customer.first_name': ['short-name', 'Entre ton prénom.'],
+      'customer.last_name': ['short-surname', 'Limite le nom à 80 caractères.'],
+      'location.service_address': ['short-address', 'Limite l’adresse à 500 caractères.'],
+      'entry.referral_code': ['short-referral', 'Utilise seulement des lettres, des chiffres, un tiret ou un trait de soulignement.'],
+      'entry.price_check.amount': ['short-price-amount', 'Entre un prix admissible en dollars.'],
+      'entry.price_check.mileage_band': ['short-price-band', 'Choisis une tranche de kilométrage.'],
+      'customer.contact.value': ['short-' + channel, contactMessage(channel)],
+      'customer.secondary_contact.value': ['short-' + secondary, contactMessage(secondary)],
+      'vehicle.make': ['short-make', 'Limite la marque à 80 caractères.'],
+      'vehicle.model': ['short-model', 'Limite le modèle à 80 caractères.'],
+      'vehicle.year': ['short-year', 'Entre une année comprise entre 1900 et 2100.'],
+      'vehicle.odometer_km': ['short-odometer', 'Entre un kilométrage entier entre 0 et 2 000 000 km.']
+    };
+    const issue = inputs[field];
+    if (!issue) {
+      feedback.textContent = 'Vérifie les renseignements saisis, puis réessaie.';
+      return null;
+    }
+    const [id, message] = issue;
+    const input = document.getElementById(id);
+    reportValidation([input], message);
+    return input;
+  }
+
+  function reportValidation(inputs, message, anchor = inputs[0]) {
+    revealInput(inputs[0]);
+    validationIssues.set(anchor, inputs);
+    GreazAccess.setError(inputs, message, anchor);
+  }
+
+  function clearValidation(changed) {
+    for (const [anchor, fields] of validationIssues) {
+      if (changed && !fields.includes(changed) && !anchor.contains(changed)) continue;
+      GreazAccess.setError(fields, '', anchor);
+      validationIssues.delete(anchor);
+    }
+  }
+
+  function revealInput(input) {
+    if (contactFields.contains(input)) editContact(input, false);
+    if (locationFields.contains(input)) editLocation(input, false);
+    if (vehicleFields.contains(input)) {
+      vehicleSummary.hidden = true;
+      vehicleFields.hidden = false;
+    }
+  }
+
+  function checkForm(channel) {
+    const { category, description, firstName, phone, email, sector } = form.elements;
+    if (!category.value && !description.value.trim()) {
+      const group = document.getElementById('short-need-group');
+      reportValidation([group, ...category, description], 'Choisis une catégorie ou décris le problème.', group);
+      return [category[0], 'problem'];
+    }
+    if (!firstName.value.trim()) return [showValidationError('customer.first_name', channel), 'identity'];
+    if (!channel) {
+      reportValidation([phone, email], 'Indique ton numéro de téléphone ou ton courriel.', contactFields);
+      return [phone, 'contact'];
+    }
+    const digits = phone.value.trim().replace(/[\s().-]/g, '').replace(/^\+1/, '').replace(/^1(?=\d{10}$)/, '');
+    const issue = phone.value.trim() && !/^[2-9]\d{2}[2-9]\d{6}$/.test(digits) ? 'phone'
+      : email.value.trim() && email.validity.typeMismatch ? 'email' : null;
+    if (issue) return [showValidationError(issue === channel ? 'customer.contact.value' : 'customer.secondary_contact.value', channel), 'contact'];
+    if (!sector.value.trim()) {
+      reportValidation([sector], 'Entre ta ville ou ton code postal.');
+      return [sector, 'location'];
+    }
+    const invalidNumber = [...form.querySelectorAll('input[type="number"]')].find(input => !input.validity.valid);
+    if (invalidNumber) {
+      reportValidation([invalidNumber], invalidNumber.validationMessage);
+      return [invalidNumber, 'vehicle'];
+    }
+    return null;
   }
 
   form.addEventListener('submit', async event => {
@@ -143,30 +525,38 @@
     if (sending) return;
     const channel = pending?.channel ?? chosenChannel();
     greazMeasure('concierge', 'submit_attempted', channel);
-    if (!pending && !form.elements.category.value && !form.elements.description.value.trim()) {
-      greazMeasure('concierge', 'validation_failed', channel, 'problem');
-      feedback.textContent = 'Choisis une catégorie ou décris le problème.';
-      document.getElementById('short-category').focus();
+    clearValidation();
+    feedback.textContent = '';
+    const issue = pending ? null : checkForm(channel);
+    if (issue) {
+      greazMeasure('concierge', 'validation_failed', channel || 'unknown', issue[1]);
+      GreazAccess.revealField(issue[0]);
       return;
     }
-    if (!channel) {
-      greazMeasure('concierge', 'validation_failed', 'unknown', 'contact');
-      feedback.textContent = 'Indique ton numéro de téléphone ou ton courriel.';
-      form.elements.phone.focus();
-      return;
-    }
+    if (editing) { ccStopMic(); await saveEdit(channel); return; }
     ccStopMic();
+    if (!navigator.onLine && !pending) {
+      hasDraft = true;
+      feedback.textContent = persistDraft() ? 'Hors connexion. Ton brouillon est conservé dans cet onglet.'
+        : 'Hors connexion. Garde cet onglet ouvert pour conserver ta saisie.';
+      updateDraftButton();
+      return;
+    }
     sending = true;
     submit.disabled = true;
     submitLabel.textContent = 'Envoi en cours…';
     feedback.textContent = '';
     let invalidInput = null;
+    const version = draftVersion;
 
     try {
       const body = pending?.body ?? JSON.stringify(makeSubmission(channel));
       fields.disabled = true;
       await authReady;
+      if (version !== draftVersion) return;
       const user = auth.currentUser;
+      const session = captureClientSession();
+      if (!isClientSession(session)) return;
       const uid = user?.uid ?? null;
       if (!pending) pending = { uid, channel, body, attempted: false };
       if (pending.uid !== uid) {
@@ -177,23 +567,38 @@
       if (user) {
         headers.Authorization = `Bearer ${await user.getIdToken()}`;
       } else if (!pending.attempted) {
-        const session = await fetch('/__test/request-session', { signal: AbortSignal.timeout(10000) });
-        if (!session.ok) throw new Error('Session indisponible');
+        const response = await fetch('/__test/request-session', { signal: clientRequestSignal(session, 10000) });
+        if (!response.ok) throw new Error('Session indisponible');
       }
+      if (version !== draftVersion || !isClientSession(session)) return;
       pending.attempted = true;
+      hasDraft = true;
+      persistDraft();
       const response = await fetch('/__test/requests', {
-        method: 'POST', headers, body: pending.body, signal: AbortSignal.timeout(15000)
+        method: 'POST', headers, body: pending.body, signal: clientRequestSignal(session, 15000)
       });
+      handleExpiredClientResponse(response, session);
       const result = await response.json();
+      if (version !== draftVersion) return;
       if (response.ok && result.request?.public_reference) {
-        showReceipt(result.request);
+        showReceipt(result.request, result.claim, JSON.parse(pending.body), user);
         const status = { received: 'nouveau', awaiting_membership: 'attente_abonnement' }[result.request.state];
         greazMeasure('concierge', 'record_saved', channel, 'unknown', status);
         pending = null;
+        clearDraft();
       } else if (response.status === 422) {
         greazMeasure('concierge', 'validation_failed', channel);
         pending = null;
         invalidInput = showValidationError(result.error?.field, channel);
+      } else if (result.error?.code === 'VEHICLE_NOT_AUTHORIZED') {
+        pending = null;
+        vehicleChoice.selectedOptions[0]?.remove();
+        vehicles.delete(choice);
+        manualVehicle = readVehicle();
+        vehicleChoice.value = manual;
+        showVehicle(manual);
+        feedback.textContent = 'Ce véhicule n’est plus accessible dans ton profil. Choisis-en un autre ou conserve la saisie manuelle.';
+        invalidInput = vehicleChoice;
       } else if (response.status === 429) {
         feedback.textContent = 'Trop de demandes pour le moment. Attends une minute, puis réessaie.';
       } else if (response.status === 428) {
@@ -204,18 +609,65 @@
         throw new Error('Accusé indisponible');
       }
     } catch {
+      if (version !== draftVersion) return;
       greazMeasure('concierge', 'record_failed', channel);
       if (pending && !pending.attempted) pending = null;
-      feedback.textContent = 'La réception n’a pas pu être confirmée. Réessaie avec les mêmes renseignements.';
+      feedback.textContent = pending && !persistDraft()
+        ? 'En attente de confirmation. Garde cet onglet ouvert pour réessayer le même envoi.'
+        : 'La réception n’a pas pu être confirmée. Réessaie depuis ce formulaire.';
     } finally {
       sending = false;
-      fields.disabled = Boolean(pending);
       submit.disabled = false;
-      submitLabel.textContent = pending ? 'Réessayer l’envoi' : 'Envoyer ma demande';
-      invalidInput?.focus();
+      syncAttempt();
+      persistDraft();
+      if (invalidInput) GreazAccess.revealField(invalidInput);
+      if (version !== draftVersion) applyProfile();
     }
   });
 
+  form.addEventListener('input', event => clearValidation(event.target));
+  function rememberInput() {
+    if (sending || pending || editing) return;
+    hasDraft = true;
+    persistDraft();
+    updateDraftButton();
+  }
+  form.addEventListener('input', rememberInput);
+  form.addEventListener('change', rememberInput);
+  window.addEventListener('pagehide', () => persistDraft());
+  window.addEventListener('greaz:before-reload', () => persistDraft());
+  forgetAttempt.onclick = () => {
+    pending = null;
+    clearDraft();
+    resetDraft('home', null);
+    syncAttempt();
+    applyProfile();
+    title.focus();
+  };
+  contactFields.addEventListener('input', () => { contactEdited = true; });
+  locationFields.addEventListener('input', () => { locationEdited = true; });
+  document.getElementById('short-edit-contact').onclick = () => editContact();
+  document.getElementById('short-edit-location').onclick = () => editLocation();
+  document.getElementById('short-edit-vehicle').onclick = () => {
+    vehicleSummary.hidden = true;
+    vehicleFields.hidden = false;
+    form.elements.make.focus();
+  };
+  vehicleChoice.addEventListener('change', () => {
+    if (editing) editing.vehicleId = null;
+    showVehicle(vehicleChoice.value);
+  });
+  cancelEdit.onclick = () => {
+    const previous = editing;
+    if (!previous) return;
+    if (previous.submitted) {
+      resetDraft('home', null);
+      showReceipt(previous.request, previous.claim, previous.submitted, previous.user);
+    } else {
+      ccCloseForm();
+      openAccount();
+    }
+  };
   form.elements.phone.addEventListener('input', updateContactPreference);
   form.elements.email.addEventListener('input', updateContactPreference);
   mic.addEventListener('click', () => {
@@ -225,6 +677,7 @@
   document.getElementById('short-request-new').addEventListener('click', () => {
     resetDraft(entryPoint === 'price_checker' ? 'home' : entryPoint, null);
     prefillReferral();
+    applyProfile();
     title.focus();
   });
 
@@ -235,19 +688,69 @@
     referralLoaded = true;
   }
 
-  window.openShortRequest = function (point = 'home', context = null) {
-    if (!pending && !sending && (entryPoint !== point || comparison !== context)) resetDraft(point, context);
+  function rememberFormTrigger(trigger = document.activeElement) {
+    if (panel.classList.contains('cc-form-hidden') && !panel.contains(document.activeElement)) {
+      formTrigger = trigger;
+    }
+  }
+
+  window.openShortRequest = function (point = 'home', context = null, vehicleId = null, trigger) {
+    rememberFormTrigger(trigger);
+    if (visitorDraftDeferred) {
+      visitorDraftDeferred = false;
+      restoreDraft(false);
+    }
+    if (!pending && !sending && !hasDraft) {
+      if (vehicleId && receipt.hidden && !comparison) entryPoint = point;
+      else if (vehicleId || entryPoint !== point || comparison !== context) resetDraft(point, context);
+    }
     prefillReferral();
     updateContactPreference();
     panel.classList.remove('cc-form-hidden');
     panel.classList.add('cc-reveal');
+    applyProfile();
+    if (hasDraft && !pending && !sending && context && comparison !== context) {
+      feedback.textContent = 'Un brouillon est ouvert. Termine-le ou efface-le pour partir de ce comparatif.';
+    }
+    if (vehicleId && (pending || sending)) {
+      if (choice !== vehicleId) feedback.textContent = 'Termine l’envoi en cours avant de choisir un autre véhicule.';
+    } else if (vehicleId && profileApplied && clientUser?.uid === auth.currentUser?.uid) {
+      populateVehicleChoices();
+      if (vehicles.has(vehicleId)) {
+        vehicleChoice.value = vehicleId;
+        if (choice !== vehicleId) showVehicle(vehicleId);
+      } else {
+        vehicleChoice.value = vehicles.has(choice) || choice === manual ? choice : '';
+        if (vehicleChoice.value !== choice) showVehicle(vehicleChoice.value);
+        feedback.textContent = 'Ce véhicule n’est plus dans ton profil. Tu peux en choisir un autre.';
+      }
+    }
     if (receipt.hidden) greazMeasure('concierge', 'flow_started');
     (receipt.hidden ? title : receiptTitle).focus({ preventScroll: true });
     panel.scrollIntoView({ block: 'center' });
   };
   window.closeShortRequest = function () {
+    const restoreFocus = panel.contains(document.activeElement);
     panel.classList.add('cc-form-hidden');
     panel.classList.remove('cc-reveal');
-    if (!pending && !sending) resetDraft('home', null);
+    if (editing) {
+      resetDraft('home', null);
+      restoreDraft();
+      panel.classList.add('cc-form-hidden');
+    } else if (hasDraft) persistDraft(false);
+    else if (!pending && !sending) resetDraft('home', null);
+    if (restoreFocus) {
+      const trigger = formTrigger?.tabIndex >= 0 && formTrigger.getClientRects().length
+        ? formTrigger : document.querySelector('.cc-open-btn');
+      trigger?.focus();
+    }
+    formTrigger = null;
   };
+  panel.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || event.defaultPrevented) return;
+    event.preventDefault();
+    ccCloseForm();
+  });
+  window.refreshShortRequestProfile = applyProfile;
+  window.resetShortRequestSession = resetShortRequestSession;
 })();
