@@ -1,7 +1,7 @@
 {
   "name": "Greaz — La mécanique, réinventée",
   "short_name": "Greaz",
-  "description": "Trouve un mécanicien ou un garage certifié près de chez toi au Québec. Prix transparents, avis vérifiés, réservation en ligne en 3 minutes.",
+  "description": "Trouve un garage au Québec, demande un rendez-vous et suis l’entretien de ton véhicule.",
   "start_url": "./index.html?pwa=1",
   "id": "./index.html",
   "scope": "./",
