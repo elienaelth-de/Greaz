@@ -75,8 +75,10 @@ function createRequestApi({ service, verifyToken, listOwnRequests, secret, now =
         const uid = await authenticatedUid(req.headers.authorization);
         const after = url.searchParams.get('after');
         const mode = url.searchParams.get('kind');
-        if ((after && !/^[\w-]{1,180}$/.test(after)) || (mode && mode !== 'appointments')) throw new ServiceError('FIELD_INVALID', 400);
-        return reply(200, await listOwnRequests(uid, { after, appointments:mode === 'appointments' }));
+        const pageSize = url.searchParams.get('size');
+        if ((after && !/^[\w-]{1,180}$/.test(after)) || (mode && mode !== 'appointments') ||
+            (pageSize !== null && !/^(?:[1-9]|1\d|20)$/.test(pageSize))) throw new ServiceError('FIELD_INVALID', 400);
+        return reply(200, await listOwnRequests(uid, { after, appointments:mode === 'appointments', size:pageSize === null ? 20 : Number(pageSize) }));
       }
       const requestPath = /^\/__test\/requests\/(status|manage|booking)\/([a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12})$/.exec(req.url);
       if (requestPath) {
@@ -131,7 +133,7 @@ function createLocalRequestApi({
   store = require('./local-store.cjs').createLocalStore(), secret = loadLocalSecret(), now = Date.now, readProfessional, notificationTransport
 } = {}) {
   const service = createRequestService({ store, secret, now, readProfessional });
-  async function listOwnRequests(uid, { after, appointments }) {
+  async function listOwnRequests(uid, { after, appointments, size = 20 }) {
     const collection = store.db.collection('requests_v1');
     let base = collection.where('ownership.client_uid', '==', uid);
     if (appointments) base = base.where('appointment.state', 'in', ['requested','pending','confirmed','completed','cancelled','failed']);
@@ -141,7 +143,6 @@ function createLocalRequestApi({
       if (cursor.data()?.ownership?.client_uid !== uid) throw new ServiceError('FIELD_INVALID', 400);
       query = query.startAfter(cursor);
     }
-    const size = 20;
     const docs = await query.limit(size + 1).get();
     const page = docs.docs.slice(0, size);
     const records = page.map(doc => doc.data()).filter(record => !record.deleted_at);

@@ -8,7 +8,7 @@ const source = (start,end) => html.slice(html.indexOf(start),html.indexOf(end,ht
 
 function element() {
   return {
-    children:[], attributes:{}, value:'', isConnected:true,
+    children:[], attributes:{}, dataset:{}, value:'', isConnected:true,
     get textContent() { return this.text || ''; },
     set textContent(text) { this.replaceChildren(); this.text = text; this.markup = ''; },
     get innerHTML() { return this.markup || ''; },
@@ -27,13 +27,19 @@ function element() {
 }
 
 function app(options = {}) {
-  const content = new Map(['acc-demandes','acc-rdvs','acc-history','dashboard-requests','dashboard-bookings','exp-list','exp-totals'].map(id => [id,element()]));
+  const content = new Map(['acc-demandes','acc-rdvs','acc-history','dashboard-requests','dashboard-bookings','exp-list','exp-totals']
+    .map(id => [id,Object.assign(element(),{ id })]));
+  for(const [key,label] of [['requests','Demandes'],['bookings','Rendez-vous à venir']]){
+    content.set('account-count-'+key,Object.assign(element(),{ dataset:{ label }, parentElement:element() }));
+  }
   const queries = [];
   const context = {
     document:{ createElement:element, getElementById:id => content.get(id) },
     GreazCivilDate:{ today:() => '2026-12-03' }, GreazEnvironment:{ local:true },
-    GreazDashboard:{ upcomingBookings:(local,linked) => local.concat(linked) },
+    GreazDashboard:require('../greaz-dashboard.js'),
+    GreazRequestProgress:require('../greaz-request-progress.js'),
     captureClientSession:() => ({ user:{ uid:'owner' } }), isClientSession:() => true, clientData:{},
+    requestDetailId:() => null,
     requestDisplay:request => ({ title:request.public_reference, description:'' }),
     requestProgressCard:title => Object.assign(element(),{ textContent:title }),
     renderTopAlertFromDate() {},
@@ -50,7 +56,8 @@ function app(options = {}) {
     } },
     ...options
   };
-  runInNewContext(source('async function firestorePage(', 'function requestProgressCard(') +
+  runInNewContext(source('function setAccountTabCount(', 'function updateAccountNavigation(') +
+    source('async function firestorePage(', 'function requestProgressCard(') +
     source('function loadClientDemandes(', 'function renderLoyaltyBalance(') +
     source('function loadClientRdvs(', 'function updateDashboardNextBooking(') +
     source('function expenseQuery(', 'function renderExpenseTotals('),context);
@@ -84,12 +91,15 @@ test('requests keep the valid source and retry only the source that failed', asy
   assert.match(controls.children[0].textContent,/Chargement/);
   await pending;
   assert.equal(content.get('dashboard-requests').textContent,'—');
+  assert.equal(content.get('account-count-requests').hidden,true);
   assert.doesNotMatch(rows.innerHTML,/Aucune demande/);
   assert.match(controls.children[0].textContent,/Impossible/);
   failed = false;
   await controls.children.find(child => child.textContent === 'Réessayer').onclick();
   assert.equal(legacyReads,1);
   assert.equal(content.get('dashboard-requests').textContent,'1');
+  assert.equal(content.get('account-count-requests').textContent,'1');
+  assert.equal(content.get('account-count-requests').parentElement.attributes['aria-label'],'Demandes · 1');
   assert.equal(rows.children[0].textContent,'GZ-test');
 });
 
@@ -110,6 +120,44 @@ test('appointments show the empty state only after all sources respond successfu
   await controls.children.find(child => child.textContent === 'Réessayer').onclick();
   assert.match(rows.innerHTML,/Aucun rendez-vous/);
   assert.equal(content.get('dashboard-bookings').textContent,'0');
+  assert.equal(content.get('account-count-bookings').hidden,false);
+  assert.equal(content.get('account-count-bookings').textContent,'0');
+});
+
+test('navigation indicates lower bounds without claiming a complete count', () => {
+  const { context,content } = app();
+  context.accountReadCount(content.get('dashboard-requests'),20,true);
+  const badge = content.get('account-count-requests');
+  assert.equal(badge.textContent,'≥20');
+  assert.equal(badge.parentElement.attributes['aria-label'],'Demandes · au moins 20');
+});
+
+test('the dashboard shows at most three requests and the dedicated page can load the next batch', async () => {
+  const reads = [];
+  const requests = Array.from({ length:6 },(_,i) => ({
+    state:'received', created_at:'2026-12-0'+(i+1), public_reference:'GZ-'+(i+1)
+  })).reverse();
+  const { context,content } = app({
+    GreazClaim:{ requestPage:async (user,options) => {
+      reads.push(options);
+      return options.after ? { requests:[requests.at(-1)], next:null }
+        : { requests:requests.slice(0,5), next:'cursor' };
+    } }
+  });
+  const surface = content.get('acc-demandes');
+  surface.dataset.preview = '';
+  await context.loadClientDemandes();
+  let [rows,controls] = surface.children;
+  assert.equal(rows.children[0].children.length,3);
+  assert.equal(rows.children[0].children[0].children[0].children[0].textContent,'GZ-6');
+  assert.equal(controls.children.length,0);
+  delete surface.dataset.preview;
+  await context.loadClientDemandes();
+  [rows,controls] = surface.children;
+  assert.equal(rows.children.length,5);
+  await controls.children.find(child => child.textContent === 'Afficher plus de demandes').onclick();
+  assert.equal(rows.children.length,6);
+  assert.deepEqual(reads.map(read => [read.size,read.after]),[[20,null],[8,null],[8,'cursor']]);
 });
 
 test('history keeps a successful date section when the other section fails', async () => {

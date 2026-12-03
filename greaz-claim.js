@@ -69,8 +69,13 @@
       <button type="button" class="signup-link" id="claim-later">Plus tard</button>`;
     element('claim-account').textContent = clientUser.email;
     element('claim-confirm').onclick = confirmClaim;
-    element('claim-later').onclick = () => { active = null; renderAccount(); };
+    element('claim-later').onclick = () => { active = null; showClaimDestination(); };
     return true;
+  }
+
+  function showClaimDestination(){
+    if(greazRoute() === 'mes-demandes') showAccountRoute('mes-demandes',true,true);
+    else renderAccount();
   }
 
   async function confirmClaim() {
@@ -97,7 +102,7 @@
         greazMeasure('claim', 'claim_confirmed');
         active = null;
         if (element('account-page').classList.contains('open')) {
-          renderAccount();
+          showClaimDestination();
           toast('Ta demande est rattachée à ton compte.', 'ok');
         }
         return;
@@ -124,7 +129,8 @@
     element('account-title').textContent = 'Retrouver une demande';
     element('account-body').innerHTML = `<form id="claim-form"><div class="ff"><label for="claim-proof">Lien privé de ta demande</label>
       <input id="claim-proof" type="text" autocomplete="off" required></div><p id="claim-entry-error" role="status"></p>
-      <button type="submit" class="btn-submit blue">Continuer</button><button type="button" class="signup-link" onclick="renderAccount()">Retour</button></form>`;
+      <button type="submit" class="btn-submit blue">Continuer</button><button type="button" class="signup-link" id="claim-back">Retour</button></form>`;
+    element('claim-back').onclick = () => { active = null; showClaimDestination(); };
     element('claim-form').onsubmit = event => {
       event.preventDefault();
       const proof = proofFrom(element('claim-proof').value);
@@ -133,14 +139,15 @@
         return;
       }
       active = { proof, prefill: null };
-      renderAccount();
+      showClaimDestination();
     };
   }
 
-  async function requestPage(user, { after, appointments } = {}) {
+  async function requestPage(user, { after, appointments, size } = {}) {
     const params = new URLSearchParams();
     if(after) params.set('after',after);
     if(appointments) params.set('kind','appointments');
+    if(size) params.set('size',String(size));
     const response = await sendClientRequest({ path:'/mine'+(params.size ? '?'+params : ''), user });
     if (!response.ok) {
       const code = response.status === 403 ? 'permission-denied' : response.status === 401 ? 'unauthenticated' : 'unavailable';

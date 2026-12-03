@@ -116,6 +116,12 @@ test('GZ-24 request cursors stay scoped to their owner across ties and deleted r
   assert.equal(records.length,46);
   assert.equal(new Set(records).size,46);
   assert.equal((await get('?after='+outside)).status,400);
+  const smaller = await (await get('?size=8')).json();
+  assert.ok(smaller.requests.length <= 8 && smaller.next);
+  const following = await (await get('?size=8&after='+smaller.next)).json();
+  const joined = [...smaller.requests,...following.requests].map(row => row.request_id);
+  assert.equal(new Set(joined).size,joined.length);
+  assert.equal((await get('?size=21')).status,400);
   const appointments = await (await get('?kind=appointments')).json();
   assert.ok(appointments.requests.every(row => row.appointment_state === 'confirmed'));
   assert.ok(appointments.next);

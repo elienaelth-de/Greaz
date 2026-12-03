@@ -76,11 +76,18 @@
       +'<div class="dashboard-actions">'+items.slice(2).join('')+'</div></section></div>';
   }
 
+  function bookingSummary(record, linked = false){
+    return linked ? { state:record.appointment_state, date:record.appointment_details?.date || record.appointment_preference?.date,
+      name:record.appointment_details?.garage || record.appointment_preference?.professional_name }
+      : { state:record.status, date:record.date, name:record.mechanic_name };
+  }
+  function isUpcomingBooking(item,today){
+    return ['en_attente','assigne','confirme','requested','pending','confirmed'].includes(item.state)
+      && typeof item.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(item.date) && item.date >= today;
+  }
   function upcomingBookings(legacy, linked, today){
-    return [...legacy.map(record => ({ state:record.status, date:record.date, name:record.mechanic_name })),
-      ...linked.map(record => ({ state:record.appointment_state, date:record.appointment_details?.date || record.appointment_preference?.date,
-        name:record.appointment_details?.garage || record.appointment_preference?.professional_name }))]
-      .filter(item => ['en_attente','assigne','confirme','requested','pending','confirmed'].includes(item.state) && item.date >= today)
+    return [...legacy.map(record => bookingSummary(record)), ...linked.map(record => bookingSummary(record,true))]
+      .filter(item => isUpcomingBooking(item,today))
       .sort((a,b) => a.date.localeCompare(b.date));
   }
   function chatStatus(record = {}){
@@ -137,6 +144,6 @@
     return { label:'Statut indisponible', detail:'Actualise le statut ou communique avec Greaz.' };
   }
 
-  root.GreazDashboard = { services, render, icon, upcomingBookings, chatStatus, profileSector, requestDefaultAddress, membershipDetails };
+  root.GreazDashboard = { services, render, icon, bookingSummary, isUpcomingBooking, upcomingBookings, chatStatus, profileSector, requestDefaultAddress, membershipDetails };
   if(typeof module === 'object' && module.exports) module.exports = root.GreazDashboard;
 })(globalThis);

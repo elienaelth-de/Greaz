@@ -134,7 +134,7 @@ test('claim measurements use the confirmed server response and keep retries in o
     AbortController, URLSearchParams, location:{ hash:'' }, GreazEnvironment:{ local:true },
     document:{ getElementById:id => id === 'claim-confirm' && !get('account-body').innerHTML?.includes('id="claim-confirm"') ? null : get(id) },
     clientUser:{ email:'client-private@example.test' }, captureClientSession:() => ({}),
-    isClientSession:() => true, renderAccount() {}, toast() {},
+    isClientSession:() => true, greazRoute:() => 'mon-espace', renderAccount() {}, toast() {},
     sendClientRequest:async () => responses.shift(),
     greazMeasure:(entry,event) => tracker.record(entry,event)
   });

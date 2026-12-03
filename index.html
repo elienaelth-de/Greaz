@@ -10,7 +10,7 @@
 <script src="greaz-session.js"></script>
 <script src="greaz-vehicles.js?v=4"></script>
 <script src="greaz-requests.js?v=3"></script>
-<script src="greaz-dashboard.js?v=11"></script>
+<script src="greaz-dashboard.js?v=12"></script>
 <script src="greaz-notification-links.js?v=1"></script>
 <script defer src="greaz-app-update.js?v=3"></script>
 <script async src="https://cdn.jsdelivr.net/npm/sweetalert2@11.26.26/dist/sweetalert2.all.min.js" integrity="sha384-YSynQEAHJheMtXcWX0UbcX9moVoO5lqUapIunmQ0nJIYuYW3CdpHh4ckF/Loiasx" crossorigin="anonymous"></script>
@@ -18,7 +18,7 @@
 <script src="greaz-local-signup.js?v=5"></script>
 <script src="greaz-local-vehicle.js?v=8"></script>
 <script src="greaz-local-transfer.js?v=2"></script>
-<script src="greaz-claim.js?v=8"></script>
+<script src="greaz-claim.js?v=9"></script>
 <script src="greaz-civil-date.js"></script>
 <script src="greaz-request-progress.js?v=10"></script>
 <script defer src="greaz-short-request.js?v=23"></script>
@@ -1255,9 +1255,6 @@ footer p{font-size:12.5px;color:var(--faint);line-height:1.7}
 .veh-card:hover{border-color:var(--line2);background:#fff}
 
 /* Demandes conciergerie en cours */
-.requests-heading{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:2px 12px;margin-bottom:10px}
-.requests-heading .acc-section{margin-bottom:0}
-.requests-heading .signup-link{padding-inline:0;text-align:left}
 .cdem{background:#fff;border:1px solid var(--line2);border-radius:16px;margin-bottom:12px;box-shadow:0 3px 10px rgba(23,26,32,.05);overflow:hidden}
 .cdem-header{display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:8px 14px;padding:14px 16px;background:#f8f9fc;border-bottom:1px solid var(--line)}
 .cdem-header>div{min-width:0}
@@ -1723,11 +1720,26 @@ body :is(button,a,input,textarea,select,summary,[tabindex]):focus-visible{outlin
       var(--greaz-hero-photo) center 40%/cover no-repeat;
   }
 }
-.account-page .account-page-header{display:flex;flex-wrap:wrap;align-items:center;gap:.65rem 1.25rem;margin-bottom:1.5rem;padding-bottom:1rem;border-bottom:1px solid var(--line)}
+.account-page .account-page-header{display:grid;gap:1rem;margin-bottom:1.25rem}
 .account-page h1{font:700 clamp(1.65rem,4vw,2.4rem)/1.2 var(--display);color:var(--white);margin:0}
 .account-page #account-title:focus{outline:none}
-.account-page .account-page-links{justify-content:flex-start;margin:.65rem 0 0;width:100%}
-.account-page .account-page-links [aria-current="page"]{background:var(--bluelt);border-color:var(--blue)}
+.account-page-links{display:flex;gap:.25rem;min-width:0;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin;scrollbar-color:#c8d4ed transparent;padding:.35rem;border:1px solid #e0e7f2;border-radius:15px;background:#fff;box-shadow:0 4px 14px #213b7910}
+.account-page-links[hidden]{display:none}
+.account-page-links a{--tab-color:#304c9e;--tab-tint:#edf2ff;display:inline-flex;flex:1 0 auto;align-items:center;justify-content:center;gap:.42rem;min-height:48px;padding:.25rem .6rem;border-radius:10px;color:#4b566b;font:650 .85rem var(--body);white-space:nowrap;text-decoration:none;transition:background-color .15s,color .15s}
+.account-page-links a[data-greaz-route="mes-demandes"]{--tab-color:#6840ad;--tab-tint:#f3edff}
+.account-page-links a[data-greaz-route="mes-rendez-vous"]{--tab-color:#8c4a00;--tab-tint:#fff2df}
+.account-page-links a[data-greaz-route="mes-vehicules"]{--tab-color:#087052;--tab-tint:#e8f6f0}
+.account-page-links a[data-greaz-route="historique"]{--tab-color:#11677b;--tab-tint:#e8f5f8}
+.account-page-links a[data-greaz-route="messages"]{--tab-color:#a22749;--tab-tint:#ffedf2}
+.account-page-links a[data-greaz-route="parametres"]{--tab-color:#455570;--tab-tint:#eef2f8}
+.account-tab-icon{display:grid;place-items:center;flex:none;width:1.55rem;height:1.55rem;border-radius:7px;background:var(--tab-tint);color:var(--tab-color)}
+.account-tab-icon svg{width:1rem;height:1rem;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.account-page-links a:hover{background:#f5f7fc;color:#192743}
+.account-page-links a[aria-current="page"]{background:var(--tab-tint);color:var(--tab-color);box-shadow:inset 0 -2px var(--tab-color)}
+.account-page-links a:focus-visible{outline:2px solid var(--blue2);outline-offset:-2px}
+.account-tab-count,.account-page-links .chat-count{display:inline-grid;place-items:center;flex:none;min-width:1.25rem;min-height:1.25rem;padding:0 .28rem;border-radius:99px;background:var(--tab-color);color:#fff;font-size:.67rem;font-weight:750;font-variant-numeric:tabular-nums}
+.account-page-links .chat-count{margin:0}
+.account-page-links .chat-count[hidden],.account-page-links .account-tab-count[hidden]{display:none}
 .greaz-quick-links[hidden]{display:none}
 .account-page #account-body:has(#auth-login-form,#s-short-form){max-width:34rem}
 .account-page :is(h2,[tabindex="-1"]){scroll-margin-top:5.5rem}
@@ -1769,11 +1781,7 @@ nav .mtab-btn{text-decoration:none}
 .greaz-confirmation .swal2-popup{border-radius:18px}
 .greaz-confirmation .swal2-title{font-family:var(--display)}
 .account-page:has(#account-body:not([hidden]) .dashboard-overview){max-width:1280px;padding-top:5rem}
-.account-page:has(#account-body:not([hidden]) .dashboard-overview) .account-page-header{margin-bottom:1rem;padding:0;border:0}
 .account-page:has(#account-body:not([hidden]) .dashboard-overview) .account-page-header h1{font-size:1.35rem}
-.account-page:has(#account-body:not([hidden]) .dashboard-overview) .account-page-links{gap:.4rem;margin:0}
-.account-page:has(#account-body:not([hidden]) .dashboard-overview) .account-page-links a{border-color:transparent;background:transparent;color:#455370}
-.account-page:has(#account-body:not([hidden]) .dashboard-overview) .account-page-links :is(a:hover,[aria-current="page"]){background:#e8eefc;color:#233f8c}
 .dashboard-membership{cursor:auto;transition:none}
 .dashboard-membership:hover{transform:none;box-shadow:0 5px 16px #203f8c2b}
 .dashboard-membership .acc-join-btn{display:inline-flex;align-items:center;min-height:44px;border:0;font-family:inherit;text-decoration:none}
@@ -1816,6 +1824,26 @@ nav .mtab-btn{text-decoration:none}
 .dashboard-action.booking:hover{background:#ddf1e9;border-color:#91cdb7}
 .dashboard-panels{align-items:start;margin-bottom:.75rem}
 .dashboard-panel{padding:clamp(.8rem,2vw,1.2rem)}
+.account-preview{list-style:none;margin:0;padding:0;border-top:1px solid #edf0f6}
+.account-preview-row{display:flex;align-items:center;justify-content:space-between;gap:.45rem .8rem;min-width:0;min-height:48px;padding:.6rem 0;border-bottom:1px solid #edf0f6;color:#192743;text-decoration:none}
+a.account-preview-row:hover{color:var(--blue2);text-decoration:underline}
+.account-preview-row strong{min-width:0;overflow-wrap:anywhere;font-size:.875rem}
+.account-preview-row span{flex:none;max-width:55%;padding:.24rem .5rem;border-radius:8px;background:#edf2ff;color:#304778;font-size:.73rem;text-align:center}
+.account-preview-link{display:inline-flex;align-items:center;min-height:44px;margin-top:.25rem;color:var(--blue2);font-size:.85rem;font-weight:700}
+.account-list-tools{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:.45rem;margin-bottom:1rem}
+.account-list-tools :is(a,button){display:inline-flex;align-items:center;min-height:44px;padding:.4rem .85rem;border:1px solid #d9e2f5;border-radius:10px;background:#fff;color:var(--blue2);font-weight:700;text-decoration:none}
+.account-list-tools :is(a,button):hover{background:var(--bluelt)}
+.account-list-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem;align-items:start}
+.account-list-cards .cdem{margin-bottom:0}
+.account-booking-group+.account-booking-group{margin-top:1.5rem}
+.account-booking-group h2{margin:0 0 .75rem;font:700 1.12rem var(--display);color:#17233b}
+.account-booking-group summary{min-height:44px;padding:.75rem .95rem;background:#eff3fa;border:1px solid #e1e7f2;border-radius:10px;color:#263f76;cursor:pointer}
+.account-booking-group summary h2{display:inline;margin:0;font-size:1rem;color:inherit}
+.account-booking-group details .account-list-cards{margin-top:.75rem}
+.account-list-controls{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem;margin-top:.75rem}
+.account-list-controls .signup-link{min-height:44px;padding:.5rem .75rem}
+.account-list-controls .acc-empty-mini{flex-basis:100%}
+@media(max-width:700px){.account-list-cards{grid-template-columns:1fr}}
 .account-settings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;align-items:start}
 .settings-card{display:grid;gap:.65rem;padding:clamp(1rem,2.6vw,1.5rem)}
 .settings-card h2{display:flex;align-items:center;gap:.55rem;font-size:1.08rem;margin:0}
@@ -1837,7 +1865,7 @@ nav .mtab-btn{text-decoration:none}
 .discovery-link strong{color:var(--blue2)}
 @media(max-width:620px){.account-settings{grid-template-columns:1fr}}
 .dashboard-panel .acc-section{margin:0 0 .85rem;gap:.65rem;flex-wrap:wrap}
-.dashboard-panel :is(.requests-heading,.dashboard-panel-heading) .acc-section{margin:0}
+.dashboard-panel .dashboard-panel-heading .acc-section{margin:0}
 .dashboard-panel-heading{display:flex;align-items:center;justify-content:space-between;gap:.65rem;margin-bottom:.85rem}
 .dashboard-panel .acc-empty{margin:0;background:#f6f8fc}
 .dashboard-panel .veh-card:last-child{margin-bottom:0}
@@ -1927,9 +1955,6 @@ nav .mtab-btn{text-decoration:none}
 .chat-compose button{min-height:44px;padding:8px 14px;border:0;border-radius:10px;background:var(--blue2);color:#fff;font:inherit;font-weight:650;cursor:pointer}
 .dashboard-workspace :is(.cc-form,.verifier-sec,.annuaire-section){margin:0 auto;max-width:100%}
 .dashboard-workspace .cc-form{width:100%}
-@media(min-width:960px){
-  .account-page:has(#account-body:not([hidden]) .dashboard-overview) .account-page-links{width:auto;margin-inline-start:auto}
-}
 @media(max-width:1060px){.nav-badge{display:none}}
 @media(max-width:850px){
   nav[aria-label="Navigation principale"]{padding-inline:max(1rem,env(safe-area-inset-left)) max(1rem,env(safe-area-inset-right));gap:.5rem}
@@ -1941,12 +1966,12 @@ nav .mtab-btn{text-decoration:none}
 @media(max-width:760px){.dashboard-actions{grid-template-columns:repeat(2,minmax(0,1fr))}.dashboard-panels{grid-template-columns:1fr}}
 @media(max-width:600px){
   .acc-hero,.dashboard-featured,.dashboard-vehicles{grid-template-columns:1fr}
-  .account-page .account-page-links{flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin;padding:.25rem .25rem .4rem}
-  .account-page .account-page-links a{white-space:nowrap;flex:none}
+  .account-page-links{padding:.25rem}
+  .account-page-links a{padding-inline:.55rem}
   .dashboard-vehicles .veh-banner{height:clamp(7.5rem,34vw,12rem)}
 }
 @media(max-width:440px){.dashboard-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.dashboard-actions{grid-template-columns:1fr}}
-@media(prefers-reduced-motion:reduce){.dashboard-stat,.dashboard-action{transition:none}}
+@media(prefers-reduced-motion:reduce){.dashboard-stat,.dashboard-action,.account-page-links a{transition:none}}
 @media(max-width:420px){.profile-edit-page .ff2{grid-template-columns:1fr}}
 @media(max-width:640px){
   .overlay{align-items:flex-start;padding-top:max(12px,env(safe-area-inset-top))}
@@ -2468,14 +2493,32 @@ nav .mtab-btn{text-decoration:none}
 <main class="account-page" id="account-page" aria-labelledby="account-title" hidden>
   <header class="account-page-header">
     <h1 id="account-title" tabindex="-1">Mon espace Greaz</h1>
-    <div class="account-page-links greaz-quick-links" role="navigation" aria-label="Dans mon espace" id="account-page-links" hidden>
-      <a id="account-link-mon-espace" href="#mon-espace" data-greaz-route="mon-espace">Tableau de bord</a>
-      <a id="account-link-mes-demandes" href="#mes-demandes" data-greaz-route="mes-demandes">Demandes</a>
-      <a id="account-link-mes-rendez-vous" href="#mes-rendez-vous" data-greaz-route="mes-rendez-vous">Rendez-vous</a>
-      <a id="account-link-mes-vehicules" href="#mes-vehicules" data-greaz-route="mes-vehicules">Véhicules</a>
-      <a id="account-link-historique" href="#historique" data-greaz-route="historique">Historique</a>
-      <a class="chat-route" id="account-link-messages" href="#messages" data-greaz-route="messages">Messages <span class="chat-count" data-chat-count hidden aria-hidden="true"></span></a>
-      <a id="account-link-parametres" href="#parametres" data-greaz-route="parametres">Paramètres</a>
+    <div class="account-page-links" role="navigation" aria-label="Dans mon espace" id="account-page-links" hidden>
+      <a id="account-link-mon-espace" href="#mon-espace" data-greaz-route="mon-espace">
+        <span class="account-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 3h7v7H3zm11 0h7v7h-7zM3 14h7v7H3zm11 0h7v7h-7z"/></svg></span>Tableau de bord
+      </a>
+      <a id="account-link-mes-demandes" href="#mes-demandes" data-greaz-route="mes-demandes">
+        <span class="account-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h9l3 3v15H6zM9 11h6m-6 4h6"/></svg></span>Demandes
+        <span class="account-tab-count" id="account-count-requests" data-label="Demandes" hidden aria-hidden="true"></span>
+      </a>
+      <a id="account-link-mes-rendez-vous" href="#mes-rendez-vous" data-greaz-route="mes-rendez-vous">
+        <span class="account-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 6h16v14H4zM8 3v6m8-6v6M4 11h16"/></svg></span>Rendez-vous
+        <span class="account-tab-count" id="account-count-bookings" data-label="Rendez-vous à venir" hidden aria-hidden="true"></span>
+      </a>
+      <a id="account-link-mes-vehicules" href="#mes-vehicules" data-greaz-route="mes-vehicules">
+        <span class="account-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 11l2-5h10l2 5M4 11h16v7H4zM7 18v2m10-2v2M7 14h2m6 0h2"/></svg></span>Véhicules
+        <span class="account-tab-count" id="account-count-vehicles" data-label="Véhicules" hidden aria-hidden="true"></span>
+      </a>
+      <a id="account-link-historique" href="#historique" data-greaz-route="historique">
+        <span class="account-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 1 2.4 6.1M3 4v8h8m1-5v5l3 2"/></svg></span>Historique
+      </a>
+      <a id="account-link-messages" href="#messages" data-greaz-route="messages">
+        <span class="account-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 4h16v12H9l-5 4zM8 9h8m-8 3h5"/></svg></span>Messages
+        <span class="chat-count" data-chat-count hidden aria-hidden="true"></span>
+      </a>
+      <a id="account-link-parametres" href="#parametres" data-greaz-route="parametres">
+        <span class="account-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16M8 4v4m8 2v4m-6 2v4"/></svg></span>Paramètres
+      </a>
     </div>
   </header>
   <div id="account-body"></div>
@@ -3891,7 +3934,6 @@ function ccRevealMap(address){
 }
 
 const greazAccountSections = {
-  'mes-demandes':'acc-requests-title', 'mes-rendez-vous':'acc-rdvs-title',
   'mes-vehicules':'acc-vehicles-title',
   entretien:'acc-vehicles-title',
   'evaluation-vehicule':'acc-value-title', recompenses:'acc-rewards-title'
@@ -3968,7 +4010,7 @@ function rentalRouteVehicle(route){
   return GreazVehicles.hasId({ vehicle_id:id }) ? id : null;
 }
 function isGreazAccountRoute(route){
-  return ['mon-espace','mon-profil','parametres','decouvrir','prix-carburant','location-auto','historique','messages','ajouter-vehicule'].includes(route) || Boolean(requestDetailId(route)) || Object.hasOwn(greazAccountSections, route) ||
+  return ['mon-espace','mes-demandes','mes-rendez-vous','mon-profil','parametres','decouvrir','prix-carburant','location-auto','historique','messages','ajouter-vehicule'].includes(route) || Boolean(requestDetailId(route)) || Object.hasOwn(greazAccountSections, route) ||
     Boolean(rentalRouteVehicle(route)) || Boolean(clientUser && greazToolRoute(route));
 }
 
@@ -3998,12 +4040,24 @@ function mtabSetActive(id){
   });
 }
 
+function setAccountTabCount(key,count,incomplete = false){
+  const badge = document.getElementById('account-count-'+key);
+  if(!badge) return;
+  badge.hidden = count == null || (incomplete && count === 0);
+  const number = badge.hidden ? '' : count.toLocaleString('fr-CA');
+  badge.textContent = number && incomplete ? '≥'+number : number;
+  if(badge.hidden) badge.parentElement.removeAttribute('aria-label');
+  else badge.parentElement.setAttribute('aria-label',badge.dataset.label+' · '+(incomplete ? 'au moins ' : '')+number);
+}
+
 function updateAccountNavigation(route){
   const links = document.getElementById('account-page-links');
   links.hidden = !clientData || !isGreazAccountRoute(route);
   for(const link of document.querySelectorAll('#account-page-links a, #nav-account-menu a')){
     const linkRoute = link.dataset.greazRoute;
-    if(linkRoute === route || (route === 'recompenses' && linkRoute === 'parametres')
+    const settingsTab = links.contains(link) && linkRoute === 'parametres' && route === 'mon-profil';
+    const vehiclesTab = linkRoute === 'mes-vehicules' && (['entretien','ajouter-vehicule'].includes(route) || rentalRouteVehicle(route));
+    if(linkRoute === route || settingsTab || vehiclesTab || (route === 'recompenses' && linkRoute === 'parametres')
       || (requestDetailId(route) && linkRoute === 'mes-demandes')) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   }
@@ -4024,6 +4078,12 @@ function showAccountRoute(route, jump, refresh = false){
     return;
   } else if(clientData){
     if(requestDetailId(route)) renderRequestDetail(route);
+    else if(route === 'mes-demandes' || route === 'mes-rendez-vous'){
+      if(route !== 'mes-demandes' || !GreazEnvironment.local || !GreazClaim.showAccountClaim()){
+        const list = document.getElementById('account-activity-list');
+        if(refresh || list?.dataset.route !== route) renderAccountActivity(route);
+      }
+    }
     else if(route === 'historique') renderHistoryView();
     else if(route === 'messages') renderClientMessages();
     else if(route === 'parametres' || route === 'recompenses'){
@@ -6827,6 +6887,7 @@ function setClientIdentity(user){
 
 function clearClientAccountState(uid){
   GreazAccess.dismissConfirmation?.();
+  for(const key of ['requests','bookings','vehicles']) setAccountTabCount(key,null);
   watchClientPoints(null);
   stopClientChatWatch();
   stopClientRdvWatch();
@@ -6994,6 +7055,7 @@ async function loadClientProfile(user){
       watchClientPoints(user);
     }
     clientProfileState = 'ready';
+    setAccountTabCount('vehicles',clientData.vehicles?.length || 0);
     updateNavAccount();
     renderHomeDashboard();
     if(GreazEnvironment.local) window.refreshShortRequestProfile?.();
@@ -7650,6 +7712,7 @@ function renderAccount(){
 
   var pts = clientData.points||0;
   var vehicles = clientData.vehicles||[];
+  setAccountTabCount('vehicles',vehicles.length);
   var member = isMember();
   var email = clientUser?.email || clientData.email || '';
 
@@ -7685,13 +7748,13 @@ function renderAccount(){
     +'<div id="home-top-alert"></div><div id="home-transfer-banner"></div>'
 
     +'<div class="dashboard-panels"><section class="dashboard-panel" aria-labelledby="acc-requests-title">'
-    +'<div class="requests-heading"><h2 class="acc-section" id="acc-requests-title" tabindex="-1">Mes demandes</h2>'
-    +(GreazEnvironment.local ? '<button type="button" class="signup-link" onclick="GreazClaim.enterProof()">Rattacher une demande</button>' : '')
-    +'</div>'
-    +'<div id="acc-demandes"><div class="acc-loading">Chargement...</div></div></section>'
+    +'<h2 class="acc-section" id="acc-requests-title">Demandes récentes</h2>'
+    +'<div id="acc-demandes" data-preview></div>'
+    +'<a class="account-preview-link" href="#mes-demandes" data-greaz-route="mes-demandes">Voir toutes mes demandes →</a></section>'
 
-    +'<section class="dashboard-panel" aria-labelledby="acc-rdvs-title"><h2 class="acc-section" id="acc-rdvs-title" tabindex="-1">Mes rendez-vous</h2>'
-    +'<div id="acc-rdvs"><div class="acc-loading">Chargement...</div></div></section></div>'
+    +'<section class="dashboard-panel" aria-labelledby="acc-rdvs-title"><h2 class="acc-section" id="acc-rdvs-title">Rendez-vous à venir</h2>'
+    +'<div id="acc-rdvs" data-preview></div>'
+    +'<a class="account-preview-link" href="#mes-rendez-vous" data-greaz-route="mes-rendez-vous">Voir tous mes rendez-vous →</a></section></div>'
 
     +'<section class="dashboard-panel dashboard-garage" aria-labelledby="acc-vehicles-title">'
     +'<div class="dashboard-panel-heading"><h2 class="acc-section" id="acc-vehicles-title" tabindex="-1">Mes véhicules</h2>'
@@ -7726,6 +7789,19 @@ function renderAccount(){
   renderVehicleValueCard();
   renderTopAlertFromKm();
   checkPendingTransferConfirmations();
+}
+
+function renderAccountActivity(route){
+  const requests = route === 'mes-demandes';
+  document.getElementById('account-title').textContent = requests ? 'Mes demandes' : 'Mes rendez-vous';
+  document.getElementById('account-body').innerHTML = '<div id="account-activity-list" data-route="'+(requests ? 'mes-demandes' : 'mes-rendez-vous')+'">'
+    +'<div class="account-list-tools">'
+    +(requests
+      ? (GreazEnvironment.local ? '<button type="button" onclick="GreazClaim.enterProof()">Rattacher une demande</button>' : '')
+        +'<a href="#soumission" data-greaz-route="soumission">Nouvelle demande</a>'
+      : '<a href="#carte" data-greaz-route="carte">Prendre rendez-vous</a>')
+    +'</div><div id="'+(requests ? 'acc-demandes' : 'acc-rdvs')+'"></div></div>';
+  return requests ? loadClientDemandes() : loadClientRdvs();
 }
 
 function renderSettingsMembership(membership, loading = false){
@@ -8790,11 +8866,17 @@ function markAccountSectionStale(kind){
 function refreshVisibleAccountReads(kind){
   if(!clientData || document.getElementById('account-page').hidden || document.getElementById('account-body').hidden) return;
   const visible = id => document.getElementById(id)?.getClientRects().length;
-  if((!kind || kind === 'requests') && visible('acc-demandes')) loadClientDemandes();
+  const activityList = document.getElementById('account-activity-list');
+  if((!kind || kind === 'requests') && visible('acc-demandes')){
+    if(!activityList) loadClientDemandes();
+    else if(kind) markAccountReadStale(document.getElementById('acc-demandes'),'Tes demandes ont pu changer. Actualise la liste pour voir les dernières mises à jour.');
+  }
   if((!kind || kind === 'appointments') && visible('acc-rdvs')){
     const appointments = document.getElementById('acc-rdvs');
     if(appointments.querySelector('form')){
       markAccountReadStale(appointments,'Les rendez-vous ont pu changer. Termine ta modification avant d’actualiser la liste.');
+    } else if(activityList){
+      if(kind) markAccountReadStale(appointments,'Tes rendez-vous ont pu changer. Actualise la liste pour voir les dernières mises à jour.');
     } else loadClientRdvs();
   }
   if(!kind || kind === 'history'){
@@ -9026,11 +9108,15 @@ function accountReadCount(metric,count,incomplete){
   metric.textContent = incomplete && !count ? '—' : (incomplete ? '≥ ' : '') + count.toLocaleString('fr-CA');
   if(incomplete) metric.setAttribute('title','Résultats incomplets');
   else metric.removeAttribute('title');
+  if(metric.id === 'dashboard-requests') setAccountTabCount('requests',count,incomplete);
+  else if(metric.id === 'dashboard-bookings') setAccountTabCount('bookings',count,incomplete);
 }
 
 function mountAccountPages({ container, session, sources, loadingLabel, failedLabel, moreLabel, refresh, render }){
   const content = document.createElement('div');
   const controls = document.createElement('div');
+  controls.className = 'account-list-controls';
+  const preview = container.dataset?.preview !== undefined;
   container.replaceChildren(content,controls);
   const active = () => content.isConnected && isClientSession(session);
   const streams = sources.map(fetch => ({ fetch, items:[], next:null, failed:false }));
@@ -9070,21 +9156,54 @@ function mountAccountPages({ container, session, sources, loadingLabel, failedLa
       addPageControl(controls,'Réessayer',() => load(failed));
     }
     const more = streams.filter(stream => stream.next && !stream.failed);
-    if(more.length) addPageControl(controls,moreLabel,() => load(more));
-    if(!failed.length) addPageControl(controls,'Actualiser la liste',refresh);
+    if(!preview && more.length) addPageControl(controls,moreLabel,() => load(more));
+    if(!preview && !failed.length) addPageControl(controls,'Actualiser la liste',refresh);
   }
 
   return load(streams);
 }
 
-async function accountDocumentPage(query, cursor){
-  const page = await accountFirestorePage(query,cursor);
+function renderAccountPreview(container,rows,emptyLabel){
+  if(!rows.length){
+    container.replaceChildren();
+    if(emptyLabel) accountReadNotice(container,emptyLabel);
+    return;
+  }
+  const list = document.createElement('ul');
+  list.className = 'account-preview';
+  for(const item of rows.slice(0,3)){
+    const entry = document.createElement('li');
+    const row = document.createElement(item.route ? 'a' : 'div');
+    row.className = 'account-preview-row';
+    if(item.route){
+      row.href = '#'+item.route;
+      row.dataset.greazRoute = item.route;
+    }
+    const title = document.createElement('strong');
+    title.textContent = item.title;
+    const meta = document.createElement('span');
+    meta.textContent = item.meta;
+    row.append(title,meta);
+    entry.append(row);
+    list.append(entry);
+  }
+  container.replaceChildren(list);
+}
+
+function requestListDate(record){
+  const value = record.created_at;
+  if(typeof value === 'number' && Number.isFinite(value)) return value;
+  return (typeof value?.toMillis === 'function' ? value.toMillis() : Date.parse(value)) || 0;
+}
+
+async function accountDocumentPage(query, cursor, size){
+  const page = await accountFirestorePage(query,cursor,size);
   return { items:page.docs.map(doc => ({ ...doc.data(), id:doc.id })), next:page.next };
 }
 
-async function accountRequestPage(user, after, appointments = false){
+async function accountRequestPage(user, after, appointments = false, size){
   if(!GreazEnvironment.local) return { items:[], next:null };
-  const page = await GreazClaim.requestPage(user,{after,appointments});
+  const page = await GreazClaim.requestPage(user,{after,appointments,size});
   if(!Array.isArray(page?.requests)) throw new Error('Liste de demandes indisponible.');
   return { items:page.requests, next:page.next };
 }
@@ -9341,42 +9460,38 @@ function loadClientDemandes(targetId){
   const el = document.getElementById(targetId || 'acc-demandes');
   if(!el || !session.user || !isClientSession(session)) return;
   const user = session.user;
+  const preview = el.dataset?.preview !== undefined;
+  const size = preview ? 20 : 8;
   const legacy = db.collection('leads').where('client_uid','==',user.uid).orderBy('created_at','desc');
   const metric = document.getElementById('dashboard-requests');
   if(metric) accountReadCount(metric,0,true);
 
-  function renderCards(listContainer,list,newRequests){
-    var cards = newRequests.map(function(request){
-      const { title, description } = requestDisplay(request);
-      return requestProgressCard(title, request.public_reference, request, async function(){
-        var current = await GreazRequestProgress.fetchStatus(request.request_id, user);
+  function renderCard(item){
+    const { record, linked, title, description, summary } = item;
+    if(linked){
+      return requestProgressCard(title, record.public_reference, record, async function(){
+        var current = await GreazRequestProgress.fetchStatus(record.request_id, user);
         return isClientSession(session) ? current : null;
-      }, description, request.vehicle_label || null, user, function(){
+      }, description, record.vehicle_label || null, user, function(){
         if(!el.isConnected || !isClientSession(session)) return;
         loadClientDemandes(targetId);
         toast('Demande supprimée.', 'ok');
       });
-    });
-    list.forEach(function(record){
-      var problem = typeof record.problem === 'string' && record.problem !== 'Non précisé' ? record.problem : '';
-      var title = problem && problem.length <= 60 ? problem : 'Demande';
-      var description = [problem.length > 60 ? problem : '', record.description].filter(Boolean).join('\n');
-      var vehicle = record.vehicle_label || [record.vehicle_year, record.vehicle_make, record.vehicle_model].filter(Boolean).join(' ');
-      var details = [vehicle, record.address].filter(Boolean).join(' · ');
-      cards.push(requestProgressCard(title, record.booking_code, GreazRequestProgress.fromLegacyRequest(record), async function(){
-        var snapshot = await db.collection('leads').doc(record.id).get({ source:'server' });
-        if(!isClientSession(session)) return null;
-        var current = snapshot.data();
-        if(current?.client_uid !== user.uid) throw new Error('Demande indisponible');
-        return GreazRequestProgress.fromLegacyRequest(current);
-      }, description, details));
-    });
-    listContainer.replaceChildren(...cards);
+    }
+    const vehicle = record.vehicle_label || [record.vehicle_year, record.vehicle_make, record.vehicle_model].filter(Boolean).join(' ');
+    const details = [vehicle, record.address].filter(Boolean).join(' · ');
+    return requestProgressCard(title, record.booking_code, summary, async () => {
+      const snapshot = await db.collection('leads').doc(record.id).get({ source:'server' });
+      if(!isClientSession(session)) return null;
+      const current = snapshot.data();
+      if(current?.client_uid !== user.uid) throw new Error('Demande indisponible');
+      return GreazRequestProgress.fromLegacyRequest(current);
+    }, description, details);
   }
 
   return mountAccountPages({
     container:el, session,
-    sources:[cursor => accountDocumentPage(legacy,cursor), cursor => accountRequestPage(user,cursor)],
+    sources:[cursor => accountDocumentPage(legacy,cursor,size), cursor => accountRequestPage(user,cursor,false,size)],
     loadingLabel:'Chargement des demandes…', failedLabel:'Impossible de charger toutes les demandes pour le moment.',
     moreLabel:'Afficher plus de demandes', refresh:() => loadClientDemandes(targetId),
     render(content, [older,recent]){
@@ -9384,12 +9499,36 @@ function loadClientDemandes(targetId){
       const failed = older.failed || recent.failed;
       const incomplete = Boolean(failed || older.next || recent.next);
       accountReadCount(metric,count,incomplete);
+      if(!metric) setAccountTabCount('requests',count,incomplete);
       if(!count){
-        content.innerHTML = failed ? '' : '<div class="acc-empty"><div class="acc-empty-t">Aucune demande en cours</div>'
+        content.className = '';
+        content.replaceChildren();
+        if(failed) return;
+        if(incomplete || preview){
+          accountReadNotice(content,incomplete ? 'Aucune demande dans le lot chargé.' : 'Aucune demande enregistrée.');
+          return;
+        }
+        content.innerHTML = '<div class="acc-empty"><div class="acc-empty-t">Aucune demande enregistrée</div>'
           +'<button class="acc-empty-btn" onclick="ccScrollToForm(\'account\')">Décris ton problème →</button></div>';
         return;
       }
-      renderCards(content,older.items,recent.items);
+      const combined = [...recent.items.map(record => ({ record, linked:true, summary:record, ...requestDisplay(record) })),
+        ...older.items.map(record => {
+          const problem = typeof record.problem === 'string' && record.problem !== 'Non précisé' ? record.problem : '';
+          return { record, linked:false, summary:GreazRequestProgress.fromLegacyRequest(record),
+            title:problem && problem.length <= 60 ? problem : 'Demande',
+            description:[problem.length > 60 ? problem : '', record.description].filter(Boolean).join('\n') };
+        })].sort((a,b) => requestListDate(b.record)-requestListDate(a.record));
+      if(preview){
+        renderAccountPreview(content,combined.slice(0,3).map(({ record, title, summary }) => {
+          const route = 'demande/'+record.request_id;
+          return { title, meta:GreazRequestProgress.describeRequest(summary).label,
+            route:requestDetailId(route) ? route : 'mes-demandes' };
+        }));
+        return;
+      }
+      content.className = 'account-list-cards';
+      content.replaceChildren(...combined.map(renderCard));
     }
   });
 }
@@ -9603,10 +9742,13 @@ function loadClientRdvs(targetId){
   if(!el || !session.user || !isClientSession(session)) return;
   const metric = document.getElementById('dashboard-bookings');
   const next = document.getElementById('dashboard-next-booking');
+  const preview = el.dataset?.preview !== undefined;
+  const size = preview ? 20 : 8;
   if(metric) accountReadCount(metric,0,true);
   if(next) updateDashboardNextBooking(next,null);
   const email = clientData?.email;
   if(!GreazEnvironment.local && !email){
+    setAccountTabCount('bookings',null);
     el.replaceChildren();
     accountReadNotice(el,'Impossible de charger tes rendez-vous sans le courriel du profil.',true);
     return;
@@ -9615,37 +9757,89 @@ function loadClientRdvs(targetId){
   const base = db.collection('appointments').where(GreazEnvironment.local ? 'client_uid' : 'client_email','==',GreazEnvironment.local ? session.user.uid : email);
   const upcoming = base.where('date','>=',today).orderBy('date');
   const past = base.where('date','<',today).orderBy('date','desc');
+  const emptyPast = () => ({ items:[], next:null });
 
   return mountAccountPages({
     container:el, session,
-    sources:[cursor => accountDocumentPage(upcoming,cursor), cursor => accountDocumentPage(past,cursor),
-      cursor => accountRequestPage(session.user,cursor,true)],
+    sources:[cursor => accountDocumentPage(upcoming,cursor,size), preview ? emptyPast : cursor => accountDocumentPage(past,cursor,size),
+      cursor => accountRequestPage(session.user,cursor,true,size)],
     loadingLabel:'Chargement des rendez-vous…', failedLabel:'Impossible de charger tous les rendez-vous pour le moment.',
     moreLabel:'Afficher plus de rendez-vous', refresh:() => loadClientRdvs(targetId),
     render(cards,[future,older,linked],active){
-      const upcomingIncomplete = Boolean(future.failed || older.failed || linked.failed || future.next || linked.next);
+      const upcomingIncomplete = Boolean(future.failed || linked.failed || future.next || linked.next);
       const bookings = GreazDashboard.upcomingBookings(future.items,linked.items,today);
       accountReadCount(metric,bookings.length,upcomingIncomplete);
+      if(!metric) setAccountTabCount('bookings',bookings.length,upcomingIncomplete);
       if(next) updateDashboardNextBooking(next,bookings[0],upcomingIncomplete);
+      if(preview){
+        const emptyLabel = future.failed || linked.failed ? '' : upcomingIncomplete
+          ? 'Aucun rendez-vous à venir dans le lot chargé.' : 'Aucun rendez-vous à venir.';
+        renderAccountPreview(cards,bookings.slice(0,3).map(booking => ({
+          title:booking.name || 'Rendez-vous', meta:fmtRdvDate(booking.date), route:'mes-rendez-vous'
+        })),emptyLabel);
+        return;
+      }
       const count = future.items.length + older.items.length + linked.items.length;
       if(!count){
-        cards.innerHTML = future.failed || older.failed || linked.failed ? '' : '<div class="acc-empty">'
+        cards.replaceChildren();
+        if(future.failed || older.failed || linked.failed) return;
+        if(future.next || older.next || linked.next){
+          accountReadNotice(cards,'Aucun rendez-vous dans le lot chargé.');
+          return;
+        }
+        cards.innerHTML = '<div class="acc-empty">'
           +'<div class="acc-empty-t">Aucun rendez-vous encore</div>'
           +'<div class="acc-empty-d">Tes demandes de rendez-vous et leurs confirmations apparaîtront ici.</div></div>';
         return;
       }
-      const legacyCards = future.items.concat(older.items).map(record => bookingCard(record,session,(card,message) => {
-        if(!active()) return;
-        loadClientRdvs(targetId);
-        document.getElementById('acc-rdvs-title')?.focus();
-        toast(message,'ok');
-      }));
-      const linkedCards = linked.items.map(request => requestProgressCard('Rendez-vous',request.public_reference,request,
-        async () => {
-          const current = await GreazRequestProgress.fetchStatus(request.request_id,session.user);
-          return active() ? current : null;
-        },null,request.vehicle_label || null,session.user,null,true));
-      cards.replaceChildren(...linkedCards,...legacyCards);
+      function legacyCard(record){
+        return bookingCard(record,session,(card,message) => {
+          if(!active()) return;
+          loadClientRdvs(targetId);
+          document.getElementById('account-title')?.focus();
+          toast(message,'ok');
+        });
+      }
+      function linkedCard(request){
+        return requestProgressCard('Rendez-vous',request.public_reference,request,
+          async () => {
+            const current = await GreazRequestProgress.fetchStatus(request.request_id,session.user);
+            return active() ? current : null;
+          },null,request.vehicle_label || null,session.user,null,true);
+      }
+      const combined = [...future.items.concat(older.items).map(record => ({
+        booking:GreazDashboard.bookingSummary(record), card:() => legacyCard(record)
+      })), ...linked.items.map(record => ({
+        booking:GreazDashboard.bookingSummary(record,true), card:() => linkedCard(record)
+      }))];
+      const due = [], other = [];
+      for(const item of combined){
+        (GreazDashboard.isUpcomingBooking(item.booking,today) ? due : other).push(item);
+      }
+      const date = item => typeof item.booking.date === 'string' ? item.booking.date : '';
+      due.sort((a,b) => date(a).localeCompare(date(b)));
+      other.sort((a,b) => date(b).localeCompare(date(a)));
+      const historyOpen = cards.querySelector('details')?.open ?? !due.length;
+      cards.replaceChildren();
+      for(const [heading,items,historical] of [['À venir',due,false],['Historique et autres rendez-vous',other,true]]){
+        if(!items.length) continue;
+        const group = document.createElement('section');
+        group.className = 'account-booking-group';
+        const title = document.createElement('h2');
+        title.textContent = heading;
+        const list = document.createElement('div');
+        list.className = 'account-list-cards';
+        list.append(...items.map(item => item.card()));
+        if(historical){
+          const details = document.createElement('details');
+          details.open = historyOpen;
+          const summary = document.createElement('summary');
+          summary.append(title);
+          details.append(summary,list);
+          group.append(details);
+        } else group.append(title,list);
+        cards.append(group);
+      }
     }
   });
 }

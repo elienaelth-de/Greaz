@@ -54,6 +54,7 @@ function harness() {
     stopClientRdvWatch: () => stops.push('rdv'), stopClientHistoryWatch: () => stops.push('history'),
     closeChatDrawer() {}, stopGasSlideshow: () => stops.push('gas'), stopEvSlideshow: () => stops.push('ev'),
     clearClientNotifBadge() {}, ccStopMic() {}, resetLegacyRequestForm() {}, bindLegacyDraftScope() {},
+    setAccountTabCount: (key,count) => stops.push(['badge',key,count]),
     updateNavAccount() {}, renderHomeDashboard() {}, toast() {}, clientProfileLoadVersion: 0,
     greazRoute: () => 'mon-espace',
     navigateGreaz(route) { navigation.push(route); location.hash = '#' + route; },
@@ -103,6 +104,8 @@ test('logout removes account data before Firebase finishes and rejects delayed w
   assert.equal(h.node('home-dash-body').textContent, '');
   assert.equal(h.node('chat-input').value, '');
   assert.deepEqual(Array.from(h.context._clientExpenses), []);
+  assert.deepEqual(h.stops.filter(item => item[0] === 'badge'),
+    [['badge','requests',null],['badge','bookings',null],['badge','vehicles',null]]);
   assert.ok(h.stops.some(item => Array.isArray(item) && item[0] === 'draft' && item[1] === h.A.uid));
   for (const name of ['points', 'chat', 'rdv', 'history', 'gas', 'ev', 'push', 'claim', 'timer']) assert.ok(h.stops.includes(name), name);
   h.finishSignOut();
