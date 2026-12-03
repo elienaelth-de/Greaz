@@ -19,15 +19,18 @@ test('lazy resources share one request and can be retried after a network failur
     }
   );
   const url = 'https://fixture.example/leaflet.css';
-  const first = load(url, true);
+  const integrity = 'sha384-' + 'a'.repeat(64);
+  const first = load(url, true, integrity);
   assert.equal(load(url, true), first);
   assert.equal(nodes.length, 1);
   assert.equal(nodes[0].tag, 'link');
   assert.equal(nodes[0].href, url);
+  assert.equal(nodes[0].integrity, integrity);
+  assert.equal(nodes[0].crossOrigin, 'anonymous');
   nodes[0].onerror();
   await assert.rejects(first, /Ressource indisponible/);
   assert.equal(nodes[0].removed, true);
-  const retry = load(url, true);
+  const retry = load(url, true, integrity);
   nodes[1].onload();
   await retry;
   assert.equal(load(url, true), retry);

@@ -3,6 +3,8 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const { createServer } = require('../scripts/dev-server.cjs');
+const { simulatedJsonLimit, uploadEnvelopeLimit } = require('../scripts/local-security.cjs');
+const { request } = require('node:http');
 const { emulatorHost } = require('../scripts/seed-local.cjs');
 const source = fs.readFileSync(require('node:path').join(__dirname, '../greaz-environment.js'), 'utf8');
 
@@ -89,6 +91,10 @@ test('local server restricts connections, file access and service destinations',
   const csp = page.headers.get('content-security-policy');
   assert.match(csp, /connect-src 'self' http:\/\/127\.0\.0\.1:8080 http:\/\/127\.0\.0\.1:9099 ws:\/\/127\.0\.0\.1:8080;/);
   assert.match(csp, /worker-src 'none'/);
+  assert.match(csp, /frame-ancestors 'none'/);
+  assert.equal(page.headers.get('x-frame-options'), 'DENY');
+  assert.equal(page.headers.get('x-content-type-options'), 'nosniff');
+  assert.equal(page.headers.get('referrer-policy'), 'strict-origin-when-cross-origin');
   assert.doesNotMatch(csp.split('connect-src ')[1].split(';')[0], /googleapis|supabase|emailjs/);
   const homepage = await page.text();
   const simulator = await (await fetch(origin + '/greaz-entretien.html')).text();
@@ -103,7 +109,9 @@ test('local server restricts connections, file access and service destinations',
   }
   assert.equal((await fetch(`${origin}/docs/GREAZ-SUIVI-CONSOLIDE-FR.md`)).status, 404);
   assert.equal((await fetch(`${origin}/sw.js`)).status, 404);
-  assert.equal((await fetch(`${origin}/.git/config`)).status, 404);
+  const missing = await fetch(`${origin}/.git/config`);
+  assert.equal(missing.status, 404);
+  assert.equal(missing.headers.get('content-security-policy'), csp);
   assert.equal((await fetch(`${origin}/__live/garages`, { method: 'POST' })).status, 405);
   assert.equal((await fetch(`${origin}/__live/clients`)).status, 404);
   for (const path of ['garages', 'garages', 'partners']) {
@@ -113,6 +121,75 @@ test('local server restricts connections, file access and service destinations',
   assert.equal((await fetch(`${origin}/__test/services/email`, { method: 'POST', body: '{}' })).status, 200);
   assert.equal((await fetch(`${origin}/__test/services/upload-file`, { method: 'POST' })).status, 501);
   assert.match(await (await fetch(`${origin}/__test/payment`)).text(), /Aucun paiement/);
+});
+
+test('local proxy quotas reset and report aggregate rejection counts only', async t => {
+  let now = 15_000;
+  let upstreamCalls = 0;
+  const alerts = [];
+  const server = createServer({
+    securityClock: () => now,
+    reportSecurityAlert: alert => alerts.push(alert),
+    fetchNearby: async () => {
+      upstreamCalls++;
+      return Response.json({ ok:true, stations:[] });
+    }
+  });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  const origin = 'http://127.0.0.1:' + server.address().port + '/__test/services/';
+  const query = '?lat=46.814&lng=-71.208';
+  for (let index = 0; index < 30; index++) {
+    assert.equal((await fetch(origin + 'nearby-gas-prices' + query)).status, 200);
+  }
+  for (let index = 0; index < 6; index++) {
+    const response = await fetch(origin + 'nearby-gas-prices' + query);
+    assert.equal(response.status, 429);
+    assert.equal(response.headers.get('retry-after'), '45');
+    assert.deepEqual(await response.json(), { error:'RATE_LIMITED' });
+  }
+  assert.equal(upstreamCalls, 30);
+  assert.deepEqual(alerts, [{ surface:'services', status:429, count:5, windowSeconds:60 }]);
+  assert.equal((await fetch(origin + 'nearby-ev-charging' + query)).status, 200);
+  now = 60_000;
+  assert.equal((await fetch(origin + 'nearby-gas-prices' + query)).status, 200);
+  assert.equal(upstreamCalls, 32);
+});
+
+test('local service simulations reject oversized declared and streamed bodies', async t => {
+  const server = createServer({ pwa:true });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  const origin = 'http://127.0.0.1:' + server.address().port;
+  const page = await fetch(origin);
+  assert.match(page.headers.get('content-security-policy'), /worker-src 'self'/);
+  const services = origin + '/__test/services/';
+  const upload = await new Promise((resolve, reject) => {
+    const req = request(services + 'upload-file', {
+      method:'POST', headers:{ 'Content-Length': uploadEnvelopeLimit + 1 }
+    }, response => {
+      response.resume();
+      response.on('end', () => resolve(response));
+      response.on('error', reject);
+    });
+    req.on('error', reject);
+    req.end();
+  });
+  assert.equal(upload.statusCode, 413);
+  assert.equal(upload.headers.connection, 'close');
+  const stream = new ReadableStream({
+    start(controller) {
+      controller.enqueue(new Uint8Array(simulatedJsonLimit));
+      controller.enqueue(new Uint8Array(1));
+      controller.close();
+    }
+  });
+  const rejected = await fetch(services + 'email', { method:'POST', body:stream, duplex:'half' });
+  assert.equal(rejected.status, 413);
+  assert.deepEqual(await rejected.json(), { error:'PAYLOAD_TOO_LARGE' });
+  assert.equal((await fetch(services + 'email')).status, 405);
+  assert.deepEqual(await (await fetch(services + 'email', { method:'POST', body:'{}' })).json(),
+    { simulated:true, service:'email' });
 });
 
 test('local station searches only forward rounded coordinates to the two read-only services', async t => {

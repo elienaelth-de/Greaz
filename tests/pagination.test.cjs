@@ -39,13 +39,17 @@ test('bounded document listeners start once, unsubscribe, and ignore stale data 
   const source = readFileSync('index.html','utf8');
   const listeners = [];
   const alerts = [];
+  const refreshes = [];
+  const stale = [];
   let currentSession = 1;
   const scope = vm.createContext({
     GreazCivilDate: require('../greaz-civil-date.js'),
     GreazEnvironment:{local:true},
     clientUser:{uid:'a'},
-    captureClientSession:() => currentSession,
-    isClientSession:session => session === currentSession,
+    captureClientSession:() => ({ epoch:currentSession, user:scope.clientUser }),
+    isClientSession:session => session.epoch === currentSession,
+    refreshVisibleAccountReads:kind => refreshes.push(kind),
+    markAccountSectionStale:kind => stale.push(kind),
     bumpClientNotif:(title,detail) => alerts.push([title,detail]),
     db:{collection(name){
       const bounds = [];
@@ -53,7 +57,7 @@ test('bounded document listeners start once, unsubscribe, and ignore stale data 
         where(field,op,value){ bounds.push([field,op,value]); return this; },
         orderBy(field,dir){ bounds.push([field,dir]); return this; },
         limit(size){ bounds.push(size); return this; },
-        onSnapshot(send){ const watch = {name,bounds,send,stops:0}; listeners.push(watch); return () => watch.stops++; }
+        onSnapshot(options,send,fail){ assert.equal(options.includeMetadataChanges,true); const watch = {name,bounds,send,fail,stops:0}; listeners.push(watch); return () => watch.stops++; }
       };
     }}
   });
@@ -66,7 +70,7 @@ test('bounded document listeners start once, unsubscribe, and ignore stale data 
   assert.equal(appointments.bounds.at(-1),40);
   assert.equal(history.bounds.at(-1),20);
   const change = (id, value, type = 'added') => ({type,doc:{id,data:() => value}});
-  const snap = (...changes) => ({docChanges:() => changes});
+  const snap = (...changes) => ({docs:changes.map(change => change.doc),docChanges:() => changes});
   const timestamp = n => ({toMillis:() => n});
   appointments.send(snap(change('r',{status:'en_attente'})));
   history.send(snap(change('old',{created_at:timestamp(5)})));
@@ -74,6 +78,13 @@ test('bounded document listeners start once, unsubscribe, and ignore stale data 
   appointments.send(snap(change('r',{status:'confirme'},'modified')));
   history.send(snap(change('older',{created_at:timestamp(4)}),change('new',{created_at:timestamp(6)})));
   assert.equal(alerts.length,2);
+  assert.deepEqual(refreshes,['appointments','history']);
+  appointments.send({ ...snap(change('r',{status:'en_attente'},'modified')), metadata:{ fromCache:true } });
+  history.send({ ...snap(change('draft',{created_at:timestamp(7)})), metadata:{ hasPendingWrites:true } });
+  assert.deepEqual(refreshes,['appointments','history']);
+  assert.deepEqual(stale,['appointments']);
+  appointments.send(snap());
+  assert.deepEqual(refreshes,['appointments','history','appointments']);
   scope.stopClientRdvWatch();
   scope.stopClientHistoryWatch();
   currentSession++;

@@ -3,16 +3,17 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const { anonKey, functionsUrl } = require('../greaz-supabase-config.js');
 const { listLiveDirectory, readLiveProfessional } = require('../server/live-directory.cjs');
+const { createLocalSecurity, drainSimulation, uploadEnvelopeLimit, simulatedJsonLimit } = require('./local-security.cjs');
 const { localQuotes, renderLocalAdmin } = require('../server/local-admin.cjs');
 const ROOT = path.resolve(__dirname, '..');
 const PUBLIC = new Set(['index.html', 'greaz-entretien.html', 'greaz-environment.js', 'greaz-supabase-config.js', 'greaz-metrics.js', 'greaz-short-request.js', 'greaz-local-signup.js', 'greaz-local-vehicle.js', 'greaz-local-transfer.js', 'greaz-claim.js', 'greaz-request-progress.js', 'greaz-civil-date.js', 'greaz-drafts.js', 'greaz-delivery-ui.js', 'greaz-contact.js', 'greaz-requests.js', 'greaz-session.js', 'greaz-vehicles.js', 'greaz-dashboard.js', 'greaz-app-update.js', 'greaz-notification-links.js', 'greaz-accessibility.js', 'manifest.json', 'icon-192.png', 'icon-512.png', 'icon-512-maskable.png']);
-const CSP = "default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' http://127.0.0.1:8080 http://127.0.0.1:9099 ws://127.0.0.1:8080; frame-src 'none'; form-action 'self'; worker-src 'none'; object-src 'none'; base-uri 'self'";
+const CSP = "default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' http://127.0.0.1:8080 http://127.0.0.1:9099 ws://127.0.0.1:8080; frame-src 'none'; frame-ancestors 'none'; form-action 'self'; worker-src 'none'; object-src 'none'; base-uri 'self'";
 const NEARBY_SERVICES = new Map([
   ['nearby-gas-prices', 3],
   ['nearby-ev-charging', 5]
 ]);
 
-async function serveNearbyStations(req, res, service, params, fetchNearby) {
+async function serveNearbyStations(req, res, service, params, fetchNearby, allowUpstream) {
   if (req.method !== 'GET') {
     res.setHeader('Allow', 'GET');
     return res.writeHead(405).end();
@@ -23,6 +24,7 @@ async function serveNearbyStations(req, res, service, params, fetchNearby) {
       !Number.isFinite(lat) || Math.abs(lat) > 90 || !Number.isFinite(lng) || Math.abs(lng) > 180) {
     return res.writeHead(400).end(JSON.stringify({ ok: false, error: 'INVALID_COORDINATES' }));
   }
+  if (!allowUpstream(res,service,30)) return;
   const upstream = new URL(service, functionsUrl);
   upstream.search = new URLSearchParams({
     lat: lat.toFixed(3), lng: lng.toFixed(3), limit: '8', max_km: String(NEARBY_SERVICES.get(service))
@@ -40,7 +42,16 @@ async function serveNearbyStations(req, res, service, params, fetchNearby) {
   }
 }
 
-function createServer({ requestApi: suppliedApi, readDirectory = listLiveDirectory, fetchNearby = fetch, pwa = process.env.GREAZ_TEST_PWA === '1' } = {}) {
+function createServer({ requestApi: suppliedApi, readDirectory = listLiveDirectory, fetchNearby = fetch,
+  pwa = process.env.GREAZ_TEST_PWA === '1', securityClock, reportSecurityAlert } = {}) {
+  const security = createLocalSecurity({ now:securityClock, report:reportSecurityAlert });
+  function allowUpstream(res, service, limit) {
+    const seconds = security.retryAfter(service,limit);
+    if (!seconds) return true;
+    res.setHeader('Retry-After', String(seconds));
+    res.writeHead(429).end(JSON.stringify({ error:'RATE_LIMITED' }));
+    return false;
+  }
   let requestApi = suppliedApi;
   let vehicleTransferApi;
   let membershipApi;
@@ -63,15 +74,24 @@ function createServer({ requestApi: suppliedApi, readDirectory = listLiveDirecto
     }
     return cached.records;
   }
-  return http.createServer(async (req, res) => {
+  const timeouts = { headersTimeout:12_000, requestTimeout:30_000 };
+  return http.createServer(timeouts, async (req, res) => {
     res.setHeader('Content-Security-Policy', pwa ? CSP.replace("worker-src 'none'","worker-src 'self'") : CSP);
     res.setHeader('Cache-Control', 'no-store');
     res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('X-Frame-Options', 'DENY');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    let surface = 'web';
+    res.once('finish', () => security.observe(surface,res.statusCode));
     // Refuse forwarded/non-loopback Host values (including DNS rebinding).
     if (!/^(127\.0\.0\.1|localhost)(:\d+)?$/.test(req.headers.host || '')) {
       res.writeHead(403).end('Loopback only'); return;
     }
     const url = new URL(req.url, 'http://127.0.0.1');
+    if (url.pathname.startsWith('/__test/admin/')) surface = 'admin';
+    else if (url.pathname.startsWith('/__test/services/')) surface = 'services';
+    else if (url.pathname.startsWith('/__test/')) surface = 'requests';
+    else if (url.pathname.startsWith('/__live/')) surface = 'directory';
     if (['/__test/requests/membership', '/__test/admin/membership'].includes(url.pathname)) {
       try {
         membershipApi ||= require('../server/local-membership.cjs')
@@ -170,6 +190,7 @@ function createServer({ requestApi: suppliedApi, readDirectory = listLiveDirecto
         res.writeHead(400).end(JSON.stringify({ error:'INVALID_CURSOR' }));
         return;
       }
+      if (!allowUpstream(res,'directory',120)) return;
       try {
         const data = garage ? await readProfessional(garage[1]) : size
           ? await readDirectory(collection,{after,size}) : await publicDirectory(collection);
@@ -196,20 +217,24 @@ function createServer({ requestApi: suppliedApi, readDirectory = listLiveDirecto
     }
     if (url.pathname.startsWith('/__test/services/')) {
       const service = url.pathname.split('/').pop();
-      // Discard bodies: never persist personal data or forward to a provider.
-      req.resume();
       res.setHeader('Content-Type', 'application/json');
       if (NEARBY_SERVICES.has(service) && url.pathname === '/__test/services/' + service) {
-        return serveNearbyStations(req, res, service, url.searchParams, fetchNearby);
+        return serveNearbyStations(req,res,service,url.searchParams,fetchNearby,allowUpstream);
       }
-      if (service === 'upload-file') {
-        res.writeHead(501).end(JSON.stringify({ error: 'Upload simulé : aucun fichier envoyé. Backend absent du dépôt.' }));
-      } else if (['email', 'send-push', 'save-push-subscription'].includes(service)) {
-        res.end(JSON.stringify({ simulated: true, service }));
-      } else {
-        res.writeHead(501).end(JSON.stringify({ error: 'Service externe désactivé en test local.' }));
+      if (req.method !== 'POST') {
+        res.setHeader('Allow','POST');
+        return res.writeHead(405).end();
       }
-      return;
+      const limit = service === 'upload-file' ? uploadEnvelopeLimit : simulatedJsonLimit;
+      return drainSimulation(req,res,limit,() => {
+        if (service === 'upload-file') {
+          res.writeHead(501).end(JSON.stringify({ error:'Upload simulé : aucun fichier envoyé. Backend absent du dépôt.' }));
+        } else if (['email', 'send-push', 'save-push-subscription'].includes(service)) {
+          res.end(JSON.stringify({ simulated:true, service }));
+        } else {
+          res.writeHead(501).end(JSON.stringify({ error:'Service externe désactivé en test local.' }));
+        }
+      });
     }
     const file = url.pathname === '/' ? 'index.html' : url.pathname.slice(1);
     if (pwa && file === 'index.html' && req.method === 'GET' && url.searchParams.get('pwa-test') === 'offline') {

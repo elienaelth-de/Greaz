@@ -136,7 +136,10 @@
     if(after) params.set('after',after);
     if(appointments) params.set('kind','appointments');
     const response = await sendClientRequest({ path:'/mine'+(params.size ? '?'+params : ''), user });
-    if (!response.ok) throw new Error('Requests unavailable');
+    if (!response.ok) {
+      const code = response.status === 403 ? 'permission-denied' : response.status === 401 ? 'unauthenticated' : 'unavailable';
+      throw Object.assign(new Error('Requests unavailable'), { code });
+    }
     return response.json();
   }
 

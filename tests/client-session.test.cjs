@@ -42,7 +42,7 @@ function harness() {
   const context = vm.createContext({
     GreazCivilDate: require('../greaz-civil-date.js'),
     AbortController, AbortSignal, Event, window, location, GreazNotificationLinks:require('../greaz-notification-links.js'),
-    document: { body: node('body'), getElementById: node, querySelectorAll: () => [] },
+    document: { body: node('body'), getElementById: node, querySelectorAll: () => [], createElement: () => ({ isConnected:true }) },
     firebase: { auth: () => auth }, GreazEnvironment: { local: true },
     GreazSession: require('../greaz-session.js'),
     GreazSignup: { busy: () => false, clearDraft: uid => stops.push(['draft', uid]) },
@@ -60,8 +60,8 @@ function harness() {
     applyGreazRoute: options => shown.push(options.jump ? 'restored route' : 'route'),
     loadClientProfile() {}, setTimeout: callback => { timeout = callback; return 1; }, clearTimeout: () => stops.push('timer'),
     db: { collection: () => ({ where() { return this; }, orderBy() { return this; } }) },
-    addPageControl() {}, renderExpenseTabs() {},
-    firestorePage: () => read,
+    addPageControl() {}, accountReadNotice() {}, renderExpenseTabs() {},
+    accountFirestorePage: () => read,
     renderExpenseList: () => shown.push(context._clientExpenses),
     renderExpenseTotals: () => shown.push('totals')
   });

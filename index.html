@@ -18,7 +18,7 @@
 <script src="greaz-local-signup.js?v=5"></script>
 <script src="greaz-local-vehicle.js?v=8"></script>
 <script src="greaz-local-transfer.js?v=2"></script>
-<script src="greaz-claim.js?v=6"></script>
+<script src="greaz-claim.js?v=7"></script>
 <script src="greaz-civil-date.js"></script>
 <script src="greaz-request-progress.js?v=10"></script>
 <script defer src="greaz-short-request.js?v=22"></script>
@@ -2508,14 +2508,18 @@ nav .mtab-btn{text-decoration:none}
     <div class="drawer-body" id="review-drawer-body"></div>
   </div>
 </div>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js" integrity="sha384-AQ3POAMqIhwS81FrUH95ekxqBZHeP5tG2JfEL3+7GuTtfRLWnrRh32UxwzM+//A9" crossorigin="anonymous"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js" integrity="sha384-qn4Jh88HhJA8dplNQyGjOh9OGI4izVhrfj/qIFgaKcdgOE06pXqIKGlsCILZcLAC" crossorigin="anonymous"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js" integrity="sha384-TnlRYaR4JYz/lpaGuaiU61PjNberSA4vjLjtF+oRC/IkohkJqnWxw5EmDSOt1vA1" crossorigin="anonymous"></script>
 <script>
 const optionalResources = new Map();
-function loadOptionalResource(url, stylesheet = false){
+function loadOptionalResource(url, stylesheet = false, integrity){
   if(optionalResources.has(url)) return optionalResources.get(url);
   const asset = document.createElement(stylesheet ? 'link' : 'script');
+  if(integrity){
+    asset.integrity = integrity;
+    asset.crossOrigin = 'anonymous';
+  }
   if(stylesheet){ asset.rel = 'stylesheet'; asset.href = url; }
   else asset.src = url;
   const ready = new Promise((resolve, reject) => {
@@ -2543,7 +2547,7 @@ if(GreazEnvironment.local){
 let emailClient;
 function loadEmailClient(){
   if(GreazEnvironment.local) return Promise.resolve(window.emailjs);
-  emailClient ||= loadOptionalResource('https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js')
+  emailClient ||= loadOptionalResource('https://cdn.jsdelivr.net/npm/@emailjs/browser@4.4.1/dist/email.min.js', false, 'sha384-SALc35EccAf6RzGw4iNsyj7kTPr33K7RoGzYu+7heZhT8s0GZouafRiCg1qy44AS')
     .then(() => {
       window.emailjs.init({ publicKey: "wVQqsSCjIEvcucyEc" });
       return window.emailjs;
@@ -4568,11 +4572,14 @@ function showDirectoryMap(){
   status.textContent = 'Chargement de la carte…';
   const leaflet = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet';
   const clusters = 'https://unpkg.com/leaflet.markercluster@1.5.3/dist/';
-  const core = Promise.all([loadOptionalResource(leaflet+'.js'), loadOptionalResource(leaflet+'.css', true)]);
+  const core = Promise.all([
+    loadOptionalResource(leaflet+'.js', false, 'sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH'),
+    loadOptionalResource(leaflet+'.css', true, 'sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H')
+  ]);
   const clusterSupport = Promise.all([
-    loadOptionalResource(clusters+'MarkerCluster.css', true),
-    loadOptionalResource(clusters+'MarkerCluster.Default.css', true),
-    core.then(() => loadOptionalResource(clusters+'leaflet.markercluster.js'))
+    loadOptionalResource(clusters+'MarkerCluster.css', true, 'sha384-pmjIAcz2bAn0xukfxADbZIb3t8oRT9Sv0rvO+BR5Csr6Dhqq+nZs59P0pPKQJkEV'),
+    loadOptionalResource(clusters+'MarkerCluster.Default.css', true, 'sha384-wgw+aLYNQ7dlhK47ZPK7FRACiq7ROZwgFNg0m04avm4CaXS+Z9Y7nMu8yNjBKYC+'),
+    core.then(() => loadOptionalResource(clusters+'leaflet.markercluster.js', false, 'sha384-eXVCORTRlv4FUUgS/xmOyr66XBVraen8ATNLMESp92FKXLAMiKkerixTiBvXriZr'))
   ]).then(() => true, () => false);
   mapLoading = core.then(async () => {
     const useClusters = await clusterSupport;
@@ -7458,7 +7465,7 @@ function renderVehicleCard(vehicle){
       +'<button type="button" class="signup-link vehicle-remove" onclick="removeVehicle('+key+')">Retirer le véhicule</button></div>'
       +'<details class="vehicle-dossier-history" ontoggle="openVehicleHistory(this,'+key+')"><summary>Historique et factures</summary>'
       +'<div><button type="button" class="signup-link" onclick="openReceiptCapture(\'account\',\'entretien\','+key+')">Ajouter une facture</button>'
-      +'<div id="vehicle-history-'+id+'" role="region" aria-label="Historique de '+escHtml(title)+'"></div></div></details></div></details>'
+      +'<div id="vehicle-history-'+id+'" data-history-vehicle="'+id+'" role="region" aria-label="Historique de '+escHtml(title)+'"></div></div></details></div></details>'
       +rentalOfferButton(vehicle) : '')+'</article>';
 }
 
@@ -8574,6 +8581,63 @@ document.addEventListener('visibilitychange', () => {
   if(isChatVisible()) displayClientChat();
 });
 
+function markAccountReadStale(container,message){
+  if(!container || container.querySelector('[data-account-read-stale]')) return;
+  const notice = accountReadNotice(container,message,true);
+  notice.dataset.accountReadStale = '';
+  container.prepend(notice);
+}
+
+function markAccountSectionStale(kind){
+  const selectors = kind === 'appointments' ? '#acc-rdvs' : '#acc-history, [data-history-vehicle]';
+  for(const surface of document.querySelectorAll(selectors)){
+    if(surface.getClientRects().length) markAccountReadStale(surface,'La connexion au serveur est interrompue. Les renseignements affichés peuvent être périmés.');
+  }
+  if(kind === 'appointments'){
+    const next = document.getElementById('dashboard-next-booking');
+    if(next && !next.hidden) next.querySelector('.dashboard-next-label').textContent = 'Dernier rendez-vous connu';
+  }
+}
+
+function refreshVisibleAccountReads(kind){
+  if(!clientData || document.getElementById('account-page').hidden || document.getElementById('account-body').hidden) return;
+  const visible = id => document.getElementById(id)?.getClientRects().length;
+  if((!kind || kind === 'requests') && visible('acc-demandes')) loadClientDemandes();
+  if((!kind || kind === 'appointments') && visible('acc-rdvs')){
+    const appointments = document.getElementById('acc-rdvs');
+    if(appointments.querySelector('form')){
+      markAccountReadStale(appointments,'Les rendez-vous ont pu changer. Termine ta modification avant d’actualiser la liste.');
+    } else loadClientRdvs();
+  }
+  if(!kind || kind === 'history'){
+    if(visible('acc-history')) loadClientServiceHistory();
+    for(const panel of document.querySelectorAll('[data-history-vehicle]')){
+      if(panel.getClientRects().length) loadClientServiceHistory(panel.id,panel.dataset.historyVehicle);
+    }
+  }
+  if(!kind && visible('exp-list')) loadClientExpenses();
+}
+
+window.addEventListener('offline',() => {
+  if(!clientData || document.getElementById('account-page').hidden) return;
+  for(const surface of document.querySelectorAll('#acc-demandes, #acc-rdvs, #acc-history, #exp-list, [data-history-vehicle]')){
+    if(surface.getClientRects().length) markAccountReadStale(surface,'Connexion interrompue. Les renseignements déjà affichés peuvent dater de ta dernière connexion.');
+  }
+  const next = document.getElementById('dashboard-next-booking');
+  if(next && !next.hidden) next.querySelector('.dashboard-next-label').textContent = 'Dernier rendez-vous connu';
+});
+window.addEventListener('online',() => {
+  if(!clientData) return;
+  watchClientRdvBadge();
+  watchClientHistoryBadge();
+  refreshVisibleAccountReads();
+});
+document.addEventListener('visibilitychange',() => {
+  if(document.visibilityState !== 'visible' || !navigator.onLine || !clientData) return;
+  if(greazRoute() === 'mes-demandes') refreshVisibleAccountReads('requests');
+  if(greazRoute() === 'mes-rendez-vous') refreshVisibleAccountReads('appointments');
+});
+
 /* ── RDV confirmé (temps réel) — même logique : on ignore l'état déjà en
    place au moment où on se connecte, on avise seulement sur un VRAI
    changement pendant que l'app est ouverte. ── */
@@ -8581,15 +8645,22 @@ var _clientRdvUnsub = null;
 var _rdvBadgeFirstSnap = true;
 var _seenRdvStatus = {};
 function watchClientRdvBadge(){
-  if(!clientUser || _clientRdvUnsub) return;
   const session = captureClientSession();
+  if(!session.user || _clientRdvUnsub || !isClientSession(session)) return;
   _rdvBadgeFirstSnap = true;
+  let cached = false;
   const today = GreazCivilDate.today();
-  _clientRdvUnsub = db.collection('appointments').where('client_uid','==',clientUser.uid)
+  _clientRdvUnsub = db.collection('appointments').where('client_uid','==',session.user.uid)
     .where('date','>=',today).orderBy('date').limit(40)
-    .onSnapshot(function(snap){
-      if(!isClientSession(session)) return;
-      snap.docChanges().forEach(function(ch){
+    .onSnapshot({ includeMetadataChanges:true },function(snap){
+      if(!isClientSession(session) || snap.metadata?.hasPendingWrites) return;
+      if(snap.metadata?.fromCache){
+        if(!_rdvBadgeFirstSnap && !cached) markAccountSectionStale('appointments');
+        cached = true;
+        return;
+      }
+      const changes = _rdvBadgeFirstSnap ? snap.docs.map(doc => ({ type:'added', doc })) : snap.docChanges();
+      changes.forEach(function(ch){
         if(ch.type === 'removed'){ delete _seenRdvStatus[ch.doc.id]; return; }
         var d = ch.doc.data();
         var prev = _seenRdvStatus[ch.doc.id];
@@ -8598,8 +8669,14 @@ function watchClientRdvBadge(){
           bumpClientNotif('appointments');
         }
       });
+      if(!_rdvBadgeFirstSnap && (changes.length || cached)) refreshVisibleAccountReads('appointments');
+      cached = false;
       _rdvBadgeFirstSnap = false;
-    }, function(e){ console.log('RDV client:', e); });
+    }, function(){
+      if(!isClientSession(session)) return;
+      stopClientRdvWatch();
+      refreshVisibleAccountReads('appointments');
+    });
 }
 function stopClientRdvWatch(){
   if(_clientRdvUnsub){ _clientRdvUnsub(); _clientRdvUnsub = null; }
@@ -8612,15 +8689,22 @@ var _clientHistUnsub = null;
 var _histBadgeFirstSnap = true;
 var _latestHistoryTimestamp = 0;
 function watchClientHistoryBadge(){
-  if(!clientUser || _clientHistUnsub) return;
   const session = captureClientSession();
+  if(!session.user || _clientHistUnsub || !isClientSession(session)) return;
   _histBadgeFirstSnap = true;
-  _clientHistUnsub = db.collection('service_history').where('client_uid','==',clientUser.uid)
+  let cached = false;
+  _clientHistUnsub = db.collection('service_history').where('client_uid','==',session.user.uid)
     .orderBy('created_at','desc').limit(20)
-    .onSnapshot(function(snap){
-      if(!isClientSession(session)) return;
+    .onSnapshot({ includeMetadataChanges:true },function(snap){
+      if(!isClientSession(session) || snap.metadata?.hasPendingWrites) return;
+      if(snap.metadata?.fromCache){
+        if(!_histBadgeFirstSnap && !cached) markAccountSectionStale('history');
+        cached = true;
+        return;
+      }
+      const changes = _histBadgeFirstSnap ? snap.docs.map(doc => ({ type:'added', doc })) : snap.docChanges();
       let latest = _latestHistoryTimestamp;
-      snap.docChanges().forEach(function(ch){
+      changes.forEach(function(ch){
         if(ch.type !== 'added') return;
         var d = ch.doc.data();
         const time = d.created_at?.toMillis?.() || 0;
@@ -8630,8 +8714,14 @@ function watchClientHistoryBadge(){
         }
       });
       _latestHistoryTimestamp = latest;
+      if(!_histBadgeFirstSnap && (changes.length || cached)) refreshVisibleAccountReads('history');
+      cached = false;
       _histBadgeFirstSnap = false;
-    }, function(e){ console.log('Historique client:', e); });
+    }, function(){
+      if(!isClientSession(session)) return;
+      stopClientHistoryWatch();
+      refreshVisibleAccountReads('history');
+    });
 }
 function stopClientHistoryWatch(){
   if(_clientHistUnsub){ _clientHistUnsub(); _clientHistUnsub = null; }
@@ -8686,10 +8776,14 @@ async function sendClientChatMessage(session, attempt){
   if(inserted && isClientSession(session)) notifyAdminsPush('new_chat_message',name || 'Client',entry.text);
 }
 
-async function firestorePage(query, cursor = null, size = 20){
-  const page = await (cursor ? query.startAfter(cursor) : query).limit(size+1).get();
+async function firestorePage(query, cursor = null, size = 20, serverOnly = false){
+  const page = await (cursor ? query.startAfter(cursor) : query).limit(size+1).get(serverOnly ? { source:'server' } : undefined);
   const docs = page.docs.slice(0,size);
   return { docs, next:page.docs.length > size ? docs.at(-1) : null };
+}
+
+function accountFirestorePage(query, cursor, size){
+  return firestorePage(query,cursor,size,true);
 }
 
 async function readFirestorePages(query, active){
@@ -8697,7 +8791,7 @@ async function readFirestorePages(query, active){
   let cursor;
   do {
     if(!active()) throw new Error('Session terminée');
-    const page = await firestorePage(query, cursor, 100);
+    const page = await accountFirestorePage(query,cursor,100);
     records.push(...page.docs.map(doc => ({ ...doc.data(), id:doc.id })));
     cursor = page.next;
   } while(cursor);
@@ -8717,9 +8811,94 @@ function addPageControl(container, label, load){
         control.disabled = false;
         control.textContent = 'Réessayer · '+label;
       }
+      return false;
     }
   };
   container.append(control);
+  return control;
+}
+
+function accountReadNotice(container, message, alert = false){
+  const notice = document.createElement('p');
+  notice.className = 'acc-empty-mini';
+  notice.setAttribute('role', alert ? 'alert' : 'status');
+  notice.textContent = message;
+  container.append(notice);
+  return notice;
+}
+
+function accountReadFailed(container, message, retry){
+  container.replaceChildren();
+  accountReadNotice(container,message,true);
+  addPageControl(container,'Réessayer',retry);
+}
+
+function accountReadCount(metric,count,incomplete){
+  if(!metric) return;
+  metric.textContent = incomplete && !count ? '—' : (incomplete ? '≥ ' : '') + count.toLocaleString('fr-CA');
+  if(incomplete) metric.setAttribute('title','Résultats incomplets');
+  else metric.removeAttribute('title');
+}
+
+function mountAccountPages({ container, session, sources, loadingLabel, failedLabel, moreLabel, refresh, render }){
+  const content = document.createElement('div');
+  const controls = document.createElement('div');
+  container.replaceChildren(content,controls);
+  const active = () => content.isConnected && isClientSession(session);
+  const streams = sources.map(fetch => ({ fetch, items:[], next:null, failed:false }));
+  let busy = false;
+
+  async function load(selected){
+    if(busy || !active()) return;
+    busy = true;
+    controls.replaceChildren();
+    accountReadNotice(controls,loadingLabel);
+    const result = await Promise.allSettled(selected.map(stream => Promise.resolve().then(() => stream.fetch(stream.next))));
+    if(!active()) return;
+    busy = false;
+    result.forEach((page,i) => {
+      const stream = selected[i];
+      stream.failed = page.status === 'rejected';
+      if(stream.failed){
+        if(['permission-denied','unauthenticated'].includes(page.reason?.code)){
+          stream.items = [];
+          stream.next = null;
+        }
+        return;
+      }
+      stream.items = stream.items.concat(page.value.items);
+      stream.next = page.value.next;
+    });
+    controls.replaceChildren();
+    try { render(content,streams,active); }
+    catch {
+      content.replaceChildren();
+      accountReadFailed(controls,failedLabel,refresh);
+      return;
+    }
+    const failed = streams.filter(stream => stream.failed);
+    if(failed.length){
+      accountReadNotice(controls,failedLabel,true);
+      addPageControl(controls,'Réessayer',() => load(failed));
+    }
+    const more = streams.filter(stream => stream.next && !stream.failed);
+    if(more.length) addPageControl(controls,moreLabel,() => load(more));
+    if(!failed.length) addPageControl(controls,'Actualiser la liste',refresh);
+  }
+
+  return load(streams);
+}
+
+async function accountDocumentPage(query, cursor){
+  const page = await accountFirestorePage(query,cursor);
+  return { items:page.docs.map(doc => ({ ...doc.data(), id:doc.id })), next:page.next };
+}
+
+async function accountRequestPage(user, after, appointments = false){
+  if(!GreazEnvironment.local) return { items:[], next:null };
+  const page = await GreazClaim.requestPage(user,{after,appointments});
+  if(!Array.isArray(page?.requests)) throw new Error('Liste de demandes indisponible.');
+  return { items:page.requests, next:page.next };
 }
 
 /* Historique d'entretien réel + économies — alimenté par le garage/admin
@@ -8727,18 +8906,21 @@ function addPageControl(container, label, load){
 async function loadClientServiceHistory(targetId, vehicleId){
   const session = captureClientSession();
   const el = document.getElementById(targetId || 'acc-history');
-  const active = () => el?.isConnected && isClientSession(session);
-  if(!session.user || !active()) return;
+  if(!el || !session.user || !isClientSession(session)) return;
+  const content = document.createElement('div');
+  el.replaceChildren(content);
+  const active = () => content.isConnected && isClientSession(session);
   let base = db.collection('service_history').where('client_uid','==',session.user.uid);
   if(vehicleId){
     if(!GreazVehicles.find(clientData?.vehicles,vehicleId)) return;
     base = base.where('vehicle_id','==',vehicleId);
   }
-  el.textContent = 'Chargement de l’historique…';
+  const invoicesMetric = vehicleId ? null : document.getElementById('dashboard-invoices');
+  if(invoicesMetric) invoicesMetric.textContent = '—';
   const today = GreazCivilDate.today();
   const groups = [
     { title:vehicleId ? 'Entretiens à venir' : 'Prochains rendez-vous', upcoming:true, query:base.where('date','>=',today).orderBy('date') },
-    { title:'Historique', upcoming:false, query:base.where('date','<',today).orderBy('date','desc') }
+    { title:'Historique', upcoming:false, query:base.where('date','>=','0001-01-01').where('date','<',today).orderBy('date','desc') }
   ];
   function itemHtml(r, isUpcoming){
       var dateStr = r.date ? new Date(r.date+'T12:00:00').toLocaleDateString('fr-CA',{day:'numeric',month:'short',year:'numeric'}) : '—';
@@ -8760,53 +8942,69 @@ async function loadClientServiceHistory(targetId, vehicleId){
     }
 
 
-  try {
-    const pages = await Promise.all(groups.map(group => firestorePage(group.query)));
-    if(!active()) return;
-    el.innerHTML = '<div class="history-insights"></div><div class="history-pages"></div><div class="history-undated"></div>';
-    const insights = el.querySelector('.history-insights');
-    const containers = el.querySelector('.history-pages');
-    const undated = el.querySelector('.history-undated');
-    groups.forEach((group,index) => {
-      const panel = document.createElement('section');
-      panel.innerHTML = '<h3 class="history-subhead">'+group.title+'</h3><div class="history-rows"></div>';
-      const rows = panel.querySelector('.history-rows');
-      containers.append(panel);
-      const append = page => {
-        rows.insertAdjacentHTML('beforeend', page.docs.map(doc => itemHtml(doc.data(),group.upcoming)).join(''));
-        if(page.next) addPageControl(panel,'Afficher plus · '+group.title, async control => {
-          const following = await firestorePage(group.query,page.next);
-          if(!active()) return;
-          control.remove();
-          append(following);
-        });
-      };
-      if(!pages[index].docs.length) rows.textContent = 'Aucun entretien dans cette section.';
-      append(pages[index]);
-    });
+  content.innerHTML = '<div class="history-insights"></div><div class="history-pages"></div><div class="history-undated"></div>';
+  const insights = content.querySelector('.history-insights');
+  const containers = content.querySelector('.history-pages');
+  const undated = content.querySelector('.history-undated');
+  const pages = groups.map(group => {
+    const panel = document.createElement('section');
+    panel.innerHTML = '<h3 class="history-subhead">'+group.title+'</h3><div class="history-rows"></div>';
+    const rows = panel.querySelector('.history-rows');
+    containers.append(panel);
+    const append = page => {
+      rows.insertAdjacentHTML('beforeend', page.docs.map(doc => itemHtml(doc.data(),group.upcoming)).join(''));
+      if(page.next) addPageControl(panel,'Afficher plus · '+group.title, async control => {
+        const following = await accountFirestorePage(group.query,page.next);
+        if(!active()) return;
+        control.remove();
+        append(following);
+      });
+    };
+    async function firstPage(){
+      rows.replaceChildren();
+      accountReadNotice(rows,'Chargement de cette section…');
+      try {
+        const page = await accountFirestorePage(group.query);
+        if(!active()) return;
+        rows.textContent = page.docs.length ? '' : 'Aucun entretien dans cette section.';
+        append(page);
+      } catch {
+        if(active()) accountReadFailed(rows,'Impossible de charger cette section de l’historique.',firstPage);
+      }
+    }
+    return firstPage();
+  });
 
-    addPageControl(insights, vehicleId ? 'Voir les dossiers sans date' : 'Calculer les totaux et voir les dossiers sans date', async control => {
-      const list = await readFirestorePages(base.orderBy(firebase.firestore.FieldPath.documentId()), active);
+  const totals = document.createElement('div');
+  insights.append(totals);
+  async function calculate(){
+    totals.replaceChildren();
+    accountReadNotice(totals,vehicleId ? 'Chargement des dossiers…' : 'Calcul des totaux…');
+    try {
+      const list = await readFirestorePages(base.orderBy(firebase.firestore.FieldPath.documentId()),active);
       if(!active()) return;
-      const invoices = document.getElementById('dashboard-invoices');
-      if(invoices && !vehicleId) invoices.textContent = list.filter(r => r.facture_url || r.source === 'client').length.toLocaleString('fr-CA');
-      if(vehicleId) control.remove();
+      if(invoicesMetric) accountReadCount(invoicesMetric,list.filter(r => r.facture_url || r.source === 'client').length,false);
+      if(vehicleId) totals.replaceChildren();
       else {
         const saved = list.reduce((sum,r) => sum+(Number(r.saved)||0),0);
-        control.replaceWith(document.createTextNode(saved.toLocaleString('fr-CA',{style:'currency',currency:'CAD'})+' économisés grâce à Greaz'));
+        totals.textContent = saved.toLocaleString('fr-CA',{style:'currency',currency:'CAD'})+' économisés grâce à Greaz';
         renderYearlySpendCard(list);
       }
-      const missing = list.filter(r => typeof r.date !== 'string');
+      const missing = list.filter(r => typeof r.date !== 'string' || !r.date);
       if(missing.length) undated.innerHTML = '<h3 class="history-subhead">Dossiers sans date</h3>'
         +missing.map(r => itemHtml({...r,date:''},false)).join('');
       else if(vehicleId) undated.textContent = 'Aucun dossier sans date pour ce véhicule.';
-    });
+    } catch {
+      if(active()) accountReadFailed(totals,vehicleId ? 'Impossible de charger les dossiers sans date.' : 'Impossible de calculer les totaux.',calculate);
+    }
+  }
+  addPageControl(totals,vehicleId ? 'Voir les dossiers sans date' : 'Calculer les totaux et voir les dossiers sans date',calculate);
 
-    if(vehicleId) return;
+  if(!vehicleId){
     // Les échéances inscrites par le garage restent indépendantes de la page affichée.
     Promise.all([
-      base.where('next_due_date','>=',today).orderBy('next_due_date').limit(1).get(),
-      base.where('next_due_date','>=','0000-01-01').where('next_due_date','<',today).orderBy('next_due_date','desc').limit(1).get()
+      base.where('next_due_date','>=',today).orderBy('next_due_date').limit(1).get({ source:'server' }),
+      base.where('next_due_date','>=','0000-01-01').where('next_due_date','<',today).orderBy('next_due_date','desc').limit(1).get({ source:'server' })
     ]).then(([ahead,behind]) => {
       if(!active()) return;
       const next = ahead.docs[0]?.data();
@@ -8815,12 +9013,9 @@ async function loadClientServiceHistory(targetId, vehicleId){
         const date = new Date(next.next_due_date+'T12:00:00').toLocaleDateString('fr-CA',{day:'numeric',month:'long',year:'numeric'});
         insights.insertAdjacentHTML('afterbegin','<div class="history-next-banner">🗓️ Prochain entretien inscrit au dossier pour le <b>'+date+'</b></div>');
       }
-    }).catch(error => { if(active()) console.warn('Échéances d’entretien indisponibles :',error); });
-  } catch {
-    if(!active()) return;
-    el.textContent = 'Impossible de charger l’historique.';
-    addPageControl(el,'Réessayer',() => loadClientServiceHistory(targetId,vehicleId));
+    }).catch(() => { if(active()) renderTopAlertFromDate(null); });
   }
+  return Promise.all(pages);
 }
 
 function requestProgressCard(title, reference, summary, loadStatus, description, details, user, onDelete, appointmentOnly = false, detail = false){
@@ -8955,49 +9150,14 @@ async function renderRequestDetail(route){
 /* Les dossiers enregistrés dans le formulaire court et les anciens prospects. */
 function loadClientDemandes(targetId){
   const session = captureClientSession();
-  if(!session.user || !isClientSession(session)) return;
-  var el = document.getElementById(targetId || 'acc-demandes');
-  if(!el || !clientUser) return;
-  var user = clientUser;
+  const el = document.getElementById(targetId || 'acc-demandes');
+  if(!el || !session.user || !isClientSession(session)) return;
+  const user = session.user;
   const legacy = db.collection('leads').where('client_uid','==',user.uid).orderBy('created_at','desc');
-  let legacyCursor, requestCursor;
-  const active = () => listContainer.isConnected && isClientSession(session);
   const metric = document.getElementById('dashboard-requests');
-  let loaded = 0;
-  let incomplete = false;
-  el.replaceChildren();
-  const listContainer = document.createElement('div');
-  el.append(listContainer);
+  if(metric) accountReadCount(metric,0,true);
 
-  function updateCount(){
-    if(metric) metric.textContent = (incomplete || legacyCursor || requestCursor ? '≥ ' : '') + loaded.toLocaleString('fr-CA');
-  }
-  function showMore(){
-    if(!legacyCursor && !requestCursor){
-      if(!loaded && !incomplete) listContainer.innerHTML = '<div class="acc-empty"><div class="acc-empty-t">Aucune demande en cours</div>'
-        +'<button class="acc-empty-btn" onclick="ccScrollToForm(\'account\')">Décris ton problème →</button></div>';
-      return;
-    }
-    addPageControl(el,'Afficher plus de demandes',async control => {
-      const [old, recent] = await Promise.all([
-        legacyCursor ? firestorePage(legacy,legacyCursor) : { docs:[], next:null },
-        requestCursor ? GreazClaim.requestPage(user,{after:requestCursor}) : { requests:[], next:null }
-      ]);
-      if(!active()) return;
-      control.remove();
-      receive(old,recent);
-    });
-  }
-  function receive(old,recent){
-    legacyCursor = old.next;
-    requestCursor = recent.next;
-    renderCards(old.docs.map(doc => ({ ...doc.data(), id:doc.id })),recent.requests);
-    loaded += old.docs.length + recent.requests.length;
-    updateCount();
-    showMore();
-  }
-
-  function renderCards(list,newRequests){
+  function renderCards(listContainer,list,newRequests){
     var cards = newRequests.map(function(request){
       const { title, description } = requestDisplay(request);
       return requestProgressCard(title, request.public_reference, request, async function(){
@@ -9023,25 +9183,26 @@ function loadClientDemandes(targetId){
         return GreazRequestProgress.fromLegacyRequest(current);
       }, description, details));
     });
-    listContainer.append(...cards);
+    listContainer.replaceChildren(...cards);
   }
 
-  Promise.allSettled([
-    firestorePage(legacy),
-    GreazEnvironment.local ? GreazClaim.requestPage(user) : { requests:[], next:null }
-  ]).then(([old,recent]) => {
-    if(!active()) return;
-    incomplete = [old,recent].some(result => result.status === 'rejected');
-    receive(old.value || {docs:[],next:null},recent.value || {requests:[],next:null});
-    if(incomplete){
-      el.insertAdjacentHTML('beforeend','<p class="acc-empty-mini">Certaines demandes sont temporairement indisponibles.</p>');
-      addPageControl(el,'Réessayer les demandes',() => loadClientDemandes(targetId));
+  return mountAccountPages({
+    container:el, session,
+    sources:[cursor => accountDocumentPage(legacy,cursor), cursor => accountRequestPage(user,cursor)],
+    loadingLabel:'Chargement des demandes…', failedLabel:'Impossible de charger toutes les demandes pour le moment.',
+    moreLabel:'Afficher plus de demandes', refresh:() => loadClientDemandes(targetId),
+    render(content, [older,recent]){
+      const count = older.items.length + recent.items.length;
+      const failed = older.failed || recent.failed;
+      const incomplete = Boolean(failed || older.next || recent.next);
+      accountReadCount(metric,count,incomplete);
+      if(!count){
+        content.innerHTML = failed ? '' : '<div class="acc-empty"><div class="acc-empty-t">Aucune demande en cours</div>'
+          +'<button class="acc-empty-btn" onclick="ccScrollToForm(\'account\')">Décris ton problème →</button></div>';
+        return;
+      }
+      renderCards(content,older.items,recent.items);
     }
-  }).catch(() => {
-    if(!active()) return;
-    if(metric) metric.textContent = '—';
-    el.textContent = 'Impossible de charger les demandes.';
-    addPageControl(el,'Réessayer',() => loadClientDemandes(targetId));
   });
 }
 
@@ -9250,92 +9411,54 @@ function bookingCard(record, session, onRemove){
 
 function loadClientRdvs(targetId){
   const session = captureClientSession();
-  if(!session.user || !isClientSession(session)) return;
-  if(!clientUser || (!GreazEnvironment.local && !clientData?.email)) return;
-  var el = document.getElementById(targetId || 'acc-rdvs');
-  var uid = clientUser.uid;
-  var email = clientData?.email;
-  if(!el) return;
-  function showEmpty(){
-    el.innerHTML = '<div class="acc-empty">'
-        +'<div class="acc-empty-ic">📅</div>'
-        +'<div class="acc-empty-t">Aucun rendez-vous encore</div>'
-        +'<div class="acc-empty-d">Tes demandes de rendez-vous et leurs confirmations apparaîtront ici.</div>'
-        +'</div>';
+  const el = document.getElementById(targetId || 'acc-rdvs');
+  if(!el || !session.user || !isClientSession(session)) return;
+  const metric = document.getElementById('dashboard-bookings');
+  const next = document.getElementById('dashboard-next-booking');
+  if(metric) accountReadCount(metric,0,true);
+  if(next) updateDashboardNextBooking(next,null);
+  const email = clientData?.email;
+  if(!GreazEnvironment.local && !email){
+    el.replaceChildren();
+    accountReadNotice(el,'Impossible de charger tes rendez-vous sans le courriel du profil.',true);
+    return;
   }
   const today = GreazCivilDate.today();
-  const base = db.collection('appointments').where(GreazEnvironment.local ? 'client_uid' : 'client_email','==',GreazEnvironment.local ? uid : email);
-  const past = base.where('date','<',today).orderBy('date','desc');
+  const base = db.collection('appointments').where(GreazEnvironment.local ? 'client_uid' : 'client_email','==',GreazEnvironment.local ? session.user.uid : email);
   const upcoming = base.where('date','>=',today).orderBy('date');
-  const active = () => cards.isConnected && isClientSession(session);
-  let cursors = [];
-  let received = [];
-  let linkedRecords = [];
-  let legacyRecords = [];
-  el.replaceChildren();
-  const cards = document.createElement('div');
-  el.append(cards);
+  const past = base.where('date','<',today).orderBy('date','desc');
 
-  function render(){
-    cards.replaceChildren(...linkedRecords.map(request => requestProgressCard('Rendez-vous',request.public_reference,request,
-      async () => {
-        const current = await GreazRequestProgress.fetchStatus(request.request_id,session.user);
-        return active() ? current : null;
-      },null,request.vehicle_label || null,session.user,null,true)),
-      ...legacyRecords.map(record => bookingCard(record,session,(card,message) => {
+  return mountAccountPages({
+    container:el, session,
+    sources:[cursor => accountDocumentPage(upcoming,cursor), cursor => accountDocumentPage(past,cursor),
+      cursor => accountRequestPage(session.user,cursor,true)],
+    loadingLabel:'Chargement des rendez-vous…', failedLabel:'Impossible de charger tous les rendez-vous pour le moment.',
+    moreLabel:'Afficher plus de rendez-vous', refresh:() => loadClientRdvs(targetId),
+    render(cards,[future,older,linked],active){
+      const upcomingIncomplete = Boolean(future.failed || older.failed || linked.failed || future.next || linked.next);
+      const bookings = GreazDashboard.upcomingBookings(future.items,linked.items,today);
+      accountReadCount(metric,bookings.length,upcomingIncomplete);
+      if(next) updateDashboardNextBooking(next,bookings[0],upcomingIncomplete);
+      const count = future.items.length + older.items.length + linked.items.length;
+      if(!count){
+        cards.innerHTML = future.failed || older.failed || linked.failed ? '' : '<div class="acc-empty">'
+          +'<div class="acc-empty-t">Aucun rendez-vous encore</div>'
+          +'<div class="acc-empty-d">Tes demandes de rendez-vous et leurs confirmations apparaîtront ici.</div></div>';
+        return;
+      }
+      const legacyCards = future.items.concat(older.items).map(record => bookingCard(record,session,(card,message) => {
         if(!active()) return;
-        const sibling = card.nextElementSibling || card.previousElementSibling;
-        legacyRecords = legacyRecords.filter(item => item.id !== record.id);
-        card.remove();
-        updateOverview();
-        if(!cards.children.length && !cursors.some(Boolean)) showEmpty();
-        (sibling?.querySelector('.request-icon') || document.getElementById('acc-rdvs-title'))?.focus();
+        loadClientRdvs(targetId);
+        document.getElementById('acc-rdvs-title')?.focus();
         toast(message,'ok');
-      })));
-  }
-  function updateOverview(){
-    const bookings = GreazDashboard.upcomingBookings(legacyRecords,linkedRecords,today);
-    const partial = Boolean(cursors[0] || cursors[2]);
-    const metric = document.getElementById('dashboard-bookings');
-    const next = document.getElementById('dashboard-next-booking');
-    if(metric) metric.textContent = (partial ? '≥ ' : '') + bookings.length.toLocaleString('fr-CA');
-    if(next) updateDashboardNextBooking(next,bookings[0],Boolean(cursors[2]));
-  }
-
-  async function load(){
-    const queries = [
-      () => firestorePage(upcoming,cursors[0]),
-      () => firestorePage(past,cursors[1]),
-      () => GreazEnvironment.local ? GreazClaim.requestPage(session.user,{after:cursors[2],appointments:true}) : { requests:[],next:null }
-    ];
-    const pages = await Promise.all(queries.map((query,index) => !received[index] || cursors[index] ? query() : null));
-    if(!active()) return;
-    pages.forEach((page,index) => {
-      if(!page) return;
-      received[index] = true;
-      cursors[index] = page.next;
-      if(index === 2) linkedRecords.push(...page.requests);
-      else legacyRecords.push(...page.docs.map(doc => ({...doc.data(),id:doc.id})));
-    });
-    legacyRecords.sort((a,b) => {
-      const first = typeof a.date === 'string' ? a.date : '';
-      const second = typeof b.date === 'string' ? b.date : '';
-      const aFuture = first >= today, bFuture = second >= today;
-      return aFuture === bFuture ? (aFuture ? first.localeCompare(second) : second.localeCompare(first)) : bFuture-aFuture;
-    });
-    updateOverview();
-    if(!legacyRecords.length && !linkedRecords.length && !cursors.some(Boolean)){ showEmpty(); return; }
-    render();
-    if(cursors.some(Boolean)) addPageControl(el,'Afficher plus de rendez-vous',async control => {
-      await load();
-      if(active()) control.remove();
-    });
-  }
-
-  load().catch(() => {
-    if(!active()) return;
-    el.textContent = 'Impossible de charger les rendez-vous.';
-    addPageControl(el,'Réessayer',() => loadClientRdvs(targetId));
+      }));
+      const linkedCards = linked.items.map(request => requestProgressCard('Rendez-vous',request.public_reference,request,
+        async () => {
+          const current = await GreazRequestProgress.fetchStatus(request.request_id,session.user);
+          return active() ? current : null;
+        },null,request.vehicle_label || null,session.user,null,true));
+      cards.replaceChildren(...linkedCards,...legacyCards);
+    }
   });
 }
 
@@ -10046,42 +10169,60 @@ async function loadClientExpenses(categoryOnly = false){
   const session = captureClientSession();
   const el = document.getElementById('exp-list');
   const totals = document.getElementById('exp-totals');
-  if(!session.user || !el || !totals) return;
+  if(!session.user || !el || !totals || !isClientSession(session)) return;
   const version = ++expenseLoadVersion;
   const active = () => el.isConnected && version === expenseLoadVersion && isClientSession(session);
   const state = { ..._expState };
   const query = expenseQuery(session.user.uid,state,true);
-  el.textContent = 'Chargement…';
-  if(!categoryOnly){
-    totals.replaceChildren();
-    addPageControl(totals,'Calculer les totaux de la période',async control => {
-      const list = await readFirestorePages(expenseQuery(session.user.uid,state,false),
-        () => totals.isConnected && isClientSession(session) && ['year','month','vehicleId'].every(key => _expState[key] === state[key]));
-      if(control.isConnected && isClientSession(session)) renderExpenseTotals(list);
-    });
+  _clientExpenses = [];
+  el.replaceChildren();
+  accountReadNotice(el,'Chargement des dépenses…');
+  const totalsActive = () => totals.isConnected && isClientSession(session) &&
+    ['year','month','vehicleId'].every(key => _expState[key] === state[key]);
+  const totalsPanel = categoryOnly ? null : document.createElement('div');
+  let calculatingTotals = false;
+
+  async function calculateTotals(){
+    if(!totalsPanel.isConnected || !totalsActive()) return;
+    calculatingTotals = true;
+    totalsPanel.replaceChildren();
+    accountReadNotice(totalsPanel,'Calcul des totaux de la période…');
+    const current = () => totalsPanel.isConnected && totalsActive();
+    try {
+      const list = await readFirestorePages(expenseQuery(session.user.uid,state,false),current);
+      if(current()) renderExpenseTotals(list);
+    } catch {
+      if(current()) accountReadFailed(totalsPanel,'Impossible de calculer les totaux de la période.',calculateTotals);
+    } finally {
+      calculatingTotals = false;
+    }
+  }
+  if(totalsPanel){
+    totals.replaceChildren(totalsPanel);
+    addPageControl(totalsPanel,'Calculer les totaux de la période',calculateTotals);
   }
   renderExpenseTabs();
 
   const append = page => {
     _clientExpenses.push(...page.docs.map(doc => ({ ...doc.data(), id:doc.id })));
     renderExpenseList(_clientExpenses);
-    if(page.next) addPageControl(el,'Afficher plus de dépenses',async control => {
-      const next = await firestorePage(query,page.next);
-      if(active()){ control.remove(); append(next); }
+    if(page.next) addPageControl(el,'Afficher plus de dépenses',async () => {
+      const next = await accountFirestorePage(query,page.next);
+      if(active()) append(next);
     });
-    if(!categoryOnly && !page.next && state.category === 'all') renderExpenseTotals(_clientExpenses);
+    else if(totalsPanel?.isConnected && !calculatingTotals && state.category === 'all') renderExpenseTotals(_clientExpenses);
+    addPageControl(el,'Actualiser la liste',() => loadClientExpenses(categoryOnly));
   };
 
   try {
-    const page = await firestorePage(query);
-    if(!active()) return;
-    _clientExpenses = [];
-    append(page);
+    const page = await accountFirestorePage(query);
+    if(active()) append(page);
   } catch {
     if(!active()) return;
-    _clientExpenses = [];
-    el.textContent = 'Impossible de charger les dépenses.';
-    addPageControl(el,'Réessayer',() => loadClientExpenses(categoryOnly));
+    accountReadFailed(el,'Impossible de charger les dépenses.',() => loadClientExpenses(categoryOnly));
+    if(totalsPanel?.isConnected && !calculatingTotals){
+      accountReadFailed(totalsPanel,'Les totaux de la période sont indisponibles.',calculateTotals);
+    }
   }
 }
 
@@ -10211,24 +10352,17 @@ async function deleteExpense(id){
    on avertit le client de vérifier avant d'enregistrer. Si la lecture
    échoue ou que la librairie ne charge pas (pas de connexion, etc.), le
    formulaire reste utilisable en saisie 100% manuelle, rien ne bloque. */
-var _tesseractLoadPromise = null;
 function loadTesseractScript(){
   if(window.Tesseract) return Promise.resolve();
-  if(_tesseractLoadPromise) return _tesseractLoadPromise;
-  _tesseractLoadPromise = new Promise(function(resolve, reject){
-    var s = document.createElement('script');
-    s.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
-    s.onload = function(){ resolve(); };
-    s.onerror = function(){ reject(new Error('Chargement de la lecture automatique impossible.')); };
-    document.head.appendChild(s);
-  });
-  return _tesseractLoadPromise;
+  return loadOptionalResource('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js', false, 'sha384-GJqSu7vueQ9qN0E9yLPb3Wtpd7OrgK8KmYzC8T1IysG1bcvxvIO4qtYR/D3A991F')
+    .catch(() => { throw new Error('Chargement de la lecture automatique impossible.'); });
 }
 async function runReceiptOcr(file, onProgress){
   const session = captureClientSession();
   await loadTesseractScript();
   if(!isClientSession(session) || typeof Tesseract === 'undefined') return null;
   const worker = await Tesseract.createWorker('fra', 1, {
+    workerPath: 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js',
     logger: function(message){
       if(isClientSession(session) && message.status === 'recognizing text'){
         onProgress?.(Math.round((message.progress || 0) * 100));
@@ -10354,18 +10488,10 @@ async function generateExpenseReport(){
    window.print() ne fonctionne pas de façon fiable dans une app installée
    sur l'écran d'accueil d'un iPhone (mode "standalone", sans barre Safari) —
    le téléchargement direct du fichier, lui, marche partout. ── */
-var _jspdfLoadPromise = null;
 function loadJsPdfScript(){
   if(window.jspdf) return Promise.resolve();
-  if(_jspdfLoadPromise) return _jspdfLoadPromise;
-  _jspdfLoadPromise = new Promise(function(resolve, reject){
-    var s = document.createElement('script');
-    s.src = 'https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js';
-    s.onload = function(){ resolve(); };
-    s.onerror = function(){ reject(new Error('Chargement du générateur PDF impossible.')); };
-    document.head.appendChild(s);
-  });
-  return _jspdfLoadPromise;
+  return loadOptionalResource('https://cdn.jsdelivr.net/npm/jspdf@4.2.1/dist/jspdf.umd.min.js', false, 'sha384-qovJwSBbRDPP5cEjCp8S0UP66wrvnjaa60XMOGzTNanrThcrGfXfnZkvgY8N1KT3')
+    .catch(() => { throw new Error('Chargement du générateur PDF impossible.'); });
 }
 
 async function downloadExpenseReportPdf(){
