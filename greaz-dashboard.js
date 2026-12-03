@@ -16,6 +16,7 @@
     shield:'M12 22s7-4 7-10V5l-7-3-7 3v7c0 6 7 10 7 10zm-3-10 2 2 4-4',
     map:'m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15m6-12v15',
     fuel:'M4 21V4h11v17M2 21h15M4 11h11m0 4h2v3a2 2 0 0 0 4 0v-7l-3-3',
+    compass:'M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18zm3.5 5.5-2 5-5 2 2-5z',
     trend:'M3 3v18h18M7 16l5-5 4 3 5-6',
     tool:'M14 6a5 5 0 0 0-6 6L3 17l4 4 5-5a5 5 0 0 0 6-6l-3 3-4-4z',
     chat:'M4 4h16v12H9l-5 4zM8 9h8m-8 3h5',
@@ -43,7 +44,7 @@
       ['plus','Ajouter un véhicule','ajouter-vehicule','green'],
       ['chat','Demander une consultation','consultation','purple'],
       ['map','Carte des garages','carte','green'],
-      ['fuel','Prix du carburant','prix-carburant','gold'],
+      ['compass','Découvrir','decouvrir','gold','Prix du carburant, recharge et location.'],
       ['trend','Évaluation du véhicule','evaluation-vehicule','gold'],
       ['shield','Demander de l’aide pour l’assurance','assurance','purple'],
       ['tool','Prochain entretien','entretien','green'],
@@ -111,6 +112,31 @@
     return clean(profile?.last_service_address) || clean(profile?.address);
   }
 
-  root.GreazDashboard = { services, render, upcomingBookings, chatStatus, profileSector, requestDefaultAddress };
+  function membershipDetails(membership){
+    if(membership?.active === true){
+      return { label:'Adhésion active', detail:'Tes droits membre Greaz sont actifs.', tone:'active' };
+    }
+    const state = membership?.state;
+    if(state === 'open' || state === 'pending'){
+      return {
+        label:state === 'open' ? 'Paiement ouvert' : 'Paiement en attente de vérification',
+        detail:'Tes droits membre s’activent après la vérification du paiement.',
+        action:'Voir le paiement', tone:'pending'
+      };
+    }
+    if(state === 'cancelled' || state === 'expired' || state === 'abandoned'){
+      const labels = { cancelled:'Adhésion annulée', expired:'Adhésion expirée', abandoned:'Paiement abandonné' };
+      return { label:labels[state], detail:'Tes droits membre sont inactifs.', action:'Reprendre l’adhésion' };
+    }
+    if(state === 'inactive'){
+      return { label:'Adhésion inactive', detail:'Aucun droit membre actif au dossier.', action:'Voir l’offre Greaz' };
+    }
+    if(state === 'unverified'){
+      return { label:'Aucune adhésion active confirmée', detail:'Si tu as déjà payé, communique avec Greaz pour vérifier ton paiement.', action:'Voir l’offre Greaz' };
+    }
+    return { label:'Statut indisponible', detail:'Actualise le statut ou communique avec Greaz.' };
+  }
+
+  root.GreazDashboard = { services, render, icon, upcomingBookings, chatStatus, profileSector, requestDefaultAddress, membershipDetails };
   if(typeof module === 'object' && module.exports) module.exports = root.GreazDashboard;
 })(globalThis);

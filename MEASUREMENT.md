@@ -19,6 +19,8 @@ une prise en charge ni un rendez-vous confirmé.
 | `auth_created` | Auth confirme la création du compte | Compte Auth créé ; profil potentiellement incomplet |
 | `signup_completed` | Auth créé et écriture du profil réussie | Inscription persistée ; distincte d'une connexion ou d'une complétion ultérieure |
 | `signup_failed` | Échec avant persistance complète de l'inscription | Distinguer avec `auth_created` une initialisation de profil interrompue |
+| `claim_confirmed` | Le serveur renvoie la demande rattachée après confirmation | Un rattachement confirmé dans ce parcours local |
+| `claim_failed` | Refus ou confirmation indisponible après une tentative de rattachement | Échec ou résultat inconnu pour cette tentative |
 
 Les tentatives d'un parcours restent dans le même groupe jusqu'à une réussite.
 Un nouvel envoi après réussite ouvre un autre parcours. La déduplication porte
@@ -30,7 +32,7 @@ collecte et ne prouve pas un abandon définitif.
 
 | Champ | Valeurs ou usage |
 | --- | --- |
-| `entry` | `concierge`, `client_drawer`, `booking`, `maintenance_popup`, `maintenance_simulator`, `signup` |
+| `entry` | `concierge`, `client_drawer`, `booking`, `maintenance_popup`, `maintenance_simulator`, `signup`, `request_home`, `request_account`, `request_price_checker`, `request_client_drawer`, `claim` |
 | `contact` | `phone`, `email`, `both`, `unknown` ; préférence si disponible, sinon exigence actuelle du formulaire |
 | `device` | `mobile` si largeur < 768, `tablet` de 768 à 1023, `desktop` à partir de 1024 pixels, au chargement |
 | `group` | `problem`, `identity`, `contact`, `location`, `vehicle`, `availability`, `account`, `profile`, `multiple`, `unknown` |
@@ -51,12 +53,18 @@ version. `unknown` reste visible dans le rapport au lieu d'être supprimé.
 
 ## Couverture des points d'entrée
 
-Les fonctions `ccSubmit`, `submitClient`, `submitBooking`, `lpSubmit`, `saveLead`
-et l'assistant d'inscription émettent les événements disponibles dans leur
-contexte. Les points d'entrée du vérificateur et de Mon espace utilisent
-actuellement le formulaire concierge ; ils restent regroupés sous `concierge`.
-La segmentation plus fine par origine doit accompagner GZ-08, sans lire les URL
-ou les paramètres de campagne dans la mesure comportementale.
+Les formulaires historiques, le simulateur et l’assistant d’inscription émettent
+les événements disponibles dans leur contexte. Le formulaire court distingue
+l’accueil, Mon espace, le vérificateur et le tiroir client par le point d’entrée
+du brouillon. Il compte les nouvelles demandes et leurs reprises. Les éditions
+d’une demande existante sont hors de ce décompte. Le point d’entrée provient
+d’une liste fixe, sans collecte de l’URL ou des paramètres de campagne.
+
+Le rattachement mesure les confirmations demandées depuis le compte. Une
+nouvelle tentative avant confirmation reste dans le même parcours de page.
+La preuve, la référence de demande et les valeurs du compte ne figurent jamais
+dans les événements. Les rattachements de production exigent encore un agrégat
+serveur distinct pour mesurer une cohorte entière.
 
 Le simulateur signale le résultat de ses deux essais immédiats. Une reprise
 automatique de la file lors d'une visite ultérieure n'est pas associée au parcours
@@ -99,20 +107,20 @@ Ces nombres vérifient la lecture du rapport ; ils ne mesurent pas la production
 
 | Indicateur | Calcul | Limite |
 | --- | --- | --- |
-| Enregistrement après début | Parcours ayant un accusé d'écriture / parcours commencés, hors inscription | Inclut les dossiers en attente d'adhésion ; les présenter séparément |
+| Enregistrement après début | Parcours de nouvelle demande ayant un accusé d’écriture / parcours de nouvelle demande commencés | Inclut les dossiers en attente d’adhésion, présentés séparément |
 | Tentative après début | Parcours avec au moins une tentative / parcours commencés | Un clic invalide reste une tentative |
 | Erreurs par groupe | Nombre de validations bloquantes par groupe et segment | Une personne peut provoquer plusieurs erreurs |
 | Échecs d'enregistrement | Nombre d'événements `record_failed` | Compter séparément les parcours finalement enregistrés après reprise |
 | Inscription persistée | Parcours `signup_completed` / parcours d'inscription commencés | Le passage Auth seul ne suffit pas |
 | Mise en file locale | Nombre de tentatives de mise en file | Jamais assimilé à un dossier reçu |
-| Rattachement réussi | Demandes dont l'appartenance a été prouvée et le rattachement confirmé / tentatives de rattachement | Non instrumenté ici ; preuve serveur nécessaire, GZ-11 |
+| Rattachement réussi en local | Parcours de rattachement confirmés par le serveur / parcours avec au moins une tentative | Le rapport fournit aussi le nombre de tentatives et d’échecs. Le taux porte sur les parcours de page, sans dédoublonnage entre appareils. |
 | Rendez-vous confirmé | Dossiers admissibles avec confirmation effective / dossiers admissibles de la cohorte | Non déduit de `record_saved` ; changement d'état serveur nécessaire |
 | Client joignable | Dossiers avec échange réussi / dossiers ayant fait l'objet d'une tentative de contact | À renseigner dans le système opérationnel |
 | Charge de suivi | Minutes de traitement et nombre de relances / dossiers traités | À agréger par Opérations sans exporter leur contenu |
 | Première réponse | Temps entre réception et premier contact de l'équipe | À calculer côté serveur, distinct de la durée de saisie |
 
 Le rapport fournit les comptes par entrée, contact et appareil, les erreurs et
-les taux d'enregistrement et d'inscription. Un dénominateur absent donne `null`.
+les taux d’enregistrement, d’inscription et de rattachement. Un dénominateur absent donne `null`.
 Les mesures non disponibles sont explicitement listées, sans être remplacées
 par des zéros.
 

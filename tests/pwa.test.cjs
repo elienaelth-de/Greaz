@@ -114,21 +114,48 @@ test('the opt-in loopback PWA serves its worker and preserves simulated service 
 
 test('notification permission denial leaves the account session untouched', async () => {
   const page = readFileSync('index.html','utf8');
-  const start = page.indexOf('function requestClientNotifPermission()');
-  const end = page.indexOf('function renderClientNotifBanner()',start);
-  const banner = { innerHTML:'prompt' };
-  const feed = { items:['Message fictif'] };
+  const start = page.indexOf('async function requestClientNotifPermission()');
+  const end = page.indexOf('/* ═══ TRAFIC',start);
   const session = { user:{ uid:'test' } };
-  const Notification = { requestPermission:async () => 'denied' };
+  const Notification = { permission:'default', requestPermission:async () => 'denied' };
   const context = vm.createContext({
-    window:{ Notification }, Notification,
+    window:{ Notification }, Notification, clientPushAvailable:() => true,
     captureClientSession:() => session, isClientSession:given => given === session,
-    document:{ getElementById:id => id === 'home-notif-banner' ? banner : feed },
+    localStorage:{ setItem:() => assert.fail('permission denied') },
     subscribeClientToPush:() => assert.fail('permission denied')
   });
   vm.runInContext(page.slice(start,end),context);
-  context.requestClientNotifPermission();
-  await Promise.resolve();
-  assert.equal(banner.innerHTML,'');
-  assert.deepEqual(feed.items,['Message fictif']);
+  assert.equal(await context.requestClientNotifPermission(),false);
+  assert.equal(session.user.uid,'test');
+});
+
+test('device notifications require both browser permission and opt-in for the current account', async () => {
+  const page = readFileSync('index.html','utf8');
+  const start = page.indexOf('var clientPushWork =');
+  const end = page.indexOf('/* ═══ TRAFIC',start);
+  const stored = new Map();
+  const users = ['first','second'].map(uid => ({ user:{ uid, getIdToken:async () => 'fake' }, signal:{} }));
+  let session = users[0];
+  let sent = 0;
+  let removed = 0;
+  const subscription = { toJSON:() => ({}), unsubscribe:async () => { removed++; return true; } };
+  const Notification = { permission:'granted', requestPermission:() => assert.fail('already granted by browser') };
+  const context = vm.createContext({
+    GreazEnvironment:{ local:false }, window:{ PushManager:true, Notification }, Notification,
+    navigator:{ serviceWorker:{ getRegistration:async () => ({ active:true, pushManager:{ getSubscription:async () => subscription } }) } },
+    captureClientSession:() => session, isClientSession:given => given === session,
+    localStorage:{ getItem:key => stored.get(key), setItem:(key,value) => stored.set(key,value), removeItem:key => stored.delete(key) },
+    SUPABASE_SAVE_SUBSCRIPTION_URL:'/mock-push', SUPABASE_ANON_KEY:'fake',
+    fetch:async () => { sent++; return { ok:true }; }
+  });
+  vm.runInContext(page.slice(start,end),context);
+  assert.equal(await context.subscribeClientToPush(),false);
+  assert.equal(await context.requestClientNotifPermission(),true);
+  assert.equal(context.clientPushEnabled('first'),true);
+  session = users[1];
+  await context.clearClientPushSubscription();
+  assert.equal(await context.subscribeClientToPush(),false);
+  assert.equal(context.clientPushEnabled('second'),false);
+  assert.equal(removed,1);
+  assert.equal(sent,1);
 });

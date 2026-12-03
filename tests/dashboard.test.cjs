@@ -1,6 +1,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { upcomingBookings, services, chatStatus, profileSector, requestDefaultAddress, render } = require('../greaz-dashboard.js');
+const { upcomingBookings, services, chatStatus, profileSector, requestDefaultAddress, render, membershipDetails } = require('../greaz-dashboard.js');
+const { membershipView } = require('../server/membership-state.cjs');
 const { validateSubmission } = require('../contracts/requests-v1.cjs');
 
 test('dashboard renders featured actions and keeps the live counters and message badge', () => {
@@ -9,6 +10,26 @@ test('dashboard renders featured actions and keeps the live counters and message
   assert.match(markup, /Points · Bronze<\/span><strong id="dashboard-points">40<\/strong>/);
   assert.match(markup, /chat-cta"[^>]* href="#messages"[^]*Discute avec Greaz[^]*data-chat-count hidden[^]*Vue d’ensemble/);
   assert.equal((markup.match(/href="#messages"/g) || []).length,1);
+  assert.match(markup, /href="#decouvrir"/);
+  assert.doesNotMatch(markup, /href="#prix-carburant"/);
+});
+
+test('settings describe server-confirmed rights and checkout states separately', () => {
+  const now = Date.parse('2026-12-03T12:00:00Z');
+  const verified = { verified:true, active:true, active_until:'2026-12-04T12:00:00Z' };
+  const pending = { state:'pending', id:'local-checkout', expires_at:now + 1000 };
+  const active = membershipDetails(membershipView(verified,pending,now));
+  assert.equal(active.label, 'Adhésion active');
+  assert.equal(active.action, undefined);
+  const awaiting = membershipDetails(membershipView(undefined,pending,now));
+  assert.equal(awaiting.tone, 'pending');
+  assert.equal(awaiting.action, 'Voir le paiement');
+  const cancelled = membershipDetails(membershipView({ verified:true, active:false, cancelled_at:'2026-12-02' },null,now));
+  assert.equal(cancelled.label, 'Adhésion annulée');
+  assert.equal(cancelled.action, 'Reprendre l’adhésion');
+  assert.equal(membershipDetails({ state:'active', active:false }).label,'Statut indisponible');
+  assert.equal(membershipDetails({ state:'unverified' }).label,'Aucune adhésion active confirmée');
+  assert.equal(membershipDetails(null).action,undefined);
 });
 
 test('dashboard only counts upcoming active bookings and uses the date confirmed by the operator', () => {

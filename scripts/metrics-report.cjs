@@ -1,5 +1,5 @@
 const fs = require('node:fs');
-const { ENTRIES, EVENTS, DIMENSIONS } = require('../greaz-metrics.js');
+const { allowedEvent, DIMENSIONS } = require('../greaz-metrics.js');
 
 function summarize(snapshot) {
   if (snapshot.schema_version !== 1 || !['local', 'production'].includes(snapshot.environment)
@@ -10,7 +10,7 @@ function summarize(snapshot) {
   const flows = new Map();
   for (const row of snapshot.events) {
     if (Object.keys(row).sort().join(',') !== 'contact,device,elapsed_ms,entry,event,flow,group,status'
-      || !Number.isInteger(row.flow) || row.flow < 1 || !ENTRIES.includes(row.entry) || !EVENTS.includes(row.event)
+      || !Number.isInteger(row.flow) || row.flow < 1 || !allowedEvent(row.entry,row.event)
       || !['mobile', 'tablet', 'desktop'].includes(row.device) || !Number.isFinite(row.elapsed_ms) || row.elapsed_ms < 0 || row.elapsed_ms > 3600000
       || Object.keys(DIMENSIONS).some(key => !DIMENSIONS[key].includes(row[key]))) throw new Error('Invalid or unsafe metrics event');
     const key = `${row.entry}:${row.flow}`;
@@ -27,7 +27,8 @@ function summarize(snapshot) {
       entry: flow.entry, contact: flow.contact, device: flow.device,
       started: 0, submitted_flows: 0, submit_attempts: 0, saved_flows: 0,
       save_failure_events: 0, queued_events: 0, auth_created_flows: 0,
-      signup_completed_flows: 0, signup_failure_events: 0, saved_by_status: {}, validation_errors: {}
+      signup_completed_flows: 0, signup_failure_events: 0, claim_confirmed_flows: 0, claim_failure_events: 0,
+      saved_by_status: {}, validation_errors: {}
     });
     const segment = segments.get(key);
     segment.started += Number(flow.rows.some(row => row.event === 'flow_started'));
@@ -37,6 +38,8 @@ function summarize(snapshot) {
     segment.auth_created_flows += Number(flow.rows.some(row => row.event === 'auth_created'));
     segment.signup_completed_flows += Number(flow.rows.some(row => row.event === 'signup_completed'));
     segment.signup_failure_events += flow.rows.filter(row => row.event === 'signup_failed').length;
+    segment.claim_confirmed_flows += Number(flow.rows.some(row => row.event === 'claim_confirmed'));
+    segment.claim_failure_events += flow.rows.filter(row => row.event === 'claim_failed').length;
     const saved = flow.rows.find(row => row.event === 'record_saved');
     if (saved) segment.saved_by_status[saved.status] = (segment.saved_by_status[saved.status] || 0) + 1;
     segment.save_failure_events += flow.rows.filter(row => row.event === 'record_failed').length;
@@ -52,10 +55,11 @@ function summarize(snapshot) {
     dropped_events: snapshot.dropped_events,
     segments: [...segments.values()].map(segment => ({
       ...segment,
-      saved_per_started: segment.entry !== 'signup' && segment.started ? segment.saved_flows / segment.started : null,
-      signup_completed_per_started: segment.entry === 'signup' && segment.started ? segment.signup_completed_flows / segment.started : null
+      saved_per_started: !['signup','claim'].includes(segment.entry) && segment.started ? segment.saved_flows / segment.started : null,
+      signup_completed_per_started: segment.entry === 'signup' && segment.started ? segment.signup_completed_flows / segment.started : null,
+      claim_confirmed_per_submitted: segment.entry === 'claim' && segment.submitted_flows ? segment.claim_confirmed_flows / segment.submitted_flows : null
     })),
-    unavailable_backend_measures: ['request_linked', 'appointment_confirmed', 'customer_reachable', 'follow_up_minutes', 'team_first_response_time']
+    unavailable_backend_measures: ['request_linked_backend_cohort', 'appointment_confirmed', 'customer_reachable', 'follow_up_minutes', 'team_first_response_time']
   };
 }
 if (require.main === module) {

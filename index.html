@@ -3,14 +3,14 @@
 <head>
 <script src="greaz-environment.js?v=2"></script>
 <script src="greaz-supabase-config.js"></script>
-<script src="greaz-metrics.js"></script>
+<script src="greaz-metrics.js?v=2"></script>
 <script src="greaz-drafts.js?v=2"></script>
 <script src="greaz-delivery-ui.js?v=2"></script>
 <script src="greaz-contact.js?v=3"></script>
 <script src="greaz-session.js"></script>
 <script src="greaz-vehicles.js?v=4"></script>
 <script src="greaz-requests.js?v=3"></script>
-<script src="greaz-dashboard.js?v=10"></script>
+<script src="greaz-dashboard.js?v=11"></script>
 <script src="greaz-notification-links.js?v=1"></script>
 <script defer src="greaz-app-update.js?v=3"></script>
 <script async src="https://cdn.jsdelivr.net/npm/sweetalert2@11.26.26/dist/sweetalert2.all.min.js" integrity="sha384-YSynQEAHJheMtXcWX0UbcX9moVoO5lqUapIunmQ0nJIYuYW3CdpHh4ckF/Loiasx" crossorigin="anonymous"></script>
@@ -18,10 +18,10 @@
 <script src="greaz-local-signup.js?v=5"></script>
 <script src="greaz-local-vehicle.js?v=8"></script>
 <script src="greaz-local-transfer.js?v=2"></script>
-<script src="greaz-claim.js?v=7"></script>
+<script src="greaz-claim.js?v=8"></script>
 <script src="greaz-civil-date.js"></script>
 <script src="greaz-request-progress.js?v=10"></script>
-<script defer src="greaz-short-request.js?v=22"></script>
+<script defer src="greaz-short-request.js?v=23"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Greaz — La mécanique, réinventée</title>
@@ -868,6 +868,10 @@ body.map-is-active .map-lock-btn{display:flex}
 .avail-dot{width:9px;height:9px;border-radius:50%;background:rgba(23,26,32,.1)}
 .avail-dot.on{background:var(--green);box-shadow:0 0 6px rgba(0,168,98,.4)}
 .review-item{background:#FAFAFB;border:1px solid var(--line);border-radius:12px;padding:.95rem;margin-bottom:9px}
+.review-head{display:flex;justify-content:space-between;align-items:flex-start;gap:.5rem;margin-bottom:6px}
+.review-author{font-weight:600;font-size:13px;color:#171A20;overflow-wrap:anywhere}
+.review-date{font-size:11px;color:#6B6E73;margin-top:1px}
+.review-stars{color:#9A6300;font-size:13px;letter-spacing:1px;flex:none}
 .review-stars{color:#B45309;font-size:13px;margin-bottom:4px}
 .review-text{font-size:13px;color:var(--chrome);line-height:1.55}
 .review-author{font-size:11px;color:var(--faint);margin-top:6px}
@@ -1243,15 +1247,6 @@ footer p{font-size:12.5px;color:var(--faint);line-height:1.7}
 .veh-quote-btn{display:inline-flex;align-items:center;gap:6px;min-height:36px;margin-top:7px;padding:6px 10px;border:1px solid var(--line2);border-radius:8px;background:#fff;color:var(--blue2);font:600 12px var(--body);text-align:left;cursor:pointer}
 .veh-quote-btn:hover{background:var(--bluelt);border-color:var(--blue)}
 .veh-quote-btn:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
-.veh-rental-offer{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:.65rem;width:100%;padding:.65rem .9rem;border:0;border-top:1px solid #d0e9dd;background:#eff8f3;color:#145640;text-align:left;font:inherit;cursor:pointer}
-.veh-rental-offer:hover{background:#e0f1e8}
-.veh-rental-offer:focus-visible{outline:2px solid #16805d;outline-offset:-2px}
-.veh-rental-icon{display:grid;place-items:center;width:32px;height:32px;border-radius:9px;background:#dcefe3;font-size:1rem}
-.veh-rental-copy{display:grid;gap:.15rem;overflow-wrap:anywhere}
-.veh-rental-copy strong{font-size:.86rem;line-height:1.25}
-.veh-rental-copy small{font-size:.75rem}
-.veh-rental-arrow{font-weight:700}
-.dashboard-vehicles > .acc-empty .veh-rental-offer{max-width:345px;margin:.65rem auto 0;border:1px solid #d0e9dd;border-radius:10px}
 .rental-form{max-width:640px;margin:0 auto}
 .rental-intro{padding:.9rem 1rem;margin-bottom:1.1rem;border:1px solid #c7e8db;border-radius:12px;background:#edf8f2;color:#126249;line-height:1.55}
 .rental-intro strong{display:block;margin-bottom:.35rem;font-size:1.05rem}
@@ -1379,6 +1374,7 @@ body.logged-in .hero-scroll{display:none}
 .ticker-head{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.45);padding:2px 6px 10px}
 .ticker-row{display:flex;align-items:center;gap:13px;background:#16171D;border-radius:13px;padding:12px 14px;margin-bottom:8px}
 .ticker-row:last-child{margin-bottom:0}
+a.ticker-row{color:inherit;text-decoration:none}
 .ticker-ic{width:38px;height:38px;border-radius:10px;background:rgba(255,255,255,.07);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
 .ticker-info{flex:1;min-width:0}
 .ticker-name{font-size:13px;font-weight:700;color:#fff}
@@ -1479,6 +1475,7 @@ body.logged-in .hero-scroll{display:none}
 /* ═══ HISTORIQUE D'ENTRETIEN & ÉCONOMIES (rempli par le garage/admin) ═══ */
 .history-saved-banner{background:linear-gradient(135deg,var(--green),#00875A);color:#fff;border-radius:12px;padding:13px 16px;font-size:14px;font-weight:600;margin-bottom:9px;box-shadow:0 6px 18px rgba(0,168,98,.25)}
 .history-next-banner{background:var(--bluelt);border:1px solid rgba(62,106,225,.25);color:var(--blue2);border-radius:12px;padding:12px 15px;font-size:13px;font-weight:600;margin-bottom:9px;line-height:1.5}
+.transfer-confirm-banner{display:block;width:100%;text-align:start;cursor:pointer;background:#ECFDF5;border-color:#6EE7B7}
 .history-item{background:#FAFAFB;border:1px solid var(--line);border-radius:12px;padding:.85rem 1rem;margin-bottom:8px}
 .history-top{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13.5px;color:var(--white)}
 .history-date{font-size:11px;color:var(--faint);font-weight:600;white-space:nowrap}
@@ -1779,7 +1776,7 @@ nav .mtab-btn{text-decoration:none}
 .account-page:has(#account-body:not([hidden]) .dashboard-overview) .account-page-links :is(a:hover,[aria-current="page"]){background:#e8eefc;color:#233f8c}
 .dashboard-membership{cursor:auto;transition:none}
 .dashboard-membership:hover{transform:none;box-shadow:0 5px 16px #203f8c2b}
-.dashboard-membership .acc-join-btn{min-height:44px;border:0;font-family:inherit;cursor:pointer}
+.dashboard-membership .acc-join-btn{display:inline-flex;align-items:center;min-height:44px;border:0;font-family:inherit;text-decoration:none}
 .dashboard-membership .acc-join-btn:hover{background:#edf2ff}
 .dashboard-overview{margin:0 0 1.75rem}
 .dashboard-overview h2,.dashboard-panel .acc-section{font:700 clamp(1.12rem,2vw,1.45rem)/1.2 var(--display);color:#17233b;letter-spacing:-.025em;text-transform:none}
@@ -1819,6 +1816,26 @@ nav .mtab-btn{text-decoration:none}
 .dashboard-action.booking:hover{background:#ddf1e9;border-color:#91cdb7}
 .dashboard-panels{align-items:start;margin-bottom:.75rem}
 .dashboard-panel{padding:clamp(.8rem,2vw,1.2rem)}
+.account-settings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;align-items:start}
+.settings-card{display:grid;gap:.65rem;padding:clamp(1rem,2.6vw,1.5rem)}
+.settings-card h2{display:flex;align-items:center;gap:.55rem;font-size:1.08rem;margin:0}
+.settings-card h2 svg{width:1.25rem;height:1.25rem;color:var(--blue2);flex:none}
+.settings-card p{margin:0;font-size:.9rem;line-height:1.5;color:#4b5364}
+.settings-actions{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
+.settings-actions :is(a,button){min-height:44px;text-align:start}
+.settings-actions a{display:inline-flex;align-items:center}
+.settings-actions .settings-logout{color:#a2231a}
+.settings-badge{justify-self:start;padding:.25rem .6rem;border-radius:999px;background:#edf1fa;color:#304778;font-size:.82rem;font-weight:700}
+.settings-badge[data-tone="active"]{background:#e2f4eb;color:#165a43}
+.settings-badge[data-tone="pending"]{background:#fff1cd;color:#654b00}
+.settings-rewards{grid-column:1/-1}
+.settings-rewards .loyalty{margin:0;padding:.8rem;border-radius:12px;background:#fff8e7}
+.settings-rewards .perk-d{color:#555e71}
+#account-page:not([hidden]):has(#account-settings) + footer .footer-legal{display:none}
+.discovery-link{display:grid;gap:.3rem;text-decoration:none}
+.discovery-link:hover{border-color:var(--blue)}
+.discovery-link strong{color:var(--blue2)}
+@media(max-width:620px){.account-settings{grid-template-columns:1fr}}
 .dashboard-panel .acc-section{margin:0 0 .85rem;gap:.65rem;flex-wrap:wrap}
 .dashboard-panel :is(.requests-heading,.dashboard-panel-heading) .acc-section{margin:0}
 .dashboard-panel-heading{display:flex;align-items:center;justify-content:space-between;gap:.65rem;margin-bottom:.85rem}
@@ -1849,7 +1866,6 @@ nav .mtab-btn{text-decoration:none}
 .vehicle-dossier-history{border:1px solid var(--line);border-radius:10px}
 .vehicle-dossier-history>div{padding:0 .65rem .65rem}
 @media(max-width:420px){.vehicle-mileage-form .ff2{grid-template-columns:1fr}}
-.dashboard-fuel{margin-bottom:.75rem}
 .veh-maintenance{border-top:1px solid var(--line);background:#f7f9fd;cursor:default}
 .veh-maintenance summary{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:.6rem;padding:.65rem .9rem;cursor:pointer;list-style:none;scroll-margin-top:90px}
 .veh-maintenance summary::-webkit-details-marker{display:none}
@@ -1974,6 +1990,7 @@ nav .mtab-btn{text-decoration:none}
       <div class="nav-account-menu" id="nav-account-menu" hidden>
         <a href="#mon-espace" data-greaz-route="mon-espace"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 3h7v7H3zm11 0h7v7h-7zM3 14h7v7H3zm11 0h7v7h-7z"/></svg>Tableau de bord</a>
         <a href="#mon-profil" data-greaz-route="mon-profil"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a8 6 0 0 1 16 0v1"/></svg>Mon profil</a>
+        <a href="#parametres" data-greaz-route="parametres"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16M8 4v4m8 2v4m-6 2v4"/></svg>Paramètres</a>
         <a href="#messages" data-greaz-route="messages"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v12H9l-5 4zM8 9h8m-8 3h5"/></svg>Messages <span class="chat-count" data-chat-count hidden aria-hidden="true"></span></a>
         <button type="button" id="nav-account-logout"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4v16h7m-1-8h11m-4-4 4 4-4 4"/></svg>Me déconnecter</button>
       </div>
@@ -2458,7 +2475,7 @@ nav .mtab-btn{text-decoration:none}
       <a id="account-link-mes-vehicules" href="#mes-vehicules" data-greaz-route="mes-vehicules">Véhicules</a>
       <a id="account-link-historique" href="#historique" data-greaz-route="historique">Historique</a>
       <a class="chat-route" id="account-link-messages" href="#messages" data-greaz-route="messages">Messages <span class="chat-count" data-chat-count hidden aria-hidden="true"></span></a>
-      <a id="account-link-mon-profil" href="#mon-profil" data-greaz-route="mon-profil">Profil</a>
+      <a id="account-link-parametres" href="#parametres" data-greaz-route="parametres">Paramètres</a>
     </div>
   </header>
   <div id="account-body"></div>
@@ -2468,7 +2485,7 @@ nav .mtab-btn{text-decoration:none}
   <div class="footer-logo">Gre<span>az</span></div>
   <p style="margin-bottom:.6rem">La plateforme automobile au Québec</p>
   <p>© 2026 Greaz — Tous droits réservés</p>
-  <p style="margin-top:.5rem;font-size:11px">
+  <p class="footer-legal" style="margin-top:.5rem;font-size:11px">
     <button type="button" class="signup-link" onclick="openLegalPage('terms')">Conditions d'utilisation</button>
     <span style="opacity:.5"> · </span>
     <button type="button" class="signup-link" onclick="openLegalPage('privacy')">Politique de confidentialité</button>
@@ -2651,67 +2668,85 @@ function urlBase64ToUint8Array(base64String){
 
 var clientPushWork = Promise.resolve();
 var clientPushSignal = null;
+let clientPushReconciledSignal;
+function clientPushKey(uid){
+  return 'greaz-device-notifications:' + uid;
+}
+function clientPushEnabled(uid){
+  try { return Boolean(uid) && localStorage.getItem(clientPushKey(uid)) === '1'; }
+  catch { return false; }
+}
+function clientPushAvailable(){
+  return !GreazEnvironment.local && 'Notification' in window && 'PushManager' in window
+    && Boolean(navigator.serviceWorker?.getRegistration);
+}
+function reconcileClientPush(){
+  const session = captureClientSession();
+  if(!session.user || !clientPushAvailable() || clientPushReconciledSignal === session.signal) return;
+  clientPushReconciledSignal = session.signal;
+  if(clientPushEnabled(session.user.uid) && Notification.permission === 'granted') subscribeClientToPush();
+  else clearClientPushSubscription();
+}
 function clearClientPushSubscription(){
   clientPushSignal = null;
-  if(GreazEnvironment.local || !navigator.serviceWorker?.getRegistration) return;
+  if(GreazEnvironment.local || !navigator.serviceWorker?.getRegistration) return Promise.resolve(true);
   clientPushWork = clientPushWork.then(async function(){
     const registration = await navigator.serviceWorker.getRegistration();
-    if(!registration) return;
+    if(!registration) return true;
     const subscription = await registration.pushManager?.getSubscription();
-    if(subscription) await subscription.unsubscribe();
     const notifications = await registration.getNotifications?.() || [];
     notifications.filter(function(item){ return item.tag.startsWith('greaz-client-'); })
       .forEach(function(item){ item.close(); });
-  }).catch(function(){});
+    return !subscription || await subscription.unsubscribe();
+  }).catch(() => false);
+  return clientPushWork;
 }
 function subscribeClientToPush(){
   const session = captureClientSession();
-  if(GreazEnvironment.local || !navigator.serviceWorker?.getRegistration || !('PushManager' in window) ||
-    !session.user || clientPushSignal === session.signal) return;
+  const uid = session.user?.uid;
+  if(!clientPushAvailable() || Notification.permission !== 'granted' || !clientPushEnabled(uid)) return Promise.resolve(false);
+  if(clientPushSignal === session.signal) return clientPushWork;
   clientPushSignal = session.signal;
+  const active = () => isClientSession(session) && clientPushSignal === session.signal && clientPushEnabled(uid);
   clientPushWork = clientPushWork.then(async function(){
-    if(!isClientSession(session)) return;
+    if(!active()) return false;
     const registration = await navigator.serviceWorker.getRegistration();
-    if(!registration?.active || !isClientSession(session)) throw new Error('Notifications indisponibles');
+    if(!registration?.active) throw new Error('Notifications indisponibles');
+    if(!active()) return false;
     const existing = await registration.pushManager.getSubscription();
-    if(!isClientSession(session)) return;
+    if(!active()) return false;
     const subscription = existing || await registration.pushManager.subscribe({
       userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY)
     });
-    if(!isClientSession(session)) return;
+    if(!active()) return false;
     const token = await session.user.getIdToken();
-    if(!isClientSession(session)) return;
+    if(!active()) return false;
     const response = await fetch(SUPABASE_SAVE_SUBSCRIPTION_URL, {
       method: 'POST', signal: session.signal,
       headers: { 'Authorization': 'Bearer ' + SUPABASE_ANON_KEY, 'X-Firebase-Token': token, 'Content-Type': 'application/json' },
       body: JSON.stringify({ action: 'subscribe', role: 'client', subscription: subscription.toJSON() })
     });
     if(!response.ok) throw new Error('Abonnement push indisponible');
+    return active();
   }).catch(function(){
     if(clientPushSignal === session.signal) clientPushSignal = null;
+    return false;
   });
+  return clientPushWork;
 }
-function requestClientNotifPermission(){
+async function requestClientNotifPermission(){
   const session = captureClientSession();
-  if(!('Notification' in window) || !session.user) return;
-  Notification.requestPermission().then(function(perm){
-    if(!isClientSession(session)) return;
-    var banner = document.getElementById('home-notif-banner');
-    if(banner) banner.innerHTML = '';
-    if(perm === 'granted') subscribeClientToPush();
-  });
-}
-
-function renderClientNotifBanner(){
-  var banner = document.getElementById('home-notif-banner');
-  if(!banner) return;
-  if(!('Notification' in window) || Notification.permission !== 'default'){ banner.innerHTML = ''; return; }
-  banner.innerHTML = '<div style="display:flex;align-items:center;gap:10px;background:var(--bluelt);border:1px solid rgba(62,106,225,.25);border-radius:12px;padding:11px 14px;margin-bottom:1.25rem;cursor:pointer" onclick="requestClientNotifPermission()">'
-    +'<span style="font-size:20px">🔔</span>'
-    +'<div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:700;color:var(--white)">Active tes alertes</div>'
-    +'<div style="font-size:11.5px;color:var(--muted)">Sois avisé quand ton RDV est confirmé ou qu\'un message arrive.</div></div>'
-    +'<span style="font-size:12px;font-weight:700;color:var(--blue)">Activer →</span>'
-    +'</div>';
+  if(!clientPushAvailable() || !session.user) return false;
+  const permission = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
+  if(!isClientSession(session) || permission !== 'granted') return false;
+  const key = clientPushKey(session.user.uid);
+  localStorage.setItem(key,'1');
+  if(await subscribeClientToPush()) return true;
+  if(isClientSession(session) && clientPushEnabled(session.user.uid)){
+    localStorage.removeItem(key);
+    await clearClientPushSubscription();
+  }
+  return false;
 }
 
 /* ═══ TRAFIC — visites / visiteurs uniques / ouvertures de l'app par jour ═══
@@ -3470,13 +3505,13 @@ async function refreshMemberStatus(action){
   var cu = clientUser;
   if(!cu) return;
   try {
-    var doc = await db.collection('clients').doc(cu.uid).get();
-    if(isClientSession(session) && doc.exists){
-      var d = doc.data();
-      if(typeof clientData!=='undefined' && clientData){ clientData.membre = d.membre; }
-
-    }
+    const doc = await db.collection('clients').doc(cu.uid).get({source:'server'});
+    if(!isClientSession(session) || !clientData || !doc.exists) return null;
+    const active = doc.data().membre === true;
+    clientData.membre = active;
+    return { membership:{ state:active ? 'active' : 'unverified', active } };
   } catch(e){}
+  return null;
 }
 
 // Ouvre l'abonnement Square (ou un courriel si le lien pas encore configuré)
@@ -3564,8 +3599,7 @@ async function changeLocalCheckout(action, control, checkoutId){
   try {
     const result = await localMembershipRequest(action === 'status' ? undefined : action, checkoutId ? { checkout_id:checkoutId } : {});
     if(result && (!control || control.isConnected)) {
-      const banner = document.getElementById('dashboard-membership-status');
-      if(banner) banner.textContent = localMembershipLabels[result.membership.state] || 'Deviens membre Greaz';
+      renderSettingsMembership(result.membership);
       showLocalCheckout(result.membership);
     }
   } catch {
@@ -3859,7 +3893,7 @@ function ccRevealMap(address){
 const greazAccountSections = {
   'mes-demandes':'acc-requests-title', 'mes-rendez-vous':'acc-rdvs-title',
   'mes-vehicules':'acc-vehicles-title',
-  entretien:'acc-vehicles-title', 'prix-carburant':'acc-fuel-title',
+  entretien:'acc-vehicles-title',
   'evaluation-vehicule':'acc-value-title', recompenses:'acc-rewards-title'
 };
 const greazToolLocations = new Map();
@@ -3924,14 +3958,18 @@ function requestDetailId(route){
 function greazRoute(){
   if(GreazNotificationLinks.parse(location.hash)) return 'mon-espace';
   const route = location.hash.slice(1);
-  return ['accueil','mon-espace','mon-profil','historique','messages','ajouter-vehicule','carte','prix','conditions','confidentialite'].includes(route)
-    || requestDetailId(route) || greazQuoteRoute(route) || Object.hasOwn(greazAccountSections, route) ? route : 'accueil';
+  return ['accueil','carte','prix','conditions','confidentialite'].includes(route)
+    || greazQuoteRoute(route) || isGreazAccountRoute(route) ? route : 'accueil';
 }
 function greazQuoteRoute(route){ return route === 'soumission' || Object.hasOwn(GreazDashboard.services, route); }
 function greazToolRoute(route){ return route === 'carte' || route === 'prix' || greazQuoteRoute(route); }
+function rentalRouteVehicle(route){
+  const id = /^location-auto\/([A-Za-z0-9_-]{1,128})$/.exec(route)?.[1];
+  return GreazVehicles.hasId({ vehicle_id:id }) ? id : null;
+}
 function isGreazAccountRoute(route){
-  return ['mon-espace','mon-profil','historique','messages','ajouter-vehicule'].includes(route) || Boolean(requestDetailId(route)) || Object.hasOwn(greazAccountSections, route) ||
-    Boolean(clientUser && greazToolRoute(route));
+  return ['mon-espace','mon-profil','parametres','decouvrir','prix-carburant','location-auto','historique','messages','ajouter-vehicule'].includes(route) || Boolean(requestDetailId(route)) || Object.hasOwn(greazAccountSections, route) ||
+    Boolean(rentalRouteVehicle(route)) || Boolean(clientUser && greazToolRoute(route));
 }
 
 function showGreazWorkspace(route, insideAccount){
@@ -3964,7 +4002,9 @@ function updateAccountNavigation(route){
   const links = document.getElementById('account-page-links');
   links.hidden = !clientData || !isGreazAccountRoute(route);
   for(const link of document.querySelectorAll('#account-page-links a, #nav-account-menu a')){
-    if(link.dataset.greazRoute === route || (requestDetailId(route) && link.dataset.greazRoute === 'mes-demandes')) link.setAttribute('aria-current', 'page');
+    const linkRoute = link.dataset.greazRoute;
+    if(linkRoute === route || (route === 'recompenses' && linkRoute === 'parametres')
+      || (requestDetailId(route) && linkRoute === 'mes-demandes')) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   }
   const current = links.querySelector('[aria-current="page"]');
@@ -3986,6 +4026,20 @@ function showAccountRoute(route, jump, refresh = false){
     if(requestDetailId(route)) renderRequestDetail(route);
     else if(route === 'historique') renderHistoryView();
     else if(route === 'messages') renderClientMessages();
+    else if(route === 'parametres' || route === 'recompenses'){
+      if(refresh || !document.getElementById('account-settings')) renderAccountSettings();
+    }
+    else if(route === 'decouvrir' || route === 'prix-carburant') renderAccountDiscovery(route);
+    else if(route === 'location-auto' || rentalRouteVehicle(route)){
+      const vehicles = GreazVehicles.selectable(clientData.vehicles);
+      const selected = rentalRouteVehicle(route) || (vehicles.length === 1 ? vehicles[0].vehicle_id : undefined);
+      if(!selected || GreazVehicles.find(vehicles,selected)) openRentalForm(selected);
+      else {
+        navigateGreaz('decouvrir', { replace:true });
+        toast('Ce véhicule ne figure plus dans ton espace.', 'err');
+        return;
+      }
+    }
     else if(route === 'mon-profil'){
       if(!document.getElementById('profile-edit-form')) renderProfileEdit();
       else document.getElementById('account-title').textContent = 'Mon profil';
@@ -4038,6 +4092,10 @@ function applyGreazRoute({ display = true, jump = true, trigger } = {}){
   if(route !== visibleGreazRoute){
     clearTimeout(saveGreazPositionTimer);
     stopGreazPositionRestore?.();
+    if(visibleGreazRoute === 'prix-carburant'){
+      stopGasSlideshow();
+      stopEvSlideshow();
+    }
   }
   const account = document.getElementById('account-page');
   const wasAccount = account.classList.contains('open');
@@ -4513,11 +4571,15 @@ function starsHtml(avg){
   var s=""; for(var i=1;i<=5;i++) s+=i<=Math.round(avg||0)?'★':'☆'; return s;
 }
 function certBadgeHtml(level){
-  var c = CERT[level||0]; if(!c) return '';
+  var c = professionalCertification(level); if(!c) return '';
   return '<span class="cert-badge '+c.cls+'">'+c.stars+' '+c.label+'</span>';
 }
+function professionalCertification(level){
+  return level === 1 || level === 2 || level === 3 || level === '1' || level === '2' || level === '3'
+    ? CERT[level] : null;
+}
 function parsePricing(str){
-  if(!str) return [];
+  if(typeof str !== 'string' || !str) return [];
   return str.split(',').map(function(item){
     var parts = item.trim().split(':');
     if(parts.length<2) return null;
@@ -4533,10 +4595,10 @@ function lowestPrice(str){
 function parseSchedule(str){
   var result={};
   DAYS.forEach(function(d){ result[d]={matin:false,aprem:false,soir:false}; });
-  if(!str||str==='Non précisé') return result;
-  String(str).split('|').forEach(function(chunk){
+  if(typeof str !== 'string' || !str || str==='Non précisé') return result;
+  str.split('|').forEach(function(chunk){
     var parts=chunk.split(':'); if(parts.length<2) return;
-    var day=parts[0].trim(); if(!result[day]) return;
+    var day=parts[0].trim(); if(!Object.hasOwn(result,day)) return;
     var slots=parts.slice(1).join(':').split(',').map(function(s){return s.trim();});
     slots.forEach(function(s){
       if(s.indexOf('Matin')===0) result[day].matin=true;
@@ -4546,7 +4608,45 @@ function parseSchedule(str){
   });
   return result;
 }
-function initials(name){ return (name||'?').split(' ').map(function(w){return w[0];}).slice(0,2).join('').toUpperCase(); }
+function initials(name){
+  const text = typeof name === 'string' ? name.trim() : '';
+  return (text || '?').split(/\s+/).slice(0,2).map(word => word[0]).join('').toUpperCase();
+}
+
+function professionalTags(value, limit = Infinity){
+  if(typeof value !== 'string') return '';
+  return value.split(',').map(tag => tag.trim()).filter(Boolean).slice(0,limit)
+    .map(tag => '<span class="pro-tag">'+escHtml(tag)+'</span>').join('');
+}
+
+function clusterIconContent(cluster){
+  const count = cluster.getChildCount();
+  const cities = new Map();
+  for(const marker of cluster.getAllChildMarkers()){
+    const city = marker._city;
+    if(typeof city === 'string' && city) cities.set(city,(cities.get(city) || 0) + 1);
+  }
+  let topCity = '', topCount = 0;
+  for(const [city, total] of cities){
+    if(total > topCount){
+      topCity = city;
+      topCount = total;
+    }
+  }
+  const content = document.createElement('div');
+  content.className = 'gz-cluster ' + (count < 10 ? 'gz-cluster-sm' : count < 50 ? 'gz-cluster-md' : count < 200 ? 'gz-cluster-lg' : 'gz-cluster-xl');
+  if(count >= 6 && topCity){
+    const city = document.createElement('span');
+    city.className = 'gzc-city';
+    city.textContent = topCity.length > 16 ? topCity.slice(0,15) + '…' : topCity;
+    content.append(city);
+  }
+  const total = document.createElement('span');
+  total.className = 'gzc-n';
+  total.textContent = String(count);
+  content.append(total);
+  return content;
+}
 
 function switchView(v){
   currentView = v;
@@ -5017,7 +5117,7 @@ function applyFilters(){
     if(villeF && p.city!==villeF) return false;
     if(certF && (p.certification||0)<certF) return false;
     if(search){
-      var hay=((p.name||'')+(p.city||'')+(p.services||'')+(p.vehicle_types||'')).toLowerCase();
+      var hay = [p.name,p.city,p.services,p.vehicle_types].filter(value => typeof value === 'string').join(' ').toLowerCase();
       if(!hay.includes(search)) return false;
     }
     // Filtre par rayon autour de l'adresse saisie
@@ -5070,13 +5170,13 @@ function addSingleMarker(p){
     lng = lng + radius*Math.sin(angle);
   }
 
-  var cert = CERT[p.certification||0];
+  var cert = professionalCertification(p.certification);
   var price = lowestPrice(p.pricing);
   var isGarage = p.type==='garage';
   var ini = initials(p.name);
   var priceTag = price ? '<div class="gz-price-tag">dès '+escHtml(price)+'</div>' : '';
 
-  var lvl2 = p.certification||0;
+  var lvl2 = cert ? Number(p.certification) : 0;
   var icon = L.divIcon({
     html:'<div class="gz-marker-wrap" style="--i:'+Math.min(leafletMarkers.length,40)+'">'
       +'<div class="gz-marker '+(isGarage?'garage':'mec')+(lvl2?' lvl'+Number(lvl2):'')+'">'+escHtml(ini)+'</div>'
@@ -5159,34 +5259,10 @@ function initMap(useClusters){
       maxClusterRadius:52,             // rayon de regroupement (px)
       spiderfyDistanceMultiplier:1.4,
       iconCreateFunction: function(cluster){
-        var markers = cluster.getAllChildMarkers();
         var n = cluster.getChildCount();
-
-        // Trouver la ville dominante du cluster
-        var cityCounts = {};
-        markers.forEach(function(m){
-          var c = m._city;
-          if(c){ cityCounts[c] = (cityCounts[c]||0) + 1; }
-        });
-        var topCity = '', topN = 0;
-        for(var c in cityCounts){ if(cityCounts[c] > topN){ topN = cityCounts[c]; topCity = c; } }
-        // On abrège les noms trop longs pour tenir dans la pastille
-        if(topCity.length > 16) topCity = topCity.slice(0,15) + '…';
-
-        // Taille du cercle selon le nombre
         var size = n < 10 ? 42 : (n < 50 ? 54 : (n < 200 ? 66 : 78));
-        var cls = n < 10 ? 'gz-cluster-sm' : (n < 50 ? 'gz-cluster-md' : (n < 200 ? 'gz-cluster-lg' : 'gz-cluster-xl'));
-
-        // Petit cluster (<6) : juste le nombre. Sinon : ville + nombre.
-        var inner;
-        if(n < 6 || !topCity){
-          inner = '<span class="gzc-n">'+n+'</span>';
-        } else {
-          inner = '<span class="gzc-city">'+topCity+'</span><span class="gzc-n">'+n+'</span>';
-        }
-
         return L.divIcon({
-          html: '<div class="gz-cluster '+cls+'">'+inner+'</div>',
+          html: clusterIconContent(cluster),
           className:'gz-cluster-wrap',
           iconSize:[size,size],
           iconAnchor:[size/2,size/2],
@@ -5306,14 +5382,14 @@ function renderMap(){
     if(!lat || !lng || isNaN(lat) || isNaN(lng)) return;
 
     count++;
-    var cert = CERT[p.certification||0];
+    var cert = professionalCertification(p.certification);
     var price = lowestPrice(p.pricing);
     var isGarage = p.type==='garage';
     var ini = initials(p.name);
 
     var priceTag = price ? '<div class="gz-price-tag">dès '+escHtml(price)+'</div>' : '';
 
-    var lvl = p.certification||0;
+    var lvl = cert ? Number(p.certification) : 0;
     var icon = L.divIcon({
       html: '<div class="gz-marker-wrap" style="--i:'+Math.min(count,40)+'">'
         +'<div class="gz-marker '+(isGarage?'garage':'mec')+(lvl?' lvl'+Number(lvl):'')+'">'+escHtml(ini)+'</div>'
@@ -5384,13 +5460,11 @@ function renderGrid(){
   countEl.textContent = filteredPros.length+' professionnel'+(filteredPros.length!==1?'s':'')+' disponible'+(filteredPros.length!==1?'s':'');
 
   el.innerHTML = filteredPros.map(function(p, idx){
-    var cert = CERT[p.certification||0];
+    var cert = professionalCertification(p.certification);
     var price = lowestPrice(p.pricing);
     var isGarage = p.type==='garage';
     var ini = initials(p.name);
-    var svcTags = (p.services||'').split(',').filter(Boolean).slice(0,3).map(function(s){
-      return '<span class="pro-tag">'+escHtml(s.trim())+'</span>';
-    }).join('');
+    var svcTags = professionalTags(p.services,3);
 
     const photo = safeWebUrl(p.photo_url);
     const avatarContent = photo ? '<img src="'+escHtml(photo)+'" alt="">' : escHtml(ini);
@@ -5400,7 +5474,7 @@ function renderGrid(){
       +'<div class="pro-avatar '+(isGarage?'garage':'mec')+'">'+avatarContent+'</div>'
       +'<div style="flex:1;min-width:0">'
       +'<div class="pro-name">'+escHtml(p.name)+'</div>'
-      +'<div class="pro-meta">📍 '+escHtml(p.city||'—')+(p.rayon?' · 🚗 '+p.rayon:'')+'</div>'
+      +'<div class="pro-meta">📍 '+escHtml(p.city||'—')+(p.rayon?' · 🚗 '+escHtml(p.rayon):'')+'</div>'
       +(p._dist!==undefined&&p._dist!==null?'<div class="dist-tag">'+distLabel(p._dist)+'</div>':'')
       +'<span class="pro-type-badge '+(isGarage?'garage':'mec')+'">'+(isGarage?'🏪 Garage':'🔧 Mécanicien mobile')+'</span>'
       +(cert?'<div>'+certBadgeHtml(p.certification)+'</div>':'')
@@ -5481,12 +5555,12 @@ function openProfile(id){
   currentProfile = p;
   var isGarage = p.type==='garage';
   var ini = initials(p.name);
-  var cert = CERT[p.certification||0];
+  var cert = professionalCertification(p.certification);
   var pricing = parsePricing(p.pricing);
   var sched = parseSchedule(p.schedule);
 
-  var vehTags = (p.vehicle_types||'').split(',').filter(Boolean).map(function(v){ return '<span class="pro-tag">'+escHtml(v.trim())+'</span>'; }).join('');
-  var svcTags = (p.services||'').split(',').filter(Boolean).map(function(v){ return '<span class="pro-tag">'+escHtml(v.trim())+'</span>'; }).join('');
+  var vehTags = professionalTags(p.vehicle_types);
+  var svcTags = professionalTags(p.services);
 
   var availRows = DAYS.map(function(d){
     return '<div class="avail-day">'+d.slice(0,3)+'</div>'
@@ -5516,7 +5590,7 @@ function openProfile(id){
     +'<div class="profile-avatar '+(isGarage?'garage':'mec')+'">'+avatarContent+'</div>'
     +'<div style="flex:1;min-width:0">'
     +'<div class="profile-name">'+escHtml(p.name)+'</div>'
-    +'<div class="profile-loc">📍 '+escHtml(p.city||'—')+(p.rayon?' · Rayon '+p.rayon:'')+'</div>'
+    +'<div class="profile-loc">📍 '+escHtml(p.city||'—')+(p.rayon?' · Rayon '+escHtml(p.rayon):'')+'</div>'
     +'<div class="profile-badges">'
     +'<span class="pro-type-badge '+(isGarage?'garage':'mec')+'">'+(isGarage?'🏪 Garage':'🔧 Mécanicien mobile')+'</span>'
     +(cert?certBadgeHtml(p.certification):'')
@@ -5613,6 +5687,28 @@ function loadFullRating(id){
   });
 }
 
+function renderReview(record){
+  const item = document.createElement('div');
+  item.className = 'review-item';
+  item.innerHTML = '<div class="review-head"><div><span class="review-author"></span><div class="review-date" hidden></div></div>'
+    +'<div class="review-stars"></div></div><div class="review-text"></div>';
+  item.querySelector('.review-author').textContent = typeof record.author_name === 'string' && record.author_name.trim()
+    ? record.author_name : 'Client Greaz';
+  item.querySelector('.review-text').textContent = typeof record.comment === 'string' ? record.comment : '';
+  const date = typeof record.created_at?.toDate === 'function' ? record.created_at.toDate() : null;
+  if(date instanceof Date && Number.isFinite(date.getTime())){
+    const label = item.querySelector('.review-date');
+    label.textContent = date.toLocaleDateString('fr-CA',{ day:'numeric', month:'long', year:'numeric' });
+    label.hidden = false;
+  }
+  const rating = typeof record.rating === 'string' ? Number(record.rating) : record.rating;
+  const score = Number.isFinite(rating) ? Math.max(0,Math.min(5,Math.floor(rating))) : 0;
+  const stars = item.querySelector('.review-stars');
+  stars.textContent = '★'.repeat(score) + '☆'.repeat(5-score);
+  stars.setAttribute('aria-label', score ? score+' sur 5' : 'Note indisponible');
+  return item;
+}
+
 function loadFullReviews(id){
   const el = document.getElementById('reviews-list-'+id);
   if(!el) return;
@@ -5622,24 +5718,7 @@ function loadFullReviews(id){
     const page = await firestorePage(query,cursor,10);
     if(!el.isConnected || currentProfile?.id !== id) return;
     control?.remove();
-    const reviews = page.docs.map(doc => doc.data());
-    el.insertAdjacentHTML('beforeend',reviews.map(function(r){
-      var stars='';
-      for(var i=1;i<=5;i++) stars+=i<=(r.rating||0)?'★':'☆';
-      var dateStr='';
-      if(r.created_at&&r.created_at.toDate){
-        dateStr=r.created_at.toDate().toLocaleDateString('fr-CA',{day:'numeric',month:'long',year:'numeric'});
-      }
-      return '<div class="review-item">'
-        +'<div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px">'
-        +'<div><span style="font-weight:600;font-size:13px;color:#171A20">'+escHtml(r.author_name||'Client Greaz')+'</span>'
-        +(dateStr?'<div style="font-size:11px;color:#A6A8AC;margin-top:1px">'+dateStr+'</div>':'')
-        +'</div>'
-        +'<div style="color:#FBBF24;font-size:13px;letter-spacing:1px">'+stars+'</div>'
-        +'</div>'
-        +'<div class="review-text">'+escHtml(r.comment||'')+'</div>'
-        +'</div>';
-    }).join(''));
+    el.append(...page.docs.map(doc => renderReview(doc.data())));
     if(page.next) addPageControl(el,'Afficher plus d’avis',control => show(page.next,control));
   }
   show().catch(() => {
@@ -6722,8 +6801,10 @@ function watchClientPoints(user){
       metric.previousElementSibling.textContent = 'Points · '+getTier(points).label;
     }
     var loyalty = document.getElementById('acc-loyalty');
+    var settingsLoyalty = document.getElementById('settings-loyalty');
     var rewards = document.getElementById('acc-rewards');
     if(loyalty) loyalty.innerHTML = renderLoyaltyBalance(points);
+    if(settingsLoyalty) settingsLoyalty.innerHTML = renderLoyaltyBalance(points);
     if(rewards) rewards.innerHTML = renderRewards(points);
   }, function(){ if(isClientSession(session) && pointsWatchUid === user.uid) pointsWatchUid = null; });
 }
@@ -7319,7 +7400,7 @@ function renderVehicleHistoryPrompt(id){
   document.getElementById('account-body').innerHTML =
     '<div class="wiz-bonus">🔧 <span><b>Pourquoi on demande ça :</b> tes réponses sont conservées dans la fiche de ce véhicule pour faciliter le suivi de son entretien.</span></div>'
     +'<div class="wiz-title">On veut mieux te connaître 🔧</div>'
-    +'<div class="wiz-sub">'+introTxt+'</div>'
+    +'<div class="wiz-sub">'+escHtml(introTxt)+'</div>'
 
     +'<div class="ff"><label>Quand as-tu effectué ton dernier entretien ou ta dernière réparation ?</label>'
     +'<div class="ff2"><input type="date" id="h-date"><button type="button" class="wiz-back" id="h-date-unknown" onclick="toggleHistUnknown()">Je sais pas</button></div></div>'
@@ -7420,11 +7501,10 @@ function vehiclePhotoSource(value){
   if(GreazEnvironment.local && value.length <= 192000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(value)) return value;
   try {
     const url = new URL(value);
-    return url.protocol === 'https:' ? url.href : '';
+    return url.protocol === 'https:' && !url.username && !url.password ? url.href : '';
   } catch { return ''; }
 }
 
-let stopMarketObserver;
 function renderVehicleCard(vehicle){
   const id = vehicle.vehicle_id;
   const key = GreazVehicles.find(clientData.vehicles,id) === vehicle ? "'" + id + "'" : null;
@@ -7465,8 +7545,9 @@ function renderVehicleCard(vehicle){
       +'<button type="button" class="signup-link vehicle-remove" onclick="removeVehicle('+key+')">Retirer le véhicule</button></div>'
       +'<details class="vehicle-dossier-history" ontoggle="openVehicleHistory(this,'+key+')"><summary>Historique et factures</summary>'
       +'<div><button type="button" class="signup-link" onclick="openReceiptCapture(\'account\',\'entretien\','+key+')">Ajouter une facture</button>'
-      +'<div id="vehicle-history-'+id+'" data-history-vehicle="'+id+'" role="region" aria-label="Historique de '+escHtml(title)+'"></div></div></details></div></details>'
-      +rentalOfferButton(vehicle) : '')+'</article>';
+      +'<div id="vehicle-history-'+id+'" data-history-vehicle="'+id+'" role="region" aria-label="Historique de '+escHtml(title)+'"></div></div></details>'
+      +'<a class="signup-link" href="#location-auto/'+id+'" data-greaz-route="location-auto/'+id+'">Proposer cette auto à la location</a></div></details>'
+      : '')+'</article>';
 }
 
 function openVehicleHistory(panel,id){
@@ -7579,7 +7660,6 @@ function renderAccount(){
         +'<div class="acc-empty-t">Aucun véhicule enregistré</div>'
         +'<div class="acc-empty-d">Ajoute ton char pour remplir tes demandes en 2 clics la prochaine fois.</div>'
         +'<button class="acc-empty-btn" onclick="openVehicleForm()">+ Ajouter mon véhicule</button>'
-        +rentalOfferButton()
         +'</div>';
   var vehClaimLinkHtml = '<button type="button" class="acc-claim-link" onclick="openClaimTransferForm()">🔑 T\'as reçu un véhicule ? Entrer un code de transfert →</button>';
 
@@ -7596,14 +7676,13 @@ function renderAccount(){
     +'<div class="loyalty" id="acc-loyalty">'+renderLoyaltyBalance(pts)+'</div>'
     +'</div>'
     + (member ? '' : '<div class="acc-join dashboard-membership">'
-        + '<div class="acc-join-l"><div class="acc-join-t" id="dashboard-membership-status">'
+        + '<div class="acc-join-l"><div class="acc-join-t">'
         +(GreazEnvironment.local && localMembershipLabels[clientData.membership?.state] || 'Deviens membre Greaz')+'</div>'
         + '<div class="acc-join-d">Pour qu\'on s\'occupe de ton auto au complet · '+GREAZ_PRICE+'/mois</div></div>'
-        + '<button type="button" class="acc-join-btn" onclick="goToSubscribe()">'
-        +(GreazEnvironment.local && ['open','pending'].includes(clientData.membership?.state) ? 'Voir le paiement' : 'S\'abonner →')+'</button>'
+        + '<a class="acc-join-btn" href="#parametres" data-greaz-route="parametres">Voir mon abonnement →</a>'
         + '</div>')
     +GreazDashboard.render(clientData, getTier(pts).label)
-    +'<div id="home-top-alert"></div><div id="home-transfer-banner"></div><div id="home-notif-banner"></div>'
+    +'<div id="home-top-alert"></div><div id="home-transfer-banner"></div>'
 
     +'<div class="dashboard-panels"><section class="dashboard-panel" aria-labelledby="acc-requests-title">'
     +'<div class="requests-heading"><h2 class="acc-section" id="acc-requests-title" tabindex="-1">Mes demandes</h2>'
@@ -7625,11 +7704,6 @@ function renderAccount(){
     + renderCheckinCard()
     +'</section>'
 
-    +'<section class="dashboard-panel dashboard-fuel" aria-labelledby="acc-fuel-title">'
-    +'<h2 class="acc-section" id="acc-fuel-title" tabindex="-1">Prix du carburant et de la recharge</h2>'
-    +'<div class="ticker-wrap" id="home-ticker-wrap"><div class="ticker-head">💹 Prix du marché — Québec</div></div>'
-    +'<button type="button" class="signup-link" onclick="renderMarketTicker(true)">Voir les prix près de moi</button>'
-    +'</section>'
     +'<section class="dashboard-panel" aria-labelledby="acc-value-title">'
     +'<h2 class="acc-section" id="acc-value-title" tabindex="-1">Évaluation du véhicule</h2>'
     +'<div id="home-value-wrap" class="valuation-list"></div>'
@@ -7643,24 +7717,153 @@ function renderAccount(){
         + '</div>' : '')
 
     +'<div class="acc-section">🛠️ Historique & économies <button class="acc-add" onclick="openReceiptCapture()">Ajouter une facture</button></div>'
-    +'<div id="acc-history"><div class="acc-loading">Chargement...</div></div>'
-
-    +'<h2 class="acc-section" id="acc-rewards-title" tabindex="-1">Mes récompenses</h2>'
-    +'<div id="acc-rewards">'+renderRewards(pts)+'</div>';
+    +'<div id="acc-history"><div class="acc-loading">Chargement...</div></div>';
 
   loadClientDemandes();
   loadClientRdvs();
   loadClientServiceHistory();
   updateChatIndicators();
-  const ticker = document.getElementById('home-ticker-wrap');
-  stopMarketObserver?.();
-  stopMarketObserver = whenNearViewport([ticker], () => {
-    if(!ticker.querySelector('#home-ticker-list')) renderMarketTicker();
-  });
   renderVehicleValueCard();
   renderTopAlertFromKm();
-  renderClientNotifBanner();
   checkPendingTransferConfirmations();
+}
+
+function renderSettingsMembership(membership, loading = false){
+  const label = document.getElementById('settings-membership-label');
+  if(!label) return;
+  const details = GreazDashboard.membershipDetails(membership);
+  label.textContent = loading ? 'Vérification du statut…' : details.label;
+  label.dataset.tone = loading ? '' : details.tone || '';
+  document.getElementById('settings-membership-detail').textContent = loading ? '' : details.detail;
+  const checkout = document.getElementById('settings-membership-checkout');
+  checkout.hidden = loading || !details.action;
+  checkout.textContent = loading ? '' : details.action || '';
+}
+
+function renderAccountSettings(){
+  const session = captureClientSession();
+  const points = clientData.points || 0;
+  const icon = GreazDashboard.icon;
+  document.getElementById('account-title').textContent = 'Paramètres';
+  document.getElementById('account-body').innerHTML = `
+    <div class="account-settings" id="account-settings">
+      <section class="dashboard-panel settings-card" aria-labelledby="settings-contact-title">
+        <h2 id="settings-contact-title">${icon('document')} Coordonnées</h2>
+        <p>Modifie ton profil, ton adresse et le moyen de te joindre pour tes demandes.</p>
+        <div class="settings-actions"><a id="settings-open-profile" class="signup-link" href="#mon-profil" data-greaz-route="mon-profil">Modifier mon profil</a></div>
+      </section>
+      <section class="dashboard-panel settings-card" aria-labelledby="settings-membership-title">
+        <h2 id="settings-membership-title">${icon('star')} Abonnement Greaz</h2>
+        <span class="settings-badge" id="settings-membership-label" role="status"></span>
+        <p id="settings-membership-detail"></p>
+        <div class="settings-actions">
+          <button type="button" class="signup-link" id="settings-membership-checkout" onclick="goToSubscribe()" hidden></button>
+          <button type="button" class="signup-link" id="settings-membership-refresh">Actualiser le statut</button>
+          <a class="signup-link" href="mailto:contact@greaz.ca?subject=Abonnement%20Greaz">Aide et gestion de l’abonnement</a>
+        </div>
+      </section>
+      <section class="dashboard-panel settings-card" aria-labelledby="settings-notifications-title">
+        <h2 id="settings-notifications-title">${icon('chat')} Notifications</h2>
+        <p>Autorise les alertes sur cet appareil pour les nouveaux messages et les confirmations de rendez-vous.</p>
+        <p id="settings-notifications-status" role="status"></p>
+        <div class="settings-actions"><button type="button" class="signup-link" id="settings-notifications-toggle" hidden></button></div>
+      </section>
+      <section class="dashboard-panel settings-card" aria-labelledby="settings-privacy-title">
+        <h2 id="settings-privacy-title">${icon('shield')} Confidentialité et compte</h2>
+        <div class="settings-actions">
+          <a id="settings-privacy-link" class="signup-link" href="#confidentialite" data-greaz-route="confidentialite">Politique de confidentialité</a>
+          <a id="settings-terms-link" class="signup-link" href="#conditions" data-greaz-route="conditions">Conditions d’utilisation</a>
+          <button type="button" class="signup-link settings-logout" onclick="clientLogout()">Me déconnecter</button>
+        </div>
+      </section>
+      <section class="dashboard-panel settings-card settings-rewards" aria-labelledby="acc-rewards-title">
+        <h2 id="acc-rewards-title" tabindex="-1">${icon('star')} Mes récompenses</h2>
+        <div class="loyalty" id="settings-loyalty">${renderLoyaltyBalance(points)}</div>
+        <div id="acc-rewards">${renderRewards(points)}</div>
+      </section>
+    </div>`;
+  const refresh = document.getElementById('settings-membership-refresh');
+  refresh.onclick = async () => {
+    if(refresh.disabled) return;
+    refresh.disabled = true;
+    renderSettingsMembership(null,true);
+    const result = await refreshMemberStatus();
+    if(!refresh.isConnected || !isClientSession(session)) return;
+    renderSettingsMembership(result?.membership);
+    refresh.disabled = false;
+  };
+  refresh.onclick();
+  bindSettingsNotifications(session);
+}
+
+function bindSettingsNotifications(session){
+  const status = document.getElementById('settings-notifications-status');
+  const toggle = document.getElementById('settings-notifications-toggle');
+  if(!clientPushAvailable()){
+    status.textContent = GreazEnvironment.local
+      ? 'Les alertes sur l’appareil sont désactivées en test local. Tes messages restent accessibles dans Mon espace.'
+      : 'Les alertes sur l’appareil sont indisponibles dans ce navigateur.';
+    return;
+  }
+  const uid = session.user.uid;
+  function updateStatus(message){
+    const blocked = Notification.permission === 'denied';
+    const enabled = clientPushEnabled(uid);
+    toggle.hidden = blocked && !enabled;
+    toggle.textContent = enabled ? 'Désactiver les alertes' : 'Activer les alertes';
+    status.textContent = message || (blocked ? 'Le navigateur bloque les alertes. Vérifie les permissions du site.'
+      : enabled && Notification.permission === 'granted' ? 'Alertes autorisées pour ton compte sur cet appareil.'
+      : 'Alertes désactivées sur cet appareil.');
+  }
+  updateStatus();
+  toggle.onclick = async () => {
+    if(toggle.disabled || !isClientSession(session)) return;
+    toggle.disabled = true;
+    const disabling = clientPushEnabled(uid);
+    try {
+      let updated;
+      if(disabling){
+        localStorage.removeItem(clientPushKey(uid));
+        clientNotifications.forEach(notification => notification.close());
+        clientNotifications.clear();
+        updated = await clearClientPushSubscription();
+      } else {
+        updated = await requestClientNotifPermission();
+      }
+      if(toggle.isConnected && isClientSession(session)){
+        updateStatus(updated || Notification.permission === 'denied' ? '' : 'Impossible de modifier les alertes. Réessaie.');
+      }
+    } catch {
+      if(toggle.isConnected && isClientSession(session)) updateStatus('Impossible de modifier les alertes. Réessaie.');
+    } finally {
+      if(toggle.isConnected) toggle.disabled = false;
+    }
+  };
+}
+
+function renderAccountDiscovery(route){
+  const fuel = route === 'prix-carburant';
+  const icon = GreazDashboard.icon;
+  document.getElementById('account-title').textContent = fuel ? 'Prix du carburant et de la recharge' : 'Découvrir';
+  document.getElementById('account-body').innerHTML = fuel ? `
+    <section class="dashboard-panel settings-card" aria-label="Prix du marché">
+      <a class="signup-link" href="#decouvrir" data-greaz-route="decouvrir">← Découvrir</a>
+      <div class="ticker-wrap" id="home-ticker-wrap"></div>
+      <div class="settings-actions"><button type="button" class="signup-link" onclick="renderMarketTicker(true)">Voir les prix près de moi</button></div>
+    </section>` : `
+    <div class="account-settings">
+      <a class="dashboard-panel settings-card discovery-link" href="#prix-carburant" data-greaz-route="prix-carburant">
+        <h2>${icon('fuel')} Prix du carburant et de la recharge</h2>
+        <p>Consulte les prix de référence au Québec et les options près de toi.</p>
+        <strong>Voir les prix →</strong>
+      </a>
+      <a class="dashboard-panel settings-card discovery-link" href="#location-auto" data-greaz-route="location-auto">
+        <h2>${icon('car')} Proposer mon auto à la location</h2>
+        <p>L’équipe Greaz examine les véhicules payés comptant et te contacte pour discuter des conditions.</p>
+        <strong>Voir le formulaire →</strong>
+      </a>
+    </div>`;
+  if(fuel) renderMarketTicker();
 }
 
 /* Conditions et renseignements de confidentialité affichés dans Greaz. */
@@ -7794,18 +7997,6 @@ function homeOpenVehicleForm(id){ homeOpenDrawerThen(function(){ openVehicleForm
    déjà connues quand elles existent, sinon le client complète. Le
    financement n'est pas accepté pour ce programme — on prévient tout de
    suite et on bloque l'envoi plutôt que de laisser une demande inéligible. ── */
-function rentalOfferButton(vehicle){
-  const label = vehicle ? 'Proposer cette auto à la location' : 'Proposer une auto à la location';
-  const title = vehicle && GreazVehicles.label(vehicle);
-  const id = vehicle ? "'" + vehicle.vehicle_id + "'" : '';
-  const rate = 'Soumettre ton véhicule pour évaluation';
-  return '<button type="button" class="veh-rental-offer" aria-label="'+label+(title ? ' · '+escHtml(title) : '')+' · '+rate+'"'
-    +' onclick="event.stopPropagation();openRentalForm('+id+')">'
-    +'<span class="veh-rental-icon" aria-hidden="true">💰</span>'
-    +'<span class="veh-rental-copy"><strong>'+label+'</strong><small>'+rate+'</small></span>'
-    +'<span class="veh-rental-arrow" aria-hidden="true">→</span></button>';
-}
-
 function openRentalForm(vehicleId){
   if(!clientData) return;
   const vehicle = GreazVehicles.find(clientData.vehicles,vehicleId);
@@ -7839,7 +8030,7 @@ function openRentalForm(vehicleId){
       <div class="ff"><label for="rent-phone">Téléphone (facultatif si tu as un courriel)</label><input type="tel" id="rent-phone" autocomplete="tel" value="${escHtml(clientData.phone)}"></div>
       <div class="ff"><label for="rent-sector">Ville ou code postal *</label><input id="rent-sector" maxlength="120" value="${escHtml(GreazDashboard.profileSector(clientData))}"></div>
       <button type="submit" class="btn-submit blue" id="rent-btn">✓ Proposer mon véhicule</button>
-      <button type="button" class="btn-book rental-cancel" onclick="navigateGreaz('mes-vehicules')">Annuler</button>
+      <button type="button" class="btn-book rental-cancel" onclick="navigateGreaz(rentalRouteVehicle(greazRoute()) ? 'mes-vehicules' : 'decouvrir')">Annuler</button>
     </form>`;
   const form = document.getElementById('rental-form');
   const group = document.getElementById('rent-financed');
@@ -7860,7 +8051,6 @@ function openRentalForm(vehicleId){
   });
   document.getElementById('rent-vehicle')?.onchange();
   form.onsubmit = event => { event.preventDefault(); saveRentalLead(); };
-  focusAccountRoute('mon-espace');
 }
 
 async function saveRentalLead(){
@@ -7913,7 +8103,7 @@ async function saveRentalLead(){
       +'<div class="acc-empty-ic">✅</div>'
       +'<div class="acc-empty-t">Demande envoyée !</div>'
       +'<div class="acc-empty-d">On vérifie si ton véhicule est admissible et on te contacte pour la suite.</div>'
-      +'<button class="btn-book" style="margin-top:1.25rem" onclick="renderAccount()">Retour</button>'
+      +'<button class="btn-book" style="margin-top:1.25rem" onclick="navigateGreaz(rentalRouteVehicle(greazRoute()) ? \'mes-vehicules\' : \'decouvrir\')">Retour</button>'
       +'</div>';
     toast('💰 Demande envoyée ✓', 'ok', 2800);
   } catch(e){
@@ -7930,7 +8120,7 @@ function renderHomeDashboard(){
   watchClientHistoryBadge();
   clearClientNotifBadge();
   updateMaintenanceAlertBadge();
-  if('Notification' in window && Notification.permission === 'granted') subscribeClientToPush();
+  reconcileClientPush();
 }
 
 /* ── Recommandation selon la période : dès qu'un entretien approche
@@ -7940,8 +8130,8 @@ function renderHomeDashboard(){
 function topAlertHtml(icon, cls, title, sub){
   return '<button type="button" class="top-maint-alert '+cls+'" onclick="ccScrollToForm(\'account\',this)">'
     +'<span class="top-maint-ic" aria-hidden="true">'+icon+'</span>'
-    +'<span style="flex:1;min-width:0"><span class="top-maint-t">'+title+'</span>'
-    +'<span class="top-maint-s">'+sub+'</span></span>'
+    +'<span style="flex:1;min-width:0"><span class="top-maint-t">'+escHtml(title)+'</span>'
+    +'<span class="top-maint-s">'+escHtml(sub)+'</span></span>'
     +'<span class="top-maint-arrow" aria-hidden="true">→</span>'
     +'</button>';
 }
@@ -7962,7 +8152,7 @@ function renderTopAlertFromKm(){
   var isDue = worst.status === 'due';
   el.innerHTML = topAlertHtml('🔧', isDue?'due':'soon',
     'Repère au kilométrage · '+worst.nom,
-    (worst.vehLabel?escHtml(worst.vehLabel)+' · ':'')+'dans ~'+worst.remaining.toLocaleString('fr-CA')+' km · vérifier dans le manuel');
+    (worst.vehLabel?worst.vehLabel+' · ':'')+'dans ~'+worst.remaining.toLocaleString('fr-CA')+' km · vérifier dans le manuel');
 }
 function renderTopAlertFromDate(nextRecord){
   var el = document.getElementById('home-top-alert');
@@ -8009,24 +8199,24 @@ function tickerCardDelta(ic, name, val, prev, unit, demo){
     +'<span class="ticker-delta '+cls+'">'+deltaTxt+'</span></div>'
     +'</div>';
 }
-function tickerCardFlat(ic, name, val, unit, sub, label, onclickAttr){
+function tickerCardFlat(ic, name, val, unit, sub, label, directions){
   var priceTxt = (unit === '$/L' || unit === '$/kWh') ? Number(val).toFixed(3) : Math.round(val);
-  var clickBits = onclickAttr ? ' style="cursor:pointer" onclick="'+onclickAttr+'"' : '';
-  return '<div class="ticker-row"'+clickBits+'>'
+  const tag = directions ? 'a' : 'div';
+  const link = directions ? ' href="'+escHtml(directions)+'" target="_blank" rel="noopener noreferrer"' : '';
+  return '<'+tag+' class="ticker-row"'+link+'>'
     +'<div class="ticker-ic">'+ic+'</div>'
-    +'<div class="ticker-info"><div class="ticker-name">'+escHtml(name)+'</div><div class="ticker-sub">'+escHtml(sub)+(onclickAttr?' · 🗺️ Itinéraire':'')+'</div></div>'
+    +'<div class="ticker-info"><div class="ticker-name">'+escHtml(name)+'</div><div class="ticker-sub">'+escHtml(sub)+(directions?' · 🗺️ Itinéraire':'')+'</div></div>'
     +'<div class="ticker-right"><div class="ticker-price">'+priceTxt+'<span class="ticker-unit">'+unit+'</span></div>'
     +'<span class="ticker-delta flat">'+escHtml(label||'Prix Greaz')+'</span></div>'
-    +'</div>';
+    +'</'+tag+'>';
 }
 
-/* Ouvre Google Maps (itinéraire depuis la position actuelle jusqu'à la
-   station) — fonctionne pareil peu importe où la personne se trouve,
-   puisque Maps part toujours de sa position du moment. */
-function openStationDirections(lat, lng){
-  if(!lat || !lng) return;
-  var url = 'https://www.google.com/maps/dir/?api=1&destination='+lat+','+lng;
-  window.open(url, '_blank');
+function stationDirectionsUrl(lat, lng){
+  if(!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) return '';
+  const url = new URL('https://www.google.com/maps/dir/');
+  url.searchParams.set('api','1');
+  url.searchParams.set('destination',lat+','+lng);
+  return url.href;
 }
 
 /* ── Slideshow des stations proches — commence par la plus proche, puis
@@ -8060,8 +8250,7 @@ function renderGasSlide(){
   var city = extractCityFromAddress(st.address);
   var brand = (st.brand && st.brand !== 'Aucun') ? st.brand : 'Station';
   var sub = '📍 '+brand+(city ? ' · '+city : '')+' · '+st.distance_km+' km';
-  var mapsClick = (typeof st.lat === 'number' && typeof st.lng === 'number')
-    ? ('openStationDirections('+st.lat+','+st.lng+')') : '';
+  const directions = stationDirectionsUrl(st.lat,st.lng);
   var dots = '';
   if(_gasSlideStations.length > 1){
     dots = '<div style="display:flex;gap:5px;justify-content:center;padding:6px 0 2px">'
@@ -8071,7 +8260,7 @@ function renderGasSlide(){
         }).join('')
       + '</div>';
   }
-  wrap.innerHTML = tickerCardFlat('⛽','Essence ordinaire', st.prices['Régulier'], '$/L', sub, st.demo ? 'Exemple local' : '🟢 En direct', mapsClick) + dots;
+  wrap.innerHTML = tickerCardFlat('⛽','Essence ordinaire', st.prices['Régulier'], '$/L', sub, st.demo ? 'Exemple local' : '🟢 En direct', directions) + dots;
 }
 
 /* ── Slideshow des bornes de recharge proches — même principe que l'essence,
@@ -8104,8 +8293,7 @@ function renderEvSlide(){
   if(!st){ wrap.innerHTML = ''; return; }
   var city = extractCityFromAddress(st.address);
   var sub = '📍 '+(city || st.name || 'Près de toi')+' · '+st.distance_km+' km'+(st.connectors ? ' · '+st.connectors : '');
-  var mapsClick = (typeof st.lat === 'number' && typeof st.lng === 'number')
-    ? ('openStationDirections('+st.lat+','+st.lng+')') : '';
+  const directions = stationDirectionsUrl(st.lat,st.lng);
   var dots = '';
   if(_evSlideStations.length > 1){
     dots = '<div style="display:flex;gap:5px;justify-content:center;padding:6px 0 2px">'
@@ -8115,7 +8303,7 @@ function renderEvSlide(){
         }).join('')
       + '</div>';
   }
-  wrap.innerHTML = tickerCardFlat('🔌','Recharge électrique', st.max_power_kw, 'kW', sub, st.demo ? 'Exemple local' : st.operator||'Borne', mapsClick) + dots;
+  wrap.innerHTML = tickerCardFlat('🔌','Recharge électrique', st.max_power_kw, 'kW', sub, st.demo ? 'Exemple local' : st.operator||'Borne', directions) + dots;
 }
 
 /* ── Essence près de toi — position du téléphone + le fichier public de
@@ -8402,11 +8590,11 @@ function updateClientBadgeAndTitle(){
 async function fireClientNativeNotification(target){
   if(!('Notification' in window) || Notification.permission !== 'granted' || document.visibilityState === 'visible') return;
   const session = captureClientSession();
-  if(!session.user) return;
+  if(!session.user || !clientPushEnabled(session.user.uid)) return;
   try {
     const hash = await GreazNotificationLinks.fragment({ target, recipient_uid:session.user.uid });
     const registration = await navigator.serviceWorker?.getRegistration?.();
-    if(!isClientSession(session)) return;
+    if(!isClientSession(session) || !clientPushEnabled(session.user.uid)) return;
     const options = {
       body:'Nouvelle activité dans ton espace Greaz.', icon:'icon-192.png', badge:'icon-192.png',
       tag:'greaz-client-'+Date.now(), data:{ hash }
@@ -9225,7 +9413,7 @@ function renderRewards(pts){
   ];
   return rewards.map(function(r){
     var unlocked = pts >= r.pts;
-    return '<div class="perk" style="'+(unlocked?'border:1px solid rgba(255,215,0,.35);background:rgba(255,215,0,.07)':'opacity:.55')+'">'
+    return '<div class="perk"'+(unlocked?' style="border:1px solid rgba(255,215,0,.35);background:rgba(255,215,0,.07)"':'')+'>'
       +'<span class="perk-ic">'+r.icon+'</span>'
       +'<div style="flex:1"><div class="perk-t">'+r.label+'</div>'
       +'<div class="perk-d">'+(unlocked?'Seuil atteint · demande à Greaz de confirmer l’application':r.pts+' points requis')+'</div></div>'
@@ -9717,7 +9905,7 @@ function renderProfileEdit(){
     +'</select><small>Ce renseignement apparaît dans ton tableau de bord.</small></div></div></details>'
     +'<label class="profile-checkin"><input id="p-checkin-enabled" type="checkbox"'+(checkinEnabled(d) ? ' checked' : '')+'> Me proposer un suivi périodique de mon véhicule dans Mon espace</label>'
     +'<div class="profile-edit-actions"><button class="btn-submit blue" id="prof-btn" type="submit">Enregistrer</button>'
-    +'<a class="signup-link" href="#mon-espace" data-greaz-route="mon-espace">Annuler</a></div></form>'
+    +'<a class="signup-link" href="#parametres" data-greaz-route="parametres">Retour aux paramètres</a></div></form>'
     +'<details class="assist-details profile-login-email"><summary class="assist-toggle">Courriel de connexion'
     +' · <span id="profile-login-email">'+escHtml(loginEmail || 'Non renseigné')+'</span></summary><div class="assist-body-in">'
     +'<p class="request-contact">Ton courriel de connexion changera après confirmation du lien envoyé à la nouvelle adresse.</p>'
@@ -10785,15 +10973,19 @@ async function checkPendingTransferConfirmations(){
   try {
     var snap = await db.collection('vehicle_transfers')
       .where('from_uid','==',session.user.uid).where('status','==','claimed').get();
-    if(!isClientSession(session)) return;
-    if(!isClientSession(session)) return;
-    if(snap.empty){ el.innerHTML=''; return; }
-    el.innerHTML = snap.docs.map(function(d){
-      var t = d.data();
-      return '<div class="history-next-banner" style="cursor:pointer;background:#ECFDF5;border-color:#6EE7B7" onclick="confirmVehicleTransfer(\''+d.id+'\')">'
-        +'✅ <b>'+escHtml(t.claimed_by_name||'Quelqu\'un')+'</b> a réclamé le transfert de <b>'+escHtml(t.vehicle_label||'ton véhicule')+'</b> — touche ici pour confirmer et transférer l\'historique'
-        +'</div>';
-    }).join('');
+    if(!isClientSession(session) || !el.isConnected) return;
+    el.replaceChildren(...snap.docs.map(doc => {
+      const transfer = doc.data();
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'history-next-banner transfer-confirm-banner';
+      button.innerHTML = '✅ <b></b> a réclamé le transfert de <b></b> — touche ici pour confirmer et transférer l’historique';
+      const [claimant, vehicle] = button.querySelectorAll('b');
+      claimant.textContent = transfer.claimed_by_name || 'Quelqu’un';
+      vehicle.textContent = transfer.vehicle_label || 'ton véhicule';
+      button.onclick = () => { if(isClientSession(session)) confirmVehicleTransfer(doc.id); };
+      return button;
+    }));
   } catch(e){
     if(!isClientSession(session)) return; console.log('Vérif transferts en attente :', e.message); }
 }

@@ -605,16 +605,23 @@
     return null;
   }
 
+  const requestMetricEntries = new Map([
+    ['home','request_home'], ['account','request_account'], ['price_checker','request_price_checker'],
+    ['client_drawer','request_client_drawer']
+  ]);
+  const requestMetricEntry = () => requestMetricEntries.get(entryPoint) || 'concierge';
+
   form.addEventListener('submit', async event => {
     event.preventDefault();
     if (sending) return;
     const channel = pending?.channel ?? chosenChannel();
-    greazMeasure('concierge', 'submit_attempted', channel);
+    const metricEntry = requestMetricEntry();
+    if (!editing) greazMeasure(metricEntry, 'submit_attempted', channel);
     clearValidation();
     feedback.textContent = '';
     const issue = pending ? null : checkForm(channel);
     if (issue) {
-      greazMeasure('concierge', 'validation_failed', channel || 'unknown', issue[1]);
+      if (!editing) greazMeasure(metricEntry, 'validation_failed', channel || 'unknown', issue[1]);
       GreazAccess.revealField(issue[0]);
       return;
     }
@@ -632,6 +639,7 @@
     submitLabel.textContent = 'Envoi en cours…';
     feedback.textContent = '';
     let invalidInput = null;
+    let acknowledged = false;
     const version = draftVersion;
 
     try {
@@ -665,14 +673,15 @@
       const result = await response.json();
       if (version !== draftVersion) return;
       if (response.ok && result.request?.public_reference) {
+        acknowledged = true;
+        const status = { received: 'nouveau', awaiting_membership: 'attente_abonnement' }[result.request.state];
+        greazMeasure(metricEntry, 'record_saved', channel, 'unknown', status);
         showReceipt(result.request, result.claim, JSON.parse(pending.body), user);
         if (user && document.getElementById('acc-demandes')) loadClientDemandes();
-        const status = { received: 'nouveau', awaiting_membership: 'attente_abonnement' }[result.request.state];
-        greazMeasure('concierge', 'record_saved', channel, 'unknown', status);
         pending = null;
         clearDraft();
       } else if (response.status === 422) {
-        greazMeasure('concierge', 'validation_failed', channel);
+        greazMeasure(metricEntry, 'validation_failed', channel);
         pending = null;
         invalidInput = showValidationError(result.error?.field, channel);
       } else if (result.error?.code === 'VEHICLE_NOT_AUTHORIZED') {
@@ -695,7 +704,7 @@
       }
     } catch {
       if (version !== draftVersion) return;
-      greazMeasure('concierge', 'record_failed', channel);
+      if (!acknowledged) greazMeasure(metricEntry, 'record_failed', channel);
       if (pending && !pending.attempted) pending = null;
       feedback.textContent = pending && !persistDraft()
         ? 'En attente de confirmation. Garde cet onglet ouvert pour réessayer le même envoi.'
@@ -813,7 +822,7 @@
         feedback.textContent = 'Ce véhicule n’est plus dans ton profil. Tu peux en choisir un autre.';
       }
     }
-    if (receipt.hidden) greazMeasure('concierge', 'flow_started');
+    if (receipt.hidden && !editing) greazMeasure(requestMetricEntry(), 'flow_started');
     (receipt.hidden ? title : receiptTitle).focus({ preventScroll: true });
     panel.scrollIntoView({ block: 'center' });
   };

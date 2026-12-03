@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <script src="greaz-environment.js?v=2"></script>
-<script src="greaz-metrics.js"></script>
+<script src="greaz-metrics.js?v=2"></script>
 <script src="greaz-drafts.js?v=2"></script>
 <script src="greaz-contact.js?v=3"></script>
 <script src="greaz-requests.js?v=3"></script>
@@ -1181,7 +1181,7 @@ function renderResults(d, focusResult){
   var html =
     '<div class="veh-hero reveal-stagger"><div class="veh-hero-in">'
     + '<div class="veh-hero-label">Ton plan d’entretien estimé</div>'
-    + '<div class="veh-name">'+vehName+'</div>'
+    + '<div class="veh-name"></div>'
     + '<div class="veh-meta">'+kmFmt(d.km)+' km · hypothèse de '+kmFmt(d.kmPerYear)+' km par année</div>'
     + '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">'
     +   '<span class="veh-profile">'+motorBadge+(d.motorEstimated ? ' · supposée, à confirmer' : '')+'</span>'
@@ -1242,10 +1242,10 @@ function renderResults(d, focusResult){
     + '</div></div>';
   html += '<button class="restart" onclick="restart()">↻ Faire un autre véhicule</button>';
   // ═══════════ RECOMMANDATION PAR MARQUE ═══════════
-  var bn = BRAND_NOTES[d.make];
+  var bn = Object.hasOwn(BRAND_NOTES,d.make) ? BRAND_NOTES[d.make] : null;
   if(bn){
     html += '<div class="brand-note brand-'+bn.color+'">'
-      + '<div class="brand-note-head"><span class="brand-note-rating">'+bn.rating+'</span> · Fiabilité '+d.make+'</div>'
+      + '<div class="brand-note-head"><span class="brand-note-rating">'+bn.rating+'</span> · Fiabilité <span class="brand-note-make"></span></div>'
       + '<div class="brand-note-txt">'+bn.note+'</div>'
       + '</div>';
   }
@@ -1287,7 +1287,10 @@ function renderResults(d, focusResult){
   window._lastPlan = d;   // pour la sauvegarde du prospect
   const ownershipFields = document.getElementById('ownership-fields');
   const wasOpen = document.getElementById('ownership-tool')?.open || restoredLead?.ownershipOpen;
-  document.getElementById('results').innerHTML = html;
+  const results = document.getElementById('results');
+  results.innerHTML = html;
+  results.querySelector('.veh-name').textContent = vehName;
+  if(bn) results.querySelector('.brand-note-make').textContent = d.make;
   document.getElementById('ownership-mount').append(ownershipFields);
   ownershipFields.hidden = false;
   const tool = document.getElementById('ownership-tool');

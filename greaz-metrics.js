@@ -1,13 +1,20 @@
 /* GZ-04: bounded, in-memory measurements. No storage or network transport. */
 (function (root) {
   'use strict';
-  var ENTRIES = ['concierge', 'client_drawer', 'booking', 'maintenance_popup', 'maintenance_simulator', 'signup'];
-  var EVENTS = ['flow_started', 'submit_attempted', 'validation_failed', 'record_saved', 'record_failed', 'record_queued', 'auth_created', 'signup_completed', 'signup_failed'];
+  var ENTRIES = ['concierge', 'client_drawer', 'booking', 'maintenance_popup', 'maintenance_simulator', 'signup',
+    'request_home', 'request_account', 'request_price_checker', 'request_client_drawer', 'claim'];
+  var EVENTS = ['flow_started', 'submit_attempted', 'validation_failed', 'record_saved', 'record_failed', 'record_queued',
+    'auth_created', 'signup_completed', 'signup_failed', 'claim_confirmed', 'claim_failed'];
   var DIMENSIONS = {
     contact: ['phone', 'email', 'both', 'unknown'],
     group: ['problem', 'identity', 'contact', 'location', 'vehicle', 'availability', 'account', 'profile', 'multiple', 'unknown'],
     status: ['nouveau', 'attente_abonnement', 'en_attente', 'unknown']
   };
+  function allowedEvent(entry,event) {
+    if (ENTRIES.indexOf(entry) < 0 || EVENTS.indexOf(event) < 0) return false;
+    if (entry === 'claim') return ['flow_started', 'submit_attempted', 'claim_confirmed', 'claim_failed'].indexOf(event) >= 0;
+    return event !== 'claim_confirmed' && event !== 'claim_failed';
+  }
   function createTracker(options) {
     var enabled = options.enabled === true;
     var now = options.now || Date.now;
@@ -15,7 +22,7 @@
     var environment = options.environment === 'production' ? 'production' : 'local';
     var events = [], flows = {}, nextId = 0, dropped = 0;
     function record(entry, event, dimensions) {
-      if (!enabled || ENTRIES.indexOf(entry) < 0 || EVENTS.indexOf(event) < 0) return false;
+      if (!enabled || !allowedEvent(entry,event)) return false;
       dimensions = dimensions || {};
       // Reject arbitrary fields and values rather than forwarding user content.
       var safeDimensions = {};
@@ -33,7 +40,7 @@
       }
       if (event === 'flow_started') return true;
       push(event, dimensions);
-      if (['record_saved', 'signup_completed'].indexOf(event) >= 0) flows[entry].finished = true;
+      if (['record_saved', 'signup_completed', 'claim_confirmed'].indexOf(event) >= 0) flows[entry].finished = true;
       return true;
       function push(name, dims) {
         if (events.length >= 500) { dropped++; return; }
@@ -50,7 +57,7 @@
       clear: function () { events = []; flows = {}; nextId = 0; dropped = 0; }
     };
   }
-  if (typeof module === 'object' && module.exports) module.exports = { createTracker: createTracker, ENTRIES: ENTRIES, EVENTS: EVENTS, DIMENSIONS: DIMENSIONS };
+  if (typeof module === 'object' && module.exports) module.exports = { createTracker: createTracker, ENTRIES: ENTRIES, EVENTS: EVENTS, DIMENSIONS: DIMENSIONS, allowedEvent: allowedEvent };
   if (root && root.document) {
     var tracker = createTracker({
       enabled: !!(root.GreazEnvironment && root.GreazEnvironment.local),

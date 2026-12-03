@@ -85,6 +85,7 @@
     const feedback = element('claim-result');
     button.disabled = later.disabled = true;
     feedback.textContent = 'Rattachement en cours…';
+    greazMeasure('claim', 'submit_attempted');
     try {
       const response = await sendClientRequest({
         path:'/claim', session, method:'POST', signal:controller.signal, beforeSend: () => active === attempt,
@@ -92,7 +93,8 @@
       });
       const result = await response.json();
       if (!isClientSession(session) || active !== attempt) return;
-      if (response.ok) {
+      if (response.ok && result.request?.public_reference) {
+        greazMeasure('claim', 'claim_confirmed');
         active = null;
         if (element('account-page').classList.contains('open')) {
           renderAccount();
@@ -105,9 +107,13 @@
         CLAIM_EXPIRED: 'Ce lien a expiré.',
         CLAIM_USED: 'Ce lien a déjà été utilisé avec un autre compte.'
       };
+      greazMeasure('claim', 'claim_failed');
       feedback.textContent = messages[result.error?.code] || 'Le rattachement n’a pas pu être confirmé. Réessaie.';
     } catch {
-      if (isClientSession(session) && active === attempt) feedback.textContent = 'Le rattachement n’a pas pu être confirmé. Réessaie.';
+      if (isClientSession(session) && active === attempt) {
+        greazMeasure('claim', 'claim_failed');
+        feedback.textContent = 'Le rattachement n’a pas pu être confirmé. Réessaie.';
+      }
     } finally {
       if (claimRequest === controller) claimRequest = null;
       button.disabled = later.disabled = false;

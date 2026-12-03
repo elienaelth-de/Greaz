@@ -78,6 +78,30 @@ test('GZ-16: local authorization separates visitor, owner, other client and staf
     assert.equal(upload.status, 501);
   }
 
+  const review = {
+    mechanic_id:{ stringValue:key }, rating:{ integerValue:'5' },
+    author_name:{ stringValue:'Alex <fictif>' }, comment:{ stringValue:'Bon service & bon accueil.' }
+  };
+  const createReview = (suffix, fields, transforms = true) => fetch(firestore + ':commit', {
+    method:'POST', headers:{ 'Content-Type':'application/json' },
+    body:JSON.stringify({ writes:[{
+      update:{ name:'projects/demo-greaz/databases/(default)/documents/reviews/'+key+'-'+suffix, fields },
+      currentDocument:{ exists:false },
+      ...(transforms ? { updateTransforms:[{ fieldPath:'created_at', setToServerValue:'REQUEST_TIME' }] } : {})
+    }] })
+  });
+  assert.equal((await createReview('valid',review)).status,200);
+  const readReview = await get('reviews/'+key+'-valid',visitor);
+  assert.equal(readReview.status,200);
+  assert.deepEqual((await readReview.json()).fields.author_name,review.author_name);
+  assert.equal((await createReview('date',review,false)).status,403);
+  assert.equal((await createReview('rating',{ ...review, rating:{ integerValue:'6' } })).status,403);
+  assert.equal((await createReview('author',{ ...review, author_name:{ stringValue:'a'.repeat(81) } })).status,403);
+  assert.equal((await createReview('comment',{ ...review, comment:{ stringValue:'a'.repeat(2001) } })).status,403);
+  assert.equal((await createReview('extra',{ ...review, bio:{ stringValue:'Champ inattendu' } })).status,403);
+  assert.equal((await patch('reviews/'+key+'-valid',visitor,{ comment:{ stringValue:'Changement' } })).status,403);
+  assert.equal((await patch('mechanics_public/'+key,visitor,{ name:{ stringValue:'Autre nom' } })).status,403);
+
   for (const collection of ['leads', 'appointments', 'vehicle_transfers', 'clients']) {
     assert.equal((await get(collection, visitor)).status, 403);
     assert.equal((await get(collection, other)).status, 403);

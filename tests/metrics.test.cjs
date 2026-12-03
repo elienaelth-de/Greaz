@@ -89,6 +89,75 @@ test('a queued lead, Auth-only account and appointment request are distinct outc
   assert.equal(summarize({ schema_version: 1, environment: 'local', dropped_events: 0, events: [] }).segments.length, 0);
 });
 
+test('short request metrics keep each entry and omit edits from submission totals', async () => {
+  const source = fs.readFileSync(path.join(__dirname,'../greaz-short-request.js'),'utf8');
+  const tracker = createTracker({ enabled:true });
+  const form = { addEventListener(event,handler) { this[event] = handler; } };
+  const context = vm.createContext({
+    form, sending:false, pending:null, editing:false, entryPoint:'home',
+    chosenChannel:() => 'phone', clearValidation() {}, feedback:{},
+    checkForm:() => [{},'contact'], GreazAccess:{ revealField() {} },
+    ccStopMic() {}, saveEdit:async () => {},
+    greazMeasure:(entry,event,contact,group) => tracker.record(entry,event,{ contact, group:group || 'unknown' })
+  });
+  const start = source.indexOf('  const requestMetricEntries = new Map');
+  const end = source.indexOf('\n  });',start) + '\n  });'.length;
+  vm.runInContext(source.slice(start,end),context);
+  for (const entryPoint of ['home','account','price_checker','client_drawer']) {
+    context.entryPoint = entryPoint;
+    await form.submit({ preventDefault() {} });
+  }
+  context.editing = true;
+  await form.submit({ preventDefault() {} });
+  const segments = summarize(tracker.snapshot()).segments;
+  assert.deepEqual(segments.map(segment => segment.entry),
+    ['request_home','request_account','request_price_checker','request_client_drawer']);
+  for (const segment of segments) {
+    assert.equal(segment.submit_attempts,1);
+    assert.deepEqual(segment.validation_errors,{ contact:1 });
+  }
+});
+
+test('claim measurements use the confirmed server response and keep retries in one flow', async () => {
+  const source = fs.readFileSync(path.join(__dirname,'../greaz-claim.js'),'utf8');
+  const tracker = createTracker({ enabled:true });
+  const nodes = new Map();
+  const get = id => {
+    if(!nodes.has(id)) nodes.set(id,{ classList:{ contains:() => true }, value:'' });
+    return nodes.get(id);
+  };
+  const responses = [
+    { ok:false, json:async () => ({ error:{ code:'CLAIM_INVALID', detail:'private raw error' } }) },
+    { ok:true, json:async () => ({ request:{ public_reference:'GZ-PRIVATE-FIXTURE' } }) }
+  ];
+  const context = vm.createContext({
+    AbortController, URLSearchParams, location:{ hash:'' }, GreazEnvironment:{ local:true },
+    document:{ getElementById:id => id === 'claim-confirm' && !get('account-body').innerHTML?.includes('id="claim-confirm"') ? null : get(id) },
+    clientUser:{ email:'client-private@example.test' }, captureClientSession:() => ({}),
+    isClientSession:() => true, renderAccount() {}, toast() {},
+    sendClientRequest:async () => responses.shift(),
+    greazMeasure:(entry,event) => tracker.record(entry,event)
+  });
+  context.window = context;
+  vm.runInContext(source,context);
+  context.GreazClaim.enterProof();
+  get('claim-proof').value = 'a'.repeat(64);
+  get('claim-form').onsubmit({ preventDefault() {} });
+  assert.equal(context.GreazClaim.showAccountClaim(),true);
+  await get('claim-confirm').onclick();
+  await get('claim-confirm').onclick();
+  const snapshot = tracker.snapshot();
+  assert.doesNotMatch(JSON.stringify(snapshot),/GZ-PRIVATE|client-private|private raw error|a{64}/);
+  const [segment] = summarize(snapshot).segments;
+  assert.equal(segment.submit_attempts,2);
+  assert.equal(segment.claim_confirmed_flows,1);
+  assert.equal(segment.claim_failure_events,1);
+  assert.equal(segment.claim_confirmed_per_submitted,1);
+  assert.equal(segment.saved_per_started,null);
+  assert.equal(tracker.record('signup','claim_confirmed'),false);
+  assert.equal(tracker.record('claim','record_saved'),false);
+});
+
 test('report refuses unsafe input and does not echo it into output', () => {
   const tracker = createTracker({ enabled: true });
   tracker.record('concierge', 'flow_started');
