@@ -50,18 +50,18 @@
       ['invoice','Vérifier un prix','prix','gold']
     ];
     const cards = stats.map(([symbol,label,route,value,id]) =>
-      '<a class="dashboard-stat" data-greaz-route="'+route+'" href="#'+route+'">'
+      '<a id="dashboard-stat-'+route+'" class="dashboard-stat" data-greaz-route="'+route+'" href="#'+route+'">'
       +'<span class="dashboard-stat-icon">'+icon(symbol)+'</span>'
       +'<span class="dashboard-stat-label">'+label+'</span><strong'+(id ? ' id="'+id+'"' : '')+'>'+value+'</strong>'
       +'<span class="dashboard-stat-arrow">'+icon('chevron')+'</span></a>').join('');
     const items = actions.map(([symbol,label,route,tone,description]) =>
-      '<a class="dashboard-action '+tone+'" data-greaz-route="'+route+'" href="#'+route+'">'
+      '<a id="dashboard-action-'+symbol+'-'+route+'" class="dashboard-action '+tone+'" data-greaz-route="'+route+'" href="#'+route+'">'
         +'<span class="dashboard-action-icon">'+icon(symbol)+'</span>'
         +'<span class="dashboard-action-copy"><strong>'+label+'</strong>'
         +(description ? '<span>'+description+'</span>' : '')+'</span>'
         +'<span class="dashboard-action-arrow">'+icon('arrow')+'</span></a>');
     return '<div class="dashboard-overview">'
-      +'<a class="chat-cta" data-greaz-route="messages" data-chat-label="Discute avec Greaz" href="#messages">'
+      +'<a id="dashboard-chat" class="chat-cta" data-greaz-route="messages" data-chat-label="Discute avec Greaz" href="#messages">'
       +'<span class="chat-cta-ic" aria-hidden="true">💬</span>'
       +'<span class="chat-cta-copy"><strong>Discute avec Greaz</strong>'
       +'<span class="chat-cta-live">Clavardage en temps réel</span>'

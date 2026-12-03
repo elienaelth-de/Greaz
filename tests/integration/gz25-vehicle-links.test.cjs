@@ -21,11 +21,19 @@ test('same-model vehicles retain independent links and metadata after reordering
   await profile.set({ vehicles: [a,b] });
   assert.notEqual(Vehicles.optionLabel(a,[a,b]), Vehicles.optionLabel(b,[a,b]));
   assert.deepEqual(Vehicles.selectable([a,{ ...b, vehicle_id: a.vehicle_id }]), []);
-  const invoice = await Vehicles.addRecord(db, 'service_history', { client_uid: uid, ...Vehicles.reference(b) });
+  const invoice = await Vehicles.addRecord(db, 'service_history', {
+    client_uid: uid, ...Vehicles.reference(b), date:'2026-11-30', facture_url:'https://example.test/repair.pdf'
+  });
+  await Vehicles.addRecord(db, 'service_history', { client_uid: uid, ...Vehicles.reference(a), date:'2026-11-30' });
   const appointment = await Vehicles.addRecord(db, 'appointments', { client_uid: uid, ...Vehicles.reference(a) });
   await profile.update({ vehicles: [b,a] });
-  await Vehicles.updateProfile(db, uid, b.vehicle_id, { km: 54000 });
-  assert.deepEqual((await profile.get()).data().vehicles, [{ ...b, km: 54000 },a]);
+  const update = await Vehicles.updateMileage(db, uid, b.vehicle_id, '54000', '2026-12-02', '2026-12-03', b);
+  assert.deepEqual(update.vehicles, [{ ...b, km:'54000', km_recorded_on:'2026-12-02' },a]);
+  assert.deepEqual((await profile.get()).data().vehicles, update.vehicles);
+  const history = await db.collection('service_history').where('client_uid','==',uid)
+    .where('vehicle_id','==',b.vehicle_id).where('date','<','2026-12-03').orderBy('date','desc').get();
+  assert.deepEqual(history.docs.map(row => row.id), [invoice.id]);
+  assert.equal(history.docs[0].get('facture_url'), 'https://example.test/repair.pdf');
   await Vehicles.updateProfile(db, uid, b.vehicle_id, {}, { remove: true });
   assert.deepEqual((await profile.get()).data().vehicles, [a]);
   assert.equal((await invoice.get()).data().vehicle_id, b.vehicle_id);

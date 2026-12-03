@@ -1,9 +1,9 @@
 (function (root) {
   'use strict';
 
-  async function persistVehicle(database, uid, vehicleId, changes, editing, profileChanges = {}) {
+  async function persistVehicle(database, uid, vehicleId, changes, editing, profileChanges = {}, mileageOptions = {}) {
     const vehicles = typeof module === 'object' && module.exports ? require('./greaz-vehicles.js') : root.GreazVehicles;
-    return vehicles.updateProfile(database,uid,vehicleId,changes,{create:!editing,profileChanges});
+    return vehicles.updateProfile(database,uid,vehicleId,changes,{create:!editing,profileChanges, ...mileageOptions});
   }
 
   if (typeof module === 'object' && module.exports) module.exports = { persistVehicle };
@@ -47,12 +47,20 @@
       event.preventDefault();
       const button = event.currentTarget.querySelector('[type="submit"]');
       if (button.disabled) return;
+      const session = captureClientSession();
       const error = element('local-vehicle-error');
       error.style.display = 'none';
       button.disabled = true;
       try { await save(); }
-      catch {
-        error.textContent = 'L’enregistrement a échoué. Tes renseignements sont toujours là. Réessaie.';
+      catch (failure) {
+        if (!isClientSession(session) || !error.isConnected) return;
+        if (failure.code === 'MILEAGE_CHANGED') {
+          const current = GreazVehicles.find(currentVehicles(), failure.current.vehicle_id);
+          if (current) Object.assign(current, failure.current);
+        }
+        error.textContent = failure.code === 'MILEAGE_CHANGED'
+          ? 'Le kilométrage a changé. Ferme puis rouvre le formulaire pour afficher le dernier relevé.'
+          : 'L’enregistrement a échoué. Tes renseignements sont toujours là. Réessaie.';
         error.style.display = 'block';
       } finally { button.disabled = false; }
     };
@@ -115,7 +123,9 @@
       }
       if (!element('v-make').value.trim() || !element('v-model').value.trim()) throw new Error('Vehicle identity required');
       const profile = isChauffeurUsage(changes.usage) ? { is_chauffeur: true } : {};
-      renderSaved(await persistVehicle(db, uid, vehicleId, changes, editing, profile), session);
+      const mileage = Object.hasOwn(changes, 'km')
+        ? { mileageDate: GreazCivilDate.today(), expectedMileage: editing ? vehicle : undefined } : {};
+      renderSaved(await persistVehicle(db, uid, vehicleId, changes, editing, profile, mileage), session);
     });
   }
 

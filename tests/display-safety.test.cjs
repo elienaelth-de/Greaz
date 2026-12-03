@@ -4,7 +4,7 @@ const { readFileSync } = require('node:fs');
 const { createContext, runInContext } = require('node:vm');
 
 const html = readFileSync(require.resolve('../index.html'), 'utf8');
-const helpers = html.slice(html.indexOf('function safeWebUrl('), html.indexOf('/* ══════════ FACTURE AJOUTÉE'));
+const helpers = html.slice(html.indexOf('function safeWebUrl('), html.indexOf('function closeReceiptCapture('));
 
 test('web URLs accept usable receipt links and exclude unsupported schemes and credentials', () => {
   const context = createContext({ URL, document: { baseURI: 'https://greaz.example/' } });

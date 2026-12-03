@@ -214,24 +214,27 @@
   }
 
   function applyProfile() {
-    if (profileApplied || pending || sending || !receipt.hidden || panel.classList.contains('cc-form-hidden')
+    if (pending || sending || !receipt.hidden || panel.classList.contains('cc-form-hidden')
       || !clientData || !auth.currentUser || clientUser?.uid !== auth.currentUser.uid) return;
-    profileApplied = true;
     if (!contactEdited) {
+      const contact = GreazContact.profileContact(clientData, auth.currentUser.email);
       form.elements.firstName.value = clientData.prenom || '';
       form.elements.lastName.value = clientData.nom || '';
-      const rawPhone = String(clientData.phone || '').trim();
-      form.elements.phone.value = GreazContact.phone(rawPhone) ? rawPhone : '';
-      form.elements.email.value = [clientData.email, auth.currentUser.email].find(GreazContact.email) || '';
-      const channel = chosenChannel();
+      form.elements.phone.value = contact.phone || '';
+      form.elements.email.value = contact.email || '';
+      form.elements.channel.value = contact.channel || 'email';
       const name = form.elements.firstName.value.trim();
-      if (name || channel) {
-        recap(contactSummary, [name && [name, form.elements.lastName.value.trim()].filter(Boolean).join(' '), channel && form.elements[channel].value]);
-        contactFields.hidden = Boolean(name && channel);
-        nameInputs.forEach(field => { field.hidden = Boolean(name); });
-        channelInputs.forEach(field => { field.hidden = Boolean(channel); });
-      }
+      if (name || contact.channel) {
+        recap(contactSummary, [name && [name, form.elements.lastName.value.trim()].filter(Boolean).join(' '),
+          contact.channel && form.elements[contact.channel].value]);
+      } else contactSummary.hidden = true;
+      contactFields.hidden = Boolean(name && contact.channel);
+      nameInputs.forEach(field => { field.hidden = Boolean(name); });
+      channelInputs.forEach(field => { field.hidden = Boolean(contact.channel); });
+      updateContactPreference();
     }
+    if (profileApplied) return;
+    profileApplied = true;
     const defaultAddress = GreazDashboard.requestDefaultAddress(clientData);
     if (valuationSectorOnly()) {
       const sector = form.elements.sector;

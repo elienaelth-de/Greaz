@@ -34,12 +34,20 @@ service cloud.firestore {
     }
 
     match /clients/{uid} {
+      function validContactDefaults() {
+        let data = request.resource.data;
+        let email = data.get('contact_email', null);
+        return (email == null || (email is string && email.size() <= 254 &&
+          (email == '' || email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$')))) &&
+          data.get('contact_preference', 'email') in ['phone', 'email'];
+      }
       allow read: if owner(uid) || staff();
       allow create: if fixtureWriteAllowed() && (staff() || owner(uid)) &&
-        request.resource.data.get('points', 0) == 0 &&
+        request.resource.data.get('points', 0) == 0 && validContactDefaults() &&
         !request.resource.data.keys().hasAny(['membre', 'role', 'is_admin']);
       allow update: if fixtureWriteAllowed() && (staff() || owner(uid)) &&
-        !request.resource.data.diff(resource.data).affectedKeys().hasAny(profileAuthorityFields());
+        !request.resource.data.diff(resource.data).affectedKeys().hasAny(profileAuthorityFields()) &&
+        (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['contact_email', 'contact_preference']) || validContactDefaults());
       allow delete: if staff() || (owner(uid) && resource.data.get('points', 0) == 0 &&
         !resource.data.keys().hasAny(['membre', 'role', 'is_admin']));
     }
@@ -152,10 +160,39 @@ service cloud.firestore {
           (!('booking_id' in data) || (data.booking_id is string && data.booking_id.size() <= 1500)) &&
           (!('booking_code' in data) || (data.booking_code is string && data.booking_code.size() <= 120));
       }
+      function receiptPartner(collectionName) {
+        return /databases/$(database)/documents/$(collectionName)/$(id);
+      }
+      function sameReceipt(other) {
+        let data = request.resource.data;
+        return other.receipt_id == id && other.client_uid == data.client_uid &&
+          other.get('vehicle_id', null) == data.get('vehicle_id', null) && other.date == data.date &&
+          other.get('facture_url', null) == data.get('facture_url', null) &&
+          other.get('facture_name', null) == data.get('facture_name', null);
+      }
+      function validReceiptPair() {
+        let data = request.resource.data;
+        let historyId = data.get('history_id', '');
+        let expenseId = data.get('expense_id', '');
+        return (historyId == '' || (collection == 'expenses' && historyId == id &&
+            data.category == 'entretien' && data.receipt_id == id &&
+            sameReceipt(getAfter(receiptPartner('service_history')).data) &&
+            getAfter(receiptPartner('service_history')).data.expense_id == id)) &&
+          (expenseId == '' || (collection == 'service_history' && expenseId == id &&
+            data.receipt_id == id && sameReceipt(getAfter(receiptPartner('expenses')).data) &&
+            getAfter(receiptPartner('expenses')).data.history_id == id));
+      }
+      function canRemoveReceiptHistory() {
+        let expense = get(receiptPartner('expenses')).data;
+        return collection == 'service_history' && owner(resource.data.client_uid) &&
+          resource.data.get('expense_id', '') == id && resource.data.get('receipt_id', '') == id &&
+          expense.client_uid == resource.data.client_uid && expense.history_id == id &&
+          !existsAfter(receiptPartner('expenses'));
+      }
       allow create: if fixtureWriteAllowed() && (
         (legacyIntake() && collection != 'appointments' && validIntakeOwner() &&
           !request.resource.data.keys().hasAny(assignmentFields()) && request.resource.data.get('status','') != 'assigne') ||
-        (ownerRecords() && owner(request.resource.data.client_uid)) ||
+        (ownerRecords() && owner(request.resource.data.client_uid) && validReceiptPair()) ||
         (collection == 'reviews' && validReview()) || collection == 'traffic' ||
         (staff() && !serverMembership() && (!managedRecord() || manager()) &&
           !request.resource.data.keys().hasAny(linkFields()) && ((publicContent() && collection != 'reviews') || ownerRecords() || legacyStaffRecords())));
@@ -165,7 +202,9 @@ service cloud.firestore {
           (collection != 'leads' || (!request.resource.data.diff(resource.data).affectedKeys().hasAny(assignmentFields()) &&
             (request.resource.data.status != 'assigne' || resource.data.status == 'assigne'))) &&
           (publicContent() || legacyIntake() || ownerRecords() || legacyStaffRecords()));
-      allow delete: if (collection == 'expenses' && owner(resource.data.client_uid)) ||
+      allow delete: if (collection == 'expenses' && owner(resource.data.client_uid) &&
+          (resource.data.get('history_id', '') == '' || !existsAfter(receiptPartner('service_history')))) ||
+        canRemoveReceiptHistory() ||
         (staff() && !serverMembership() && (!managedRecord() || manager()) && collection != 'appointments' &&
           (collection != 'leads' || (!resource.data.get('job_created',false) && resource.data.get('status','') != 'assigne')) &&
           (publicContent() || legacyIntake() || ownerRecords() || legacyStaffRecords()));

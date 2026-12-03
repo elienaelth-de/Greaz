@@ -20,9 +20,22 @@
     return hasPhone && hasEmail ? preference : hasPhone ? 'phone' : hasEmail ? 'email' : null;
   }
 
-  function profileReady(profile) {
+  function profileContact(profile, loginEmail) {
+    const accountEmail = email(loginEmail) || email(profile?.email);
+    const customEmail = profile?.contact_email;
+    const contactEmail = customEmail == null ? accountEmail : email(customEmail);
+    const contactPhone = phone(profile?.phone);
+    const preference = profile?.contact_preference === 'phone' ? 'phone' : 'email';
+    return {
+      email: contactEmail,
+      phone: contactPhone,
+      channel: preferredChannel({ email: contactEmail, phone: contactPhone, preference })
+    };
+  }
+
+  function profileReady(profile, loginEmail) {
     return typeof profile?.prenom === 'string' && Boolean(profile.prenom.trim()) &&
-      Boolean(email(profile.email) || phone(profile.phone));
+      Boolean(profileContact(profile, loginEmail).channel);
   }
 
   // The two maintenance forms supply fixed labels, IDs and class names.
@@ -35,7 +48,7 @@
       (isEmail ? 254 : 32) + '"' + (required ? ' required' : '') + '>';
   }
 
-  const api = { email, phone, preferredChannel, profileReady, fieldMarkup };
+  const api = { email, phone, preferredChannel, profileContact, profileReady, fieldMarkup };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.GreazContact = api;
 })(globalThis);

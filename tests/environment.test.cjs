@@ -92,13 +92,13 @@ test('local server restricts connections, file access and service destinations',
   assert.doesNotMatch(csp.split('connect-src ')[1].split(';')[0], /googleapis|supabase|emailjs/);
   const homepage = await page.text();
   const simulator = await (await fetch(origin + '/greaz-entretien.html')).text();
-  for (const asset of ['greaz-contact.js?v=2', 'greaz-requests.js?v=3', 'greaz-session.js', 'greaz-vehicles.js?v=3']) {
+  for (const asset of ['greaz-contact.js?v=3', 'greaz-requests.js?v=3', 'greaz-session.js', 'greaz-vehicles.js?v=4']) {
     assert.ok(homepage.includes('src="' + asset + '"'));
     const response = await fetch(origin + '/' + asset);
     assert.equal(response.status, 200);
     assert.match(response.headers.get('content-type'), /javascript/);
   }
-  for (const asset of ['greaz-contact.js?v=2', 'greaz-requests.js?v=3']) {
+  for (const asset of ['greaz-contact.js?v=3', 'greaz-requests.js?v=3']) {
     assert.ok(simulator.includes('src="' + asset + '"'));
   }
   assert.equal((await fetch(`${origin}/docs/GREAZ-SUIVI-CONSOLIDE-FR.md`)).status, 404);

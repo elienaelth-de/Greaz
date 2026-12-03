@@ -127,7 +127,63 @@
     };
   }
 
-  const api = { bindComposer, attachmentFeedback, bindAttachment };
+  function receiptRecords(database, uid, id, expense, history) {
+    const identity = { client_uid:uid, receipt_id:id, submission_id:id };
+    return [
+      expense && {
+        ref:database.collection('expenses').doc(id),
+        data:{ ...expense, ...identity, ...(history ? { history_id:id } : {}) }
+      },
+      history && {
+        ref:database.collection('service_history').doc(id),
+        data:{ ...history, ...identity, ...(expense ? { expense_id:id } : {}) }
+      }
+    ].filter(Boolean);
+  }
+
+  async function saveReceipt(database, { uid, id, expense, history, vehicles, active = () => true }) {
+    if (!uid || !id || (!expense && !history) || (history && expense && expense.category !== 'entretien')) {
+      throw new Error('La facture et sa destination doivent être valides.');
+    }
+    const vehicleId = (expense || history).vehicle_id;
+    if (expense && history && expense.vehicle_id !== history.vehicle_id) throw new Error('Le véhicule doit être identique.');
+    const records = receiptRecords(database, uid, id, expense, history);
+    try {
+      await database.runTransaction(async transaction => {
+        if (vehicleId) {
+          const profile = await transaction.get(database.collection('clients').doc(uid));
+          if (!vehicles.find(profile.data()?.vehicles, vehicleId)) throw new Error('Le véhicule a été retiré du profil.');
+        }
+        if (!active()) throw new Error('La session a changé.');
+        for (const { ref, data } of records) transaction.set(ref, data);
+      });
+    } catch (error) {
+      if (!active()) throw error;
+      const confirmed = await Promise.all(records.map(async ({ ref, data }) => {
+        try {
+          const saved = (await ref.get({ source:'server' })).data();
+          return saved && Object.keys(data).every(key => key === 'created_at' || saved[key] === data[key]);
+        } catch { return false; }
+      }));
+      if (!confirmed.every(Boolean)) throw error;
+    }
+  }
+
+  async function deleteReceiptExpense(database, uid, id, linked, active = () => true) {
+    const expense = database.collection('expenses').doc(id);
+    if (!linked) return expense.delete();
+    const history = database.collection('service_history').doc(id);
+    return database.runTransaction(async transaction => {
+      const saved = (await transaction.get(expense)).data();
+      if (saved?.client_uid !== uid || saved.history_id !== id || saved.receipt_id !== id || !active()) {
+        throw new Error('La facture liée a changé. Actualise la liste avant de réessayer.');
+      }
+      transaction.delete(history);
+      transaction.delete(expense);
+    });
+  }
+
+  const api = { bindComposer, attachmentFeedback, bindAttachment, saveReceipt, deleteReceiptExpense };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.GreazDelivery = api;
 })(globalThis);

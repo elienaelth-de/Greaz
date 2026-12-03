@@ -81,11 +81,12 @@ test('the dashboard renders declared history separately from mileage estimates',
   assert.match(calendar, /sans inspection du véhicule/);
   assert.match(calendar, /Dernier entretien déclaré.*30 novembre 2026 · Vidange.*Repère proche/);
   assert.doesNotMatch(calendar, />OK</);
+  assert.match(render({ ...vehicle, km:'9700', km_recorded_on:'2026-12-02' }), /dans ~300 km/);
   vehicle.fuel = '';
   assert.match(render(vehicle), /Carburant à préciser.*Dernier entretien déclaré.*Précise le carburant/);
   assert.equal(vehicle.last_service_date, '2026-11-30');
   const second = render({ vehicle_id:'other', make:'Hyundai', model:'Palisade' });
-  assert.match(second, /Palisade.*Kilométrage à renseigner.*openVehicleForm\('other'\)/);
+  assert.match(second, /Palisade.*Kilométrage à renseigner.*openVehicleMileage\('other'\)/);
   assert.doesNotMatch(second, /Corolla|30 novembre|dans ~/);
 });
 

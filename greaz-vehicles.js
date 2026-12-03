@@ -47,7 +47,33 @@
     });
   }
 
-  async function updateProfile(database, uid, id, changes, { create = false, remove = false, profileChanges = {} } = {}) {
+  const maxMileage = 2000000;
+
+  function mileageValue(value) {
+    const text = String(value ?? '').trim();
+    if (!/^\d{1,7}$/.test(text)) return null;
+    const km = Number(text);
+    return km <= maxMileage ? km : null;
+  }
+
+  function mileageDateIsValid(date, today) {
+    if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date) || date < '0001-01-01' || (today && date > today)) return false;
+    const parsed = new Date(date + 'T00:00:00Z');
+    return Number.isFinite(+parsed) && parsed.toISOString().slice(0, 10) === date;
+  }
+
+  function sameMileage(first, second) {
+    return String(first.km ?? '') === String(second.km ?? '') &&
+      (first.km_recorded_on || null) === (second.km_recorded_on || null);
+  }
+
+  function updateMileage(database, uid, id, value, date, today, expectedMileage) {
+    const km = mileageValue(value);
+    if (km === null || !mileageDateIsValid(date, today)) throw new Error('Relevé de kilométrage invalide.');
+    return updateProfile(database, uid, id, { km:String(km), km_recorded_on:date }, { expectedMileage });
+  }
+
+  async function updateProfile(database, uid, id, changes, { create = false, remove = false, profileChanges = {}, mileageDate, expectedMileage } = {}) {
     const profile = database.collection('clients').doc(uid);
     return database.runTransaction(async transaction => {
       const snapshot = await transaction.get(profile);
@@ -57,9 +83,23 @@
         throw new Error('Ce véhicule ne figure plus dans le profil.');
       }
       const index = vehicles.findIndex(vehicle => vehicle.vehicle_id === id);
-      if (create) vehicles.push({ ...changes, vehicle_id:id });
+      const current = create ? {} : vehicles[index];
+      const fields = { ...changes };
+      if (Object.hasOwn(fields, 'km') && mileageDate) {
+        if (fields.km === '') fields.km_recorded_on = null;
+        else {
+          const km = mileageValue(fields.km);
+          if (km === null || !mileageDateIsValid(mileageDate)) throw new Error('Relevé de kilométrage invalide.');
+          fields.km = String(km);
+          if (mileageValue(current.km) !== km) fields.km_recorded_on = mileageDate;
+        }
+      }
+      if (expectedMileage && !sameMileage(current, expectedMileage) && !sameMileage(current, { ...current, ...fields })) {
+        throw Object.assign(new Error('Le kilométrage a changé depuis l’ouverture du formulaire.'), { code:'MILEAGE_CHANGED', current });
+      }
+      if (create) vehicles.push({ ...fields, vehicle_id:id });
       else if (remove) vehicles.splice(index,1);
-      else vehicles[index] = { ...vehicles[index], ...changes, vehicle_id:id };
+      else vehicles[index] = { ...current, ...fields, vehicle_id:id };
       const update = { ...profileChanges, vehicles };
       transaction.update(profile,update);
       return update;
@@ -95,7 +135,7 @@
     }
   }
 
-  const api = { label, newId, hasId, find, selectable, optionLabel, reference, ensureProfileIds, updateProfile, addRecord };
+  const api = { label, newId, hasId, find, selectable, optionLabel, reference, ensureProfileIds, updateProfile, updateMileage, mileageValue, mileageDateIsValid, maxMileage, addRecord };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.GreazVehicles = api;
 })(globalThis);

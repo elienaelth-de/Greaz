@@ -2,7 +2,7 @@
    sans réseau affichent une page de secours autonome. */
 importScripts('./greaz-notification-links.js?v=1');
 
-var CACHE_NAME = 'greaz-shell-v38';
+var CACHE_NAME = 'greaz-shell-v42';
 var CORE_ASSETS = [
   './offline.html',
   './greaz-notification-links.js?v=1',
@@ -10,21 +10,21 @@ var CORE_ASSETS = [
   './greaz-supabase-config.js',
   './greaz-metrics.js',
   './greaz-drafts.js?v=2',
-  './greaz-delivery-ui.js?v=1',
-  './greaz-contact.js?v=2',
+  './greaz-delivery-ui.js?v=2',
+  './greaz-contact.js?v=3',
   './greaz-requests.js?v=3',
   './greaz-session.js',
-  './greaz-vehicles.js?v=3',
-  './greaz-dashboard.js?v=9',
+  './greaz-vehicles.js?v=4',
+  './greaz-dashboard.js?v=10',
   './greaz-app-update.js?v=3',
   './greaz-accessibility.js?v=2',
   './greaz-local-signup.js?v=5',
-  './greaz-local-vehicle.js?v=7',
+  './greaz-local-vehicle.js?v=8',
   './greaz-local-transfer.js?v=2',
   './greaz-claim.js?v=6',
   './greaz-civil-date.js',
   './greaz-request-progress.js?v=10',
-  './greaz-short-request.js?v=21',
+  './greaz-short-request.js?v=22',
   './manifest.json',
   './icon-192.png',
   './icon-512.png',
