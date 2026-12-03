@@ -2,10 +2,10 @@ const http = require('node:http');
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const { anonKey, functionsUrl } = require('../greaz-supabase-config.js');
-const { listLiveDirectory } = require('../server/live-directory.cjs');
+const { listLiveDirectory, readLiveProfessional } = require('../server/live-directory.cjs');
 const { localQuotes, renderLocalAdmin } = require('../server/local-admin.cjs');
 const ROOT = path.resolve(__dirname, '..');
-const PUBLIC = new Set(['index.html', 'greaz-entretien.html', 'greaz-environment.js', 'greaz-supabase-config.js', 'greaz-metrics.js', 'greaz-short-request.js', 'greaz-local-signup.js', 'greaz-local-vehicle.js', 'greaz-claim.js', 'greaz-request-progress.js', 'greaz-drafts.js', 'greaz-contact.js', 'greaz-requests.js', 'greaz-session.js', 'greaz-vehicles.js', 'greaz-dashboard.js', 'greaz-app-update.js', 'greaz-accessibility.js', 'manifest.json', 'icon-192.png', 'icon-512.png', 'icon-512-maskable.png']);
+const PUBLIC = new Set(['index.html', 'greaz-entretien.html', 'greaz-environment.js', 'greaz-supabase-config.js', 'greaz-metrics.js', 'greaz-short-request.js', 'greaz-local-signup.js', 'greaz-local-vehicle.js', 'greaz-local-transfer.js', 'greaz-claim.js', 'greaz-request-progress.js', 'greaz-civil-date.js', 'greaz-drafts.js', 'greaz-delivery-ui.js', 'greaz-contact.js', 'greaz-requests.js', 'greaz-session.js', 'greaz-vehicles.js', 'greaz-dashboard.js', 'greaz-app-update.js', 'greaz-notification-links.js', 'greaz-accessibility.js', 'manifest.json', 'icon-192.png', 'icon-512.png', 'icon-512-maskable.png']);
 const CSP = "default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' http://127.0.0.1:8080 http://127.0.0.1:9099 ws://127.0.0.1:8080; frame-src 'none'; form-action 'self'; worker-src 'none'; object-src 'none'; base-uri 'self'";
 const NEARBY_SERVICES = new Map([
   ['nearby-gas-prices', 3],
@@ -40,8 +40,19 @@ async function serveNearbyStations(req, res, service, params, fetchNearby) {
   }
 }
 
-function createServer({ requestApi: suppliedApi, readDirectory = listLiveDirectory, fetchNearby = fetch } = {}) {
+function createServer({ requestApi: suppliedApi, readDirectory = listLiveDirectory, fetchNearby = fetch, pwa = process.env.GREAZ_TEST_PWA === '1' } = {}) {
   let requestApi = suppliedApi;
+  let vehicleTransferApi;
+  let membershipApi;
+  let communicationsApi;
+  let operationsApi;
+  const communications = new Map([
+    ['/__test/requests/chat','client-chat'],
+    ['/__test/admin/chat','admin-chat'],
+    ['/__test/admin/deliveries','deliveries']
+  ]);
+  const readProfessional = readDirectory === listLiveDirectory ? readLiveProfessional
+    : async id => (await readDirectory('mechanics_public')).find(record => record.id === id);
   const directories = new Map();
   function publicDirectory(collection) {
     let cached = directories.get(collection);
@@ -53,7 +64,7 @@ function createServer({ requestApi: suppliedApi, readDirectory = listLiveDirecto
     return cached.records;
   }
   return http.createServer(async (req, res) => {
-    res.setHeader('Content-Security-Policy', CSP);
+    res.setHeader('Content-Security-Policy', pwa ? CSP.replace("worker-src 'none'","worker-src 'self'") : CSP);
     res.setHeader('Cache-Control', 'no-store');
     res.setHeader('X-Content-Type-Options', 'nosniff');
     // Refuse forwarded/non-loopback Host values (including DNS rebinding).
@@ -61,6 +72,65 @@ function createServer({ requestApi: suppliedApi, readDirectory = listLiveDirecto
       res.writeHead(403).end('Loopback only'); return;
     }
     const url = new URL(req.url, 'http://127.0.0.1');
+    if (['/__test/requests/membership', '/__test/admin/membership'].includes(url.pathname)) {
+      try {
+        membershipApi ||= require('../server/local-membership.cjs')
+          .createLocalMembershipApi(require('../server/local-store.cjs').createLocalStore());
+        await membershipApi(req, res, url.pathname === '/__test/admin/membership');
+      } catch {
+        res.writeHead(503, { 'Content-Type':'application/json' }).end(JSON.stringify({ error:'MEMBERSHIP_UNAVAILABLE' }));
+      }
+      return;
+    }
+    if (url.pathname === '/__test/requests/vehicle-transfers') {
+      try {
+        vehicleTransferApi ||= require('../server/vehicle-transfer.cjs')
+          .createVehicleTransferApi(require('../server/local-store.cjs').createLocalStore());
+        await vehicleTransferApi(req, res);
+      } catch {
+        res.writeHead(503, { 'Content-Type': 'application/json' }).end(JSON.stringify({ error: 'TRANSFER_TEMPORARY_FAILURE' }));
+      }
+      return;
+    }
+    if (communications.has(url.pathname)) {
+      try {
+        communicationsApi ||= require('../server/local-communications.cjs')
+          .createLocalCommunicationsApi(require('../server/local-store.cjs').createLocalStore());
+        await communicationsApi(req,res,communications.get(url.pathname));
+      } catch {
+        if (!res.headersSent) res.writeHead(503, { 'Content-Type':'application/json' });
+        if (!res.writableEnded) res.end(JSON.stringify({ error:'COMMUNICATION_UNAVAILABLE' }));
+      }
+      return;
+    }
+    if (url.pathname === '/__test/admin/operations') {
+      try {
+        operationsApi ||= require('../server/local-operations-api.cjs')
+          .createOperationsApi(require('../server/local-store.cjs').createLocalStore());
+        await operationsApi(req,res);
+      } catch {
+        if (!res.headersSent) res.writeHead(503,{ 'Content-Type':'application/json' });
+        if (!res.writableEnded) res.end(JSON.stringify({ error:'OPERATION_UNAVAILABLE' }));
+      }
+      return;
+    }
+    if (url.pathname === '/__test/price-samples') {
+      const repair = url.searchParams.get('repair') || '';
+      res.setHeader('Content-Type','application/json');
+      if (req.method !== 'GET') return res.writeHead(405).end(JSON.stringify({ error:'METHOD_NOT_ALLOWED' }));
+      if (!/^[a-z_]{1,40}$/.test(repair)) return res.writeHead(400).end(JSON.stringify({ error:'INVALID_REPAIR' }));
+      try {
+        const { db } = require('../server/local-store.cjs').createLocalStore();
+        const samples = await db.collection('price_checks').where('repair','==',repair).limit(600).select('price','created_at').get();
+        return res.end(JSON.stringify({ samples:samples.docs.flatMap(row => {
+          const price = row.get('price');
+          return Number.isFinite(price) && price > 0 && price < 100000
+            ? [{ price,submitted_at:row.get('created_at')?.toMillis?.() ?? null }] : [];
+        }) }));
+      } catch {
+        return res.writeHead(503).end(JSON.stringify({ error:'PRICE_SAMPLES_UNAVAILABLE' }));
+      }
+    }
     if (url.pathname === '/__test/admin/quotes') return localQuotes(req, res);
     if (['/admin/', '/admin/greaz-local-admin.js'].includes(url.pathname)) {
       if (req.method !== 'GET') {
@@ -85,16 +155,25 @@ function createServer({ requestApi: suppliedApi, readDirectory = listLiveDirecto
       }
       return;
     }
-    if (url.pathname === '/__live/garages' || url.pathname === '/__live/partners') {
+    const garage = /^\/__live\/garages\/([\w-]{1,180})$/.exec(url.pathname);
+    if (garage || url.pathname === '/__live/garages' || url.pathname === '/__live/partners') {
       res.setHeader('Content-Type', 'application/json');
       if (req.method !== 'GET') {
         res.setHeader('Allow', 'GET');
         res.writeHead(405).end();
         return;
       }
-      const collection = url.pathname === '/__live/garages' ? 'mechanics_public' : 'partners';
+      const collection = url.pathname === '/__live/partners' ? 'partners' : 'mechanics_public';
+      const after = url.searchParams.get('after');
+      const size = Number(url.searchParams.get('size'));
+      if ((after && (!size || after.length > 4096)) || (url.searchParams.has('size') && (!Number.isInteger(size) || size < 1 || size > 100))) {
+        res.writeHead(400).end(JSON.stringify({ error:'INVALID_CURSOR' }));
+        return;
+      }
       try {
-        res.end(JSON.stringify(await publicDirectory(collection)));
+        const data = garage ? await readProfessional(garage[1]) : size
+          ? await readDirectory(collection,{after,size}) : await publicDirectory(collection);
+        res.end(JSON.stringify(size && Array.isArray(data) ? { records:data.slice(0,size), next:null } : data));
       } catch (error) {
         console.error(`Live directory (${collection}):`, error.message);
         res.writeHead(502).end(JSON.stringify({ error: 'LIVE_DIRECTORY_UNAVAILABLE' }));
@@ -104,9 +183,7 @@ function createServer({ requestApi: suppliedApi, readDirectory = listLiveDirecto
     if (['/__test/request-session', '/__test/requests', '/__test/requests/claim', '/__test/requests/mine'].includes(url.pathname)
       || /^\/__test\/requests\/(?:status|manage|booking)\//.test(url.pathname)) {
       try {
-        requestApi ||= require('../server/local-request-api.cjs').createLocalRequestApi({
-          readProfessional: async id => (await publicDirectory('mechanics_public')).find(record => record.id === id)
-        });
+        requestApi ||= require('../server/local-request-api.cjs').createLocalRequestApi({ readProfessional });
         await requestApi(req, res);
       } catch {
         res.writeHead(503, { 'Content-Type': 'application/json' }).end(JSON.stringify({ error: { code: 'SERVICE_UNAVAILABLE' } }));
@@ -135,14 +212,26 @@ function createServer({ requestApi: suppliedApi, readDirectory = listLiveDirecto
       return;
     }
     const file = url.pathname === '/' ? 'index.html' : url.pathname.slice(1);
-    if (!PUBLIC.has(file) || !['GET', 'HEAD'].includes(req.method)) {
+    if (pwa && file === 'index.html' && req.method === 'GET' && url.searchParams.get('pwa-test') === 'offline') {
+      // Reproduce a network failure without disabling the browser or the emulators.
+      return res.destroy();
+    }
+    if (!(PUBLIC.has(file) || (pwa && ['sw.js','offline.html'].includes(file))) || !['GET', 'HEAD'].includes(req.method)) {
       res.writeHead(404).end('Not found'); return;
     }
     try {
       const content = await fs.readFile(path.join(ROOT, file));
       const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png' };
       res.setHeader('Content-Type', types[path.extname(file)]);
-      res.end(req.method === 'HEAD' ? undefined : content);
+      if (req.method === 'HEAD') return res.end();
+      if (pwa && file === 'manifest.json') {
+        const manifest = JSON.parse(content);
+        manifest.name = 'Greaz — Test PWA';
+        manifest.short_name = 'Greaz Test';
+        manifest.start_url += '&pwa-test=1';
+        return res.end(JSON.stringify(manifest));
+      }
+      res.end(content);
     } catch { res.writeHead(404).end('Not found'); }
   });
 }

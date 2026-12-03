@@ -22,7 +22,7 @@ test('worker activation waits for an explicit message and keeps other caches', a
     keys: async () => ['greaz-shell-v1', installedCache, 'other-app'],
     delete: async key => removed.push(key)
   };
-  vm.runInNewContext(readFileSync('sw.js', 'utf8'), { self, caches, URL, Set });
+  vm.runInNewContext(readFileSync('sw.js', 'utf8'), { self, caches, URL, Set, importScripts() {} });
   let work;
   const event = { waitUntil: promise => { work = promise; } };
   handlers.get('install')(event);

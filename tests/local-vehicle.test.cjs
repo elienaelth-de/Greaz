@@ -32,7 +32,7 @@ test('vehicle edits use the current stable ID and preserve maintenance and admin
   await persistVehicle(database, 'test-user', 'target', { km: '78000' }, true);
   assert.deepEqual(profile.vehicles, [other, { ...existing, km: '78000' }]);
   assert.equal(profile.wants_maintenance_reminders, false);
-  await assert.rejects(persistVehicle(database, 'test-user', 'removed', { km: '1' }, true), /no longer exists/);
+  await assert.rejects(persistVehicle(database, 'test-user', 'removed', { km: '1' }, true), /ne figure plus dans le profil/);
   assert.equal(profile.vehicles.length, 2);
 });
 

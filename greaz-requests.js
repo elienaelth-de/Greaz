@@ -54,6 +54,10 @@
   }
 
   function addLegacyRecord(database, collection, record) {
+    if (record.vehicle_id) {
+      const vehicles = typeof module === 'object' && module.exports ? require('./greaz-vehicles.js') : root.GreazVehicles;
+      return vehicles.addRecord(database,collection,record);
+    }
     return database.collection(collection).add(record);
   }
 

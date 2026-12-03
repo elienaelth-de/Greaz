@@ -84,7 +84,7 @@
       const current = snapshot.data();
       if (!current || current.client_uid !== uid) return { unavailable: true };
       if (!canManageAppointment(current, uid)) return { current, locked: true };
-      const compared = [...appointmentFields, 'mechanic_id', 'mechanic_type'];
+      const compared = [...appointmentFields, 'vehicle_id', 'vehicle_label', 'mechanic_id', 'mechanic_type'];
       if (compared.some(field => (current[field] ?? '') !== (previous[field] ?? ''))) return { current, changed: true };
       if (changes === null) {
         transaction.delete(reference);
@@ -102,7 +102,7 @@
     return element;
   }
 
-  function render(container, summary, statusContainer, appointmentOnly = false) {
+  function render(container, summary, statusContainer, appointmentOnly = false, detail = false) {
     const progress = describeRequest(summary);
     const status = appointmentOnly ? progress.appointment || appointments.unknown : progress;
     const badge = line('span', 'cdem-status' + (appointmentOnly ? '' : ' cdem-status-' + progress.state), status.label);
@@ -112,7 +112,22 @@
     else nodes.unshift(badge);
     const message = progress.state === 'needs_information' ? summary.information_request
       : progress.state === 'proposal_available' ? summary.proposal : null;
-    if (!appointmentOnly && typeof message === 'string' && message.trim()) nodes.push(line('p', 'request-operator-note', message));
+    if (!appointmentOnly && typeof message === 'string' && message.trim()) {
+      if (detail) nodes.push(line('strong', 'cdem-description-title', progress.state === 'proposal_available' ? 'Proposition de Greaz' : 'Renseignements demandés'));
+      nodes.push(line('p', 'request-operator-note', message));
+    }
+    if (detail) {
+      const missingLabels = { vehicle: 'Véhicule', contact: 'Coordonnée de contact', location: 'Lieu du service' };
+      const missing = (Array.isArray(summary.missing) ? summary.missing : [])
+        .filter(key => Object.hasOwn(missingLabels, key)).map(key => missingLabels[key]);
+      if (missing.length && progress.state === 'needs_information') nodes.push(line('p', 'request-contact', 'À compléter · ' + missing.join(', ')));
+      const date = summary.updated_at && new Date(summary.updated_at);
+      if (date && Number.isFinite(+date)) {
+        const formatted = new Intl.DateTimeFormat('fr-CA', { dateStyle: 'long', timeStyle: 'short', timeZone: 'America/Toronto' }).format(date);
+        nodes.push(line('p', 'request-contact', 'Mis à jour le ' + formatted));
+      }
+      if (!progress.appointment) nodes.push(line('p', 'request-contact', 'Aucun rendez-vous lié pour le moment.'));
+    }
     if (progress.appointment) {
       const appointment = line('div', 'request-appointment', '');
       if (!appointmentOnly) appointment.append(line('strong', '', 'Rendez-vous · ' + progress.appointment.label), line('p', '', progress.appointment.next));

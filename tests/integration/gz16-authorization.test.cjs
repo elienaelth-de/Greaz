@@ -8,8 +8,9 @@ test('GZ-16: local authorization separates visitor, owner, other client and staf
   assert.equal(process.env.GCLOUD_PROJECT, 'demo-greaz');
   assert.equal(process.env.FIRESTORE_EMULATOR_HOST, '127.0.0.1:18080');
   assert.equal(process.env.FIREBASE_AUTH_EMULATOR_HOST, '127.0.0.1:19099');
-  const { auth, db } = createLocalStore();
-  t.after(() => db.terminate());
+  const store = createLocalStore();
+  const { auth, db } = store;
+  t.after(() => store.close());
   const server = createServer();
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   t.after(() => new Promise(resolve => server.close(resolve)));
@@ -95,6 +96,14 @@ test('GZ-16: local authorization separates visitor, owner, other client and staf
     assert.ok((await ownResults.json()).some(row => row.document?.name.endsWith('/' + key)));
     assert.equal((await query(other)).status, 403, collection);
   }
+  const pricePath = 'price_checks/' + key;
+  await db.doc(pricePath).set({ repair:'fixture_privacy',price:420,client_uid:owner.uid,city:'Secteur fictif' });
+  assert.equal((await get(pricePath,visitor)).status,403);
+  assert.equal((await get(pricePath,owner)).status,403);
+  const samples = await fetch(root+'/__test/price-samples?repair=fixture_privacy');
+  assert.equal(samples.status,200);
+  assert.deepEqual(await samples.json(),{ samples:[{ price:420,submitted_at:null }] });
+  assert.equal((await fetch(root+'/__test/price-samples?repair=../../private')).status,400);
   const profilePath = 'clients/' + owner.uid;
   assert.equal((await patch(profilePath, owner, { prenom: { stringValue: 'Camille QA' } })).status, 200);
   for (const fields of [{ points: { integerValue: '50' } }, { membre: { booleanValue: true } }, { role: { stringValue: 'founder' } }]) {
@@ -125,7 +134,8 @@ test('GZ-16: local authorization separates visitor, owner, other client and staf
   assert.equal((await patch(draftBooking, owner, { ...baseBooking, mechanic_type: { stringValue: 'mecanicien' } })).status, 403);
   assert.equal((await patch(draftBooking, owner, { ...baseBooking, client_address: { stringValue: 'Rue fictive' } })).status, 403);
   assert.equal((await patch(draftBooking, owner, baseBooking)).status, 200);
-  assert.equal((await patch(appointment, staff, { confirmation_sent: { booleanValue: true } })).status, 200);
+  assert.equal((await patch(appointment, staff, { confirmation_sent: { booleanValue: true } })).status, 403);
+  await db.doc(appointment).update({ confirmation_sent:true });
   assert.equal((await patch(appointment, owner, date)).status, 403);
   assert.equal((await remove(appointment, owner)).status, 403);
   await db.doc(appointment).update({ confirmation_sent: false, status: 'confirme' });

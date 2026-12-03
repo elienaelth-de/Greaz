@@ -1,6 +1,9 @@
 (function () {
   'use strict';
   const serviceWorker = navigator.serviceWorker;
+  const localPwaTest = Boolean(window.GreazEnvironment?.local) &&
+    new URLSearchParams(window.location.search).has('pwa-test');
+  let testStatus = 'Initialisation du cache PWA…';
   const notice = document.createElement('aside');
   notice.setAttribute('aria-label', 'État de Greaz');
   notice.style.cssText = 'position:fixed;z-index:12000;bottom:max(12px,env(safe-area-inset-bottom));right:12px;max-width:min(380px,calc(100vw - 24px));padding:12px 16px;border-radius:12px;background:#171a20;color:#fff;font:500 14px/1.4 system-ui;box-shadow:0 6px 24px #1114';
@@ -20,10 +23,12 @@
   let changed = false;
   let applying = false;
   const refreshNotice = () => {
-    connection.textContent = document.getElementById('short-request') &&
+    connection.textContent = !navigator.onLine
+      ? 'Hors connexion. Les données ne sont pas actualisées. Reconnecte-toi pour envoyer.'
+      : document.getElementById('short-request') &&
       (typeof window.firebase?.firestore !== 'function' || typeof window.firebase?.auth !== 'function')
       ? 'Certains services n’ont pas chargé. Reconnecte-toi pour utiliser les demandes.'
-      : !navigator.onLine ? 'Hors connexion. Les envois attendent le retour du réseau.' : '';
+      : localPwaTest ? testStatus : '';
     connection.hidden = !connection.textContent;
     notice.hidden = connection.hidden && update.hidden;
   };
@@ -58,10 +63,14 @@
   window.addEventListener('load', refreshNotice, { once: true });
   refreshNotice();
 
-  if (window.GreazEnvironment?.local || !serviceWorker) return;
+  if (!serviceWorker || (window.GreazEnvironment?.local && !localPwaTest)) return;
   let controller = serviceWorker.controller;
   serviceWorker.addEventListener('controllerchange', () => {
     const next = serviceWorker.controller;
+    if (next) {
+      testStatus = 'Cache PWA prêt.';
+      refreshNotice();
+    }
     if (controller && next && controller !== next) {
       waiting = null;
       if (applying) return reload();
@@ -71,6 +80,7 @@
     controller = next;
   });
   serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(registration => {
+    if(serviceWorker.controller) testStatus = 'Cache PWA prêt.';
     function checkWaiting() {
       waiting = serviceWorker.controller ? registration.waiting : null;
       offerUpdate();
@@ -84,5 +94,8 @@
       if (document.visibilityState === 'visible') registration.update().catch(() => {});
     });
     return registration.update();
-  }).catch(() => {});
+  }).catch(() => {
+    testStatus = 'Le cache PWA est indisponible.';
+    refreshNotice();
+  });
 })();

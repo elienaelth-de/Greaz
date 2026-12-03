@@ -1,35 +1,34 @@
-/* ═══ Greaz — Service Worker ═══
-   Permet à la page d'être "installable" (icône sur l'écran d'accueil,
-   ouverture en plein écran comme une vraie app) et garde une version
-   de secours en cache pour un chargement quasi-instantané / hors-ligne
-   partiel. On ne met en cache QUE les fichiers du site lui-même —
-   jamais les appels Firebase/EmailJS, pour ne jamais servir de données
-   clients périmées. */
+/* Greaz met seulement les ressources publiques en cache. Les navigations
+   sans réseau affichent une page de secours autonome. */
+importScripts('./greaz-notification-links.js?v=1');
 
-var CACHE_NAME = 'greaz-shell-v21';
+var CACHE_NAME = 'greaz-shell-v38';
 var CORE_ASSETS = [
-  './',
-  './index.html',
+  './offline.html',
+  './greaz-notification-links.js?v=1',
   './greaz-environment.js?v=2',
   './greaz-supabase-config.js',
   './greaz-metrics.js',
   './greaz-drafts.js?v=2',
-  './greaz-contact.js',
-  './greaz-requests.js?v=2',
+  './greaz-delivery-ui.js?v=1',
+  './greaz-contact.js?v=2',
+  './greaz-requests.js?v=3',
   './greaz-session.js',
-  './greaz-vehicles.js',
-  './greaz-dashboard.js?v=7',
-  './greaz-app-update.js',
+  './greaz-vehicles.js?v=3',
+  './greaz-dashboard.js?v=9',
+  './greaz-app-update.js?v=3',
   './greaz-accessibility.js?v=2',
-  './greaz-entretien.html',
-  './greaz-local-signup.js?v=4',
-  './greaz-local-vehicle.js?v=6',
-  './greaz-claim.js?v=5',
-  './greaz-request-progress.js?v=8',
-  './greaz-short-request.js?v=18',
+  './greaz-local-signup.js?v=5',
+  './greaz-local-vehicle.js?v=7',
+  './greaz-local-transfer.js?v=2',
+  './greaz-claim.js?v=6',
+  './greaz-civil-date.js',
+  './greaz-request-progress.js?v=10',
+  './greaz-short-request.js?v=21',
   './manifest.json',
   './icon-192.png',
-  './icon-512.png'
+  './icon-512.png',
+  './icon-512-maskable.png'
 ];
 
 self.addEventListener('install', function(event){
@@ -54,44 +53,51 @@ self.addEventListener('activate', function(event){
 self.addEventListener('push', function(event){
   var data = {};
   try { data = event.data ? event.data.json() : {}; } catch(e){}
-  var title = data.title || '🔧 Greaz';
-  var body = data.body || 'Nouvelle activité sur ton compte Greaz.';
-  event.waitUntil(
-    self.registration.showNotification(title, {
-      body: body,
-      icon: 'icon-192.png',
-      badge: 'icon-192.png',
-      tag: 'greaz-client-push-' + Date.now(),
-      data: { tab: data.tab || '' }
+  event.waitUntil(GreazNotificationLinks.fragment(data || {}).then(hash =>
+    self.registration.showNotification('Greaz', {
+      body:'Nouvelle activité dans ton espace Greaz.',
+      icon:'icon-192.png', badge:'icon-192.png',
+      tag:'greaz-client-push-' + Date.now(), data:{ hash }
     })
-  );
+  ));
 });
 
 self.addEventListener('notificationclick', function(event){
   event.notification.close();
-  var targetUrl = './index.html';
-  event.waitUntil(
-    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function(clientList){
-      for (var i = 0; i < clientList.length; i++){
-        var c = clientList[i];
-        if ('focus' in c) return c.focus();
-      }
-      if (self.clients.openWindow) return self.clients.openWindow(targetUrl);
-    })
-  );
+  const hash = event.notification.data?.hash;
+  const intent = GreazNotificationLinks.parse(hash);
+  const target = new URL('./index.html',scope);
+  target.hash = intent?.tag ? hash : '#notification/mon-espace';
+  event.waitUntil((async () => {
+    const list = await self.clients.matchAll({ type:'window', includeUncontrolled:true });
+    for (const client of list) {
+      const url = new URL(client.url);
+      url.search = url.hash = '';
+      if (!entryPages.has(url.href) || !client.navigate) continue;
+      const destination = new URL(client.url);
+      destination.hash = target.hash;
+      try {
+        const navigated = await client.navigate(destination.href);
+        if (navigated) return await navigated.focus();
+      } catch {}
+    }
+    return self.clients.openWindow?.(target.href);
+  })());
 });
 
 const scope = new URL(self.registration.scope);
 const shell = new Set(CORE_ASSETS.map(asset => new URL(asset, scope).href));
-const pages = new Set(['./', './index.html', './greaz-entretien.html'].map(asset => new URL(asset, scope).href));
+const entryPages = new Set(['./','./index.html'].map(asset => new URL(asset,scope).href));
+const pages = new Set([...entryPages,new URL('./greaz-entretien.html',scope).href]);
+const offlinePage = new URL('./offline.html',scope).href;
 
 self.addEventListener('fetch', function(event){
   const req = event.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== scope.origin) return;
-  if (req.mode === 'navigate') url.search = '';
-  if (!shell.has(url.href)) return;
+  if (req.mode === 'navigate') url.search = url.hash = '';
+  if (!shell.has(url.href) && !pages.has(url.href)) return;
 
   event.respondWith(caches.open(CACHE_NAME).then(async cache => {
     if (!pages.has(url.href)) {
@@ -101,12 +107,11 @@ self.addEventListener('fetch', function(event){
     try {
       const response = await fetch(req, { cache: 'no-store' });
       if (response.ok) {
-        // Cache pages under their canonical URL, without query strings or links.
-        await cache.put(url.href, response.clone()).catch(() => {});
+        if (!pages.has(url.href)) await cache.put(url.href,response.clone()).catch(() => {});
       }
       return response;
     } catch {
-      const saved = await cache.match(url.href);
+      const saved = await cache.match(req.mode === 'navigate' && pages.has(url.href) ? offlinePage : url.href);
       return saved || new Response('Greaz est indisponible hors connexion. Réessaie une fois reconnecté.', {
         status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' }
       });

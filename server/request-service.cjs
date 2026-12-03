@@ -2,11 +2,28 @@
 const { createHmac, randomUUID, randomBytes } = require('node:crypto');
 const { validateSubmission, createRecord, toClientSummary, canManageRequest } = require('../contracts/requests-v1.cjs');
 const { validBookingDate } = require('./booking-policy.cjs');
-const POINTS_PER_REQUEST = 10;
+const { find: findVehicle } = require('../greaz-vehicles.js');
+const { prepareRewards, rewardAmounts } = require('./reward-ledger.cjs');
+const { entitlementStatus } = require('./membership-state.cjs');
+const POINTS_PER_REQUEST = rewardAmounts.request;
 
 class ServiceError extends Error {
   constructor(code, status, field) { super(code); this.code = code; this.status = status; if (field) this.field = field; }
 }
+function vehicleIdentity(saved, submitted) {
+  const text = key => typeof saved[key] === 'string' && saved[key].trim() && saved[key].trim().length <= 80
+    ? saved[key].trim() : submitted[key];
+  const year = Number(saved.year);
+  return { ...submitted, make:text('make'), model:text('model'),
+    year:Number.isInteger(year) && year >= 1900 && year <= 2100 ? year : submitted.year };
+}
+async function rememberServiceAddress(tx, uid, address) {
+  if (!uid || !address) return;
+  const path = 'clients/' + uid;
+  const profile = await tx.get(path);
+  if (profile && profile.last_service_address !== address) tx.update(path, { last_service_address: address });
+}
+
 function createRequestService({ store, secret, now = Date.now, scopeLimit = 5, globalLimit = 100, readProfessional = async () => null }) {
   if (typeof secret !== 'string' || secret.length < 32) throw new Error('A server secret of at least 32 characters is required');
   const digest = value => createHmac('sha256', secret).update(value).digest('hex');
@@ -27,25 +44,24 @@ function createRequestService({ store, secret, now = Date.now, scopeLimit = 5, g
     }
     return record;
   }
-  function validBalance(profile) {
-    const points = profile?.points ?? 0;
-    return profile && Number.isSafeInteger(points) && points >= 0 ? points : null;
-  }
   async function settleRewards(tx, uid, records) {
     const candidates = records.filter(record => earnsPoints(record, uid) && !record.reward);
     if (!candidates.length) return;
     const profilePath = `clients/${uid}`;
-    const balance = validBalance(await tx.get(profilePath));
-    if (balance === null) return;
+    const profile = await tx.get(profilePath);
     const pending = [];
     for (const record of candidates) {
       const path = `request_outbox/${record.request_id}`;
       const job = await tx.get(path);
       if (job?.reward?.state === 'pending') pending.push({ record, path, job });
     }
-    if (!pending.length || !Number.isSafeInteger(balance + pending.length * POINTS_PER_REQUEST)) return;
-    tx.update(profilePath, { points: balance + pending.length * POINTS_PER_REQUEST });
+    if (!pending.length) return;
+    const credits = await prepareRewards(tx, uid, profile,
+      pending.map(({ record }) => ({ kind:'request', source:record.request_id })), new Date(now()).toISOString());
+    credits.write();
+    if (credits.points !== null) tx.update(profilePath, { points:credits.points });
     for (const { record, path, job } of pending) {
+      if (!credits.awarded.has(record.request_id)) continue;
       record.reward = { points: POINTS_PER_REQUEST };
       tx.update(`requests_v1/${record.request_id}`, { reward: record.reward });
       tx.update(path, { reward: { ...job.reward, state: 'credited', points: POINTS_PER_REQUEST } });
@@ -89,13 +105,13 @@ function createRequestService({ store, secret, now = Date.now, scopeLimit = 5, g
             throw new ServiceError('VALIDATION_FAILED', 422, 'appointment_preference.date');
           }
           let profile;
+          let vehicle = input.vehicle;
           if (input.vehicle?.vehicle_id) {
             if (!actor.uid) throw new ServiceError('VEHICLE_NOT_AUTHORIZED', 403);
             profile = await tx.get(`clients/${actor.uid}`);
-            const vehicles = Array.isArray(profile?.vehicles) ? profile.vehicles : [];
-            if (!vehicles.some(vehicle => vehicle?.vehicle_id === input.vehicle.vehicle_id)) {
-              throw new ServiceError('VEHICLE_NOT_AUTHORIZED', 403);
-            }
+            const saved = findVehicle(profile?.vehicles,input.vehicle.vehicle_id);
+            if (!saved) throw new ServiceError('VEHICLE_NOT_AUTHORIZED', 403);
+            vehicle = vehicleIdentity(saved,input.vehicle);
           }
           const professional = input.entry.professional_id || input.appointment_preference?.professional_id;
           if (professional) {
@@ -104,24 +120,30 @@ function createRequestService({ store, secret, now = Date.now, scopeLimit = 5, g
           }
           // Demo-only policy. Missing authenticated entitlement is NOT treated as free.
           const ledgerValid = ledger === null || typeof ledger.free_used === 'boolean';
-          const entitlementValid = entitlement?.verified === true && typeof entitlement.active === 'boolean'
-            && (!entitlement.active || (typeof entitlement.active_until === 'string' && Number.isFinite(Date.parse(entitlement.active_until))));
-          const known = ledgerValid && (entitlementValid || (!actor.uid && entitlement === null));
-          const member = known && entitlementValid && entitlement.active && Date.parse(entitlement.active_until) > instant;
+          const rights = entitlementStatus(entitlement, instant);
+          const known = ledgerValid && (rights.verified || (!actor.uid && entitlement === null));
+          const member = known && rights.active;
           const used = ledger?.free_used === true;
           const decision = !known ? 'unverified' : member || !used ? 'allowed' : 'requires_membership';
           const basis = !known ? 'unknown' : member ? 'member' : !used ? 'first_free' : 'none';
-          const record = createRecord(input, {
+          const record = createRecord({ ...input, vehicle }, {
             request_id: requestId, public_reference: reference, client_uid: actor.uid,
             eligibility: { decision, basis, policy_version: 'demo-session-v1-not-for-production' }, now: date
           });
+          if (record.appointment.state === 'requested') record.appointment.appointment_id = randomUUID();
           const eligible = earnsPoints(record, actor.uid);
           const profilePath = `clients/${actor.uid}`;
-          const balance = eligible ? validBalance(profile === undefined ? await tx.get(profilePath) : profile) : null;
-          if (balance !== null && Number.isSafeInteger(balance + POINTS_PER_REQUEST)) {
-            tx.update(profilePath, { points: balance + POINTS_PER_REQUEST });
+          const address = record.location.service_address;
+          if (actor.uid && (eligible || address) && profile === undefined) profile = await tx.get(profilePath);
+          const credits = eligible && await prepareRewards(tx, actor.uid, profile, [{ kind:'request', source:requestId }], date);
+          const profileChanges = {};
+          if (profile && address && profile.last_service_address !== address) profileChanges.last_service_address = address;
+          if (credits) credits.write();
+          if (credits && credits.points !== null) {
+            profileChanges.points = credits.points;
             record.reward = { points: POINTS_PER_REQUEST };
           }
+          if (Object.keys(profileChanges).length) tx.update(profilePath, profileChanges);
           const response = toClientSummary(record);
           const claim = actor.uid ? undefined : {
             proof: proofFor(requestId, actor.scope), expires_at: new Date(instant + 24 * 3600000).toISOString()
@@ -132,7 +154,7 @@ function createRequestService({ store, secret, now = Date.now, scopeLimit = 5, g
             ...(claim ? { claim_expires_at: claim.expires_at } : {}) });
           if (claim) tx.create(claimKey(claim.proof), { request_id: requestId, expires_at: claim.expires_at, owner_uid: null });
           tx.create(`request_outbox/${requestId}`, {
-            request_id: requestId, created_at: date,
+            kind:'request', public_reference:reference, request_id: requestId, created_at: date,
             admin_notification: { state: 'pending', idempotency_key: requestId + '/admin' },
             reward: { state: record.reward ? 'credited' : eligible ? 'pending' : 'not_applicable', idempotency_key: requestId + '/reward', ...record.reward }
           });
@@ -151,7 +173,7 @@ function createRequestService({ store, secret, now = Date.now, scopeLimit = 5, g
         const record = await ownedRequest(tx, id, actor);
         if (record.deleted_at) throw unavailable();
         if (actor.uid) await settleRewards(tx, actor.uid, [record]);
-        return toClientSummary(record);
+        return toClientSummary(record, { detail: Boolean(actor.uid) });
       });
     },
     async bookingDetails(id, actor) {
@@ -160,9 +182,12 @@ function createRequestService({ store, secret, now = Date.now, scopeLimit = 5, g
         if (record.deleted_at) throw unavailable();
         const request = toClientSummary(record);
         if (!request.can_book) throw new ServiceError('APPOINTMENT_LOCKED', 409);
-        const service_address = record.appointment_preference?.service_address || record.location.service_address ||
-          (await tx.get('clients/' + actor.uid))?.address || null;
-        return { request, service_address };
+        let service_address = record.appointment_preference?.service_address || record.location.service_address;
+        if (!service_address && actor.uid) {
+          const profile = await tx.get('clients/' + actor.uid);
+          service_address = profile?.last_service_address || profile?.address;
+        }
+        return { request, service_address: service_address || null };
       });
     },
     async book(id, actor, body) {
@@ -193,13 +218,14 @@ function createRequestService({ store, secret, now = Date.now, scopeLimit = 5, g
         const preference = { professional_id: body.professional_id, professional_name: professional.name, service_type: serviceType,
           date: body.date, slot: body.slot, service_address: serviceType === 'mobile' ? address.trim() : null };
         const previous = record.appointment_preference;
-        if (previous && Object.entries(preference).every(([key, value]) => previous[key] === value)) return toClientSummary(record);
+        if (previous && Object.entries(preference).every(([key, value]) => previous[key] === value)) return toClientSummary(record, { detail: true });
         if (body.revision !== revision) throw new ServiceError('REQUEST_CHANGED', 409);
         if (!validBookingDate(body.date, instant)) throw new ServiceError('VALIDATION_FAILED', 422, 'date');
-        const changes = { appointment_preference: preference, appointment: { ...record.appointment, state: 'requested' },
+        const changes = { appointment_preference: preference, appointment: { ...record.appointment, state: 'requested', appointment_id: record.appointment.appointment_id || randomUUID() },
           client_revision: revision + 1, updated_at: date };
+        await rememberServiceAddress(tx, actor.uid, preference.service_address);
         tx.update('requests_v1/' + id, changes);
-        return toClientSummary({ ...record, ...changes });
+        return toClientSummary({ ...record, ...changes }, { detail: true });
       });
     },
     async manage(id, actor, method, body) {
@@ -221,7 +247,7 @@ function createRequestService({ store, secret, now = Date.now, scopeLimit = 5, g
           tx.update(`requests_v1/${id}`, { deleted_at: updated_at, updated_at, client_revision: revision + 1,
             workflow: { ...record.workflow, stage: 'closed' } });
           const cancelled = job && {
-            ...(job.admin_notification?.state === 'pending' ? { admin_notification: { ...job.admin_notification, state: 'cancelled' } } : {}),
+            ...(['pending','failed','sending'].includes(job.admin_notification?.state) ? { admin_notification: { ...job.admin_notification, state:'cancelled', lease_token:null, lease_until:null } } : {}),
             ...(job.reward?.state === 'pending' ? { reward: { ...job.reward, state: 'cancelled' } } : {})
           };
           if (cancelled && Object.keys(cancelled).length) tx.update(jobPath, cancelled);
@@ -236,16 +262,23 @@ function createRequestService({ store, secret, now = Date.now, scopeLimit = 5, g
               ? { professional_id: record.appointment_preference.professional_id, date: record.appointment_preference.date, slot: record.appointment_preference.slot } : null,
             customer: body.customer, need: body.need, location: body.location, vehicle: body.vehicle });
         } catch (error) { throw new ServiceError('VALIDATION_FAILED', 422, error.field || 'submission'); }
-        if (input.vehicle?.vehicle_id && input.vehicle.vehicle_id !== vehicle?.vehicle_id) {
-          const profile = actor.uid ? await tx.get(`clients/${actor.uid}`) : null;
-          if (!Array.isArray(profile?.vehicles) || !profile.vehicles.some(item => item?.vehicle_id === input.vehicle.vehicle_id)) {
-            throw new ServiceError('VEHICLE_NOT_AUTHORIZED', 403);
+        if (input.vehicle?.vehicle_id) {
+          if (input.vehicle.vehicle_id === vehicle?.vehicle_id) {
+            input.vehicle = { ...vehicle, odometer_km:input.vehicle.odometer_km };
+          } else {
+            const profile = actor.uid ? await tx.get(`clients/${actor.uid}`) : null;
+            const saved = findVehicle(profile?.vehicles,input.vehicle.vehicle_id);
+            if (!saved) throw new ServiceError('VEHICLE_NOT_AUTHORIZED', 403);
+            input.vehicle = vehicleIdentity(saved,input.vehicle);
           }
         }
         const missing = (record.workflow.missing || []).filter(field => field !== 'vehicle');
         if (!input.vehicle) missing.push('vehicle');
         const update = { customer: input.customer, need: input.need, location: input.location, vehicle: input.vehicle,
           workflow: { ...record.workflow, missing }, updated_at, client_revision: revision + 1 };
+        if (input.location.service_address !== location.service_address) {
+          await rememberServiceAddress(tx, actor.uid, input.location.service_address);
+        }
         tx.update(`requests_v1/${id}`, update);
         return { request: toClientSummary({ ...record, ...update }) };
       });

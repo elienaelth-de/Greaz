@@ -1,13 +1,14 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { upcomingBookings, services, chatStatus, profileSector, render } = require('../greaz-dashboard.js');
+const { upcomingBookings, services, chatStatus, profileSector, requestDefaultAddress, render } = require('../greaz-dashboard.js');
 const { validateSubmission } = require('../contracts/requests-v1.cjs');
 
 test('dashboard renders featured actions and keeps the live counters and message badge', () => {
   const markup = render({ vehicles:[{}], points:40 }, 'Bronze');
   assert.match(markup, /dashboard-featured.*href="#soumission".*href="#carte".*dashboard-actions/);
   assert.match(markup, /Points · Bronze<\/span><strong id="dashboard-points">40<\/strong>/);
-  assert.match(markup, /dashboard-action purple"[^>]* href="#messages"[^]*data-chat-count hidden/);
+  assert.match(markup, /chat-cta"[^>]* href="#messages"[^]*Discute avec Greaz[^]*data-chat-count hidden[^]*Vue d’ensemble/);
+  assert.equal((markup.match(/href="#messages"/g) || []).length,1);
 });
 
 test('dashboard only counts upcoming active bookings and uses the date confirmed by the operator', () => {
@@ -48,4 +49,9 @@ test('message badges count unread Greaz replies and handle historical conversati
   assert.deepEqual(chatStatus({ messages, unread_by_client:false }),
     { replies:3, unread:0, estimated:false });
   assert.deepEqual(chatStatus(), { replies:0, unread:0, estimated:false });
+});
+test('request defaults reuse the last full service address, then the profile address', () => {
+  assert.equal(requestDefaultAddress({ address:'123 rue Exemple', last_service_address:' 45 rue du Test ' }), '45 rue du Test');
+  assert.equal(requestDefaultAddress({ address:'123 rue Exemple', last_service_address:' ' }), '123 rue Exemple');
+  assert.equal(requestDefaultAddress(null), '');
 });

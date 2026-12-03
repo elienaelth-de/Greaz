@@ -1,5 +1,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
+const { readFileSync } = require('node:fs');
+const { runInNewContext } = require('node:vm');
 const { describeRequest, fromLegacyRequest, fromLegacyAppointment, changeAppointment } = require('../greaz-request-progress.js');
 
 test('appointment mutations recheck ownership, confirmation and stale details in the transaction', async () => {
@@ -58,4 +60,38 @@ test('legacy membership and unknown states stay explicit, with no guessed contac
   assert.equal(describeRequest(fromLegacyRequest({ status: 'unexpected' })).label, 'État à vérifier');
   assert.equal(fromLegacyAppointment('unexpected').label, 'État à vérifier');
   assert.equal(fromLegacyAppointment('confirme').label, 'Confirmé');
+});
+
+test('the full request view shows the requested information and independent appointment status', () => {
+  function node() {
+    return {
+      children: [], textContent: '',
+      append(...children) { this.children.push(...children); },
+      replaceChildren(...children) { this.children = children; },
+      get childNodes() { return this.children; }
+    };
+  }
+  const context = { window: {}, document: { createElement: node } };
+  runInNewContext(readFileSync(require.resolve('../greaz-request-progress.js'), 'utf8'), context);
+  const body = node();
+  const badge = node();
+  const text = item => [item.textContent, ...item.children.flatMap(text)];
+  const progress = context.window.GreazRequestProgress;
+  progress.render(body, {
+    state: 'needs_information', missing: ['vehicle'], information_request: 'Précise le kilométrage.',
+    appointment_state: 'none', updated_at: '2026-11-12T00:56:03Z'
+  }, badge, false, true);
+  assert.equal(badge.children[0].textContent, 'En attente de renseignements');
+  assert.ok(text(body).includes('À compléter · Véhicule'));
+  assert.ok(text(body).includes('Aucun rendez-vous lié pour le moment.'));
+  assert.match(text(body).find(line => line.startsWith('Mis à jour')), /11 novembre 2026/);
+
+  progress.render(body, {
+    state: 'proposal_available', proposal: 'Deux options disponibles.',
+    appointment_state: 'cancelled', appointment_details: { date: '2026-11-12', garage: 'Garage fictif', time: '09:00' }
+  }, badge, false, true);
+  assert.equal(badge.children[0].textContent, 'Options prêtes');
+  assert.ok(text(body).includes('Deux options disponibles.'));
+  assert.ok(text(body).includes('Rendez-vous · Annulé'));
+  assert.match(text(body).find(line => line.startsWith('Garage fictif')), /12 novembre 2026 · 09:00/);
 });

@@ -118,32 +118,57 @@ test('browser tracker is disabled in production and handles focus without readin
   assert.equal(context.GreazMetrics.snapshot().events[0].device, 'mobile');
 });
 
-test('signup completion is emitted only after the profile write succeeds', async () => {
-  const html = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
-  const start = html.indexOf('async function finalizeSignup(){');
-  const end = html.indexOf('var HIST_Q2_OPTIONS', start);
-  for (const failure of ['auth', 'profile', null]) {
-    const tracker = createTracker({ enabled: true });
-    const context = vm.createContext({
-      document: { getElementById: () => ({ style: {} }), querySelector: () => null },
-      greazMeasure: (entry, event, contact, group) => tracker.record(entry, event, { contact: contact || 'unknown', group: group || 'unknown' }),
-      _signupData: { prenom: 'Fictif', email: 'test@example.test', phone: '5145551234', address: 'Lieu fictif' },
-      signupPassword: 'not-exported', signupDraft: { clear() {} },
-      isSignupAccountCurrent: () => true, clientTimeout() {},
-      SIGNUP_BONUS_PTS: 10, isChauffeurUsage: () => false, getReferralCode: () => '',
-      firebase: {
-        auth: () => ({ createUserWithEmailAndPassword: async () => { if (failure === 'auth') throw new Error('private error'); return { user: { uid: 'private-uid' } }; } }),
-        firestore: { FieldValue: { serverTimestamp: () => null } }
+test('signup completion is emitted only after the shared profile write succeeds', async () => {
+  const source = fs.readFileSync(path.join(__dirname,'../greaz-local-signup.js'),'utf8');
+  for (const failure of ['auth','profile',null]) {
+    const tracker = createTracker({ enabled:true });
+    const nodes = new Map();
+    const writes = [];
+    const user = { uid:'private-uid',email:'test@example.test' };
+    const auth = {
+      currentUser:null,
+      async createUserWithEmailAndPassword() {
+        if(failure === 'auth') throw new Error('private error');
+        auth.currentUser = user;
+        return { user };
+      }
+    };
+    function element(id) {
+      if(!nodes.has(id)) nodes.set(id,{
+        value:'',classList:{ contains:() => false },
+        addEventListener(name,callback) { this[name] = callback; }
+      });
+      return nodes.get(id);
+    }
+    const draft = { load:() => null,save() {},clear() {} };
+    const context = {
+      GreazEnvironment:{ local:false },
+      GreazDrafts:{ openDraft:() => draft,restore() {} },
+      document:{ getElementById:element },
+      greazMeasure:(entry,event,contact,group) => tracker.record(entry,event,{ contact:contact || 'unknown',group:group || 'unknown' }),
+      firebase:{ auth:() => auth,firestore:{ FieldValue:{ serverTimestamp:() => null } } },
+      db:{
+        collection:() => ({doc:() => ({})}),
+        runTransaction:async work => {
+          if(failure === 'profile') throw new Error('private profile error');
+          return work({ get:async () => ({ exists:false }),set:(_ref,record) => writes.push(record) });
+        }
       },
-      db: { collection: () => ({ doc: () => ({ set: async () => { if (failure === 'profile') throw new Error('private profile error'); } }) }) },
-      loadClientProfile: async () => {}, renderAccount() {}, setTimeout() {}, toast() {}
-    });
-    vm.runInContext(html.slice(start, end), context);
-    await context.finalizeSignup();
+      getReferralCode:() => '',legalTermsHtml:() => '',legalPrivacyHtml:() => '',loadClientProfile:async () => {}
+    };
+    context.window = context;
+    vm.runInNewContext(source,context);
+    context.GreazSignup.open();
+    element('s-short-name').value = 'Fictif';
+    element('s-short-email').value = user.email;
+    element('s-short-password').value = 'not-exported';
+    await element('s-short-form').submit({ preventDefault() {} });
     const events = tracker.snapshot().events.map(row => row.event);
-    assert.equal(events.includes('auth_created'), failure !== 'auth');
-    assert.equal(events.includes('signup_completed'), !failure);
-    assert.equal(events.includes('signup_failed'), !!failure);
-    assert.doesNotMatch(JSON.stringify(tracker.snapshot()), /test@example|private-|not-exported|Lieu fictif/);
+    assert.equal(events.includes('auth_created'),failure !== 'auth');
+    assert.equal(events.includes('signup_completed'),!failure);
+    assert.equal(events.includes('signup_failed'),!!failure);
+    assert.equal(element('s-short-password').value,'');
+    assert.doesNotMatch(JSON.stringify(tracker.snapshot()),/test@example|private-|not-exported/);
+    if(!failure) assert.doesNotMatch(JSON.stringify(writes),/birthdate|insurer|financed|not-exported/);
   }
 });

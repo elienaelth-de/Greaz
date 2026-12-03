@@ -33,7 +33,7 @@ function readBody(req) {
     req.on('error', () => reject(new ServiceError('REQUEST_INTERRUPTED', 400)));
   });
 }
-function createRequestApi({ service, verifyToken, listOwnRequests, secret, now = Date.now }) {
+function createRequestApi({ service, verifyToken, listOwnRequests, secret, now = Date.now, onSaved }) {
   const sign = text => createHmac('sha256', secret).update(text).digest('hex');
   let budget = { window: -1, count: 0 };
   function session(req) {
@@ -70,9 +70,13 @@ function createRequestApi({ service, verifyToken, listOwnRequests, secret, now =
         }
         reply(200, { ready: true, environment: 'local' }); return;
       }
-      if (req.url === '/__test/requests/mine' && req.method === 'GET') {
+      const url = new URL(req.url, 'http://127.0.0.1');
+      if (url.pathname === '/__test/requests/mine' && req.method === 'GET') {
         const uid = await authenticatedUid(req.headers.authorization);
-        return reply(200, { requests: await listOwnRequests(uid) });
+        const after = url.searchParams.get('after');
+        const mode = url.searchParams.get('kind');
+        if ((after && !/^[\w-]{1,180}$/.test(after)) || (mode && mode !== 'appointments')) throw new ServiceError('FIELD_INVALID', 400);
+        return reply(200, await listOwnRequests(uid, { after, appointments:mode === 'appointments' }));
       }
       const requestPath = /^\/__test\/requests\/(status|manage|booking)\/([a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12})$/.exec(req.url);
       if (requestPath) {
@@ -115,6 +119,7 @@ function createRequestApi({ service, verifyToken, listOwnRequests, secret, now =
       }
       const result = await service.submit(await readBody(req), actor);
       reply(result.replayed ? 200 : 201, { request: result.request, claim: result.claim });
+      if (onSaved) void Promise.resolve().then(() => onSaved(result.request.request_id)).catch(() => {});
     } catch (error) {
       const known = error instanceof ServiceError;
       if (error.code === 'RATE_LIMITED') res.setHeader('Retry-After', '60');
@@ -123,17 +128,33 @@ function createRequestApi({ service, verifyToken, listOwnRequests, secret, now =
   };
 }
 function createLocalRequestApi({
-  store = require('./local-store.cjs').createLocalStore(), secret = loadLocalSecret(), now = Date.now, readProfessional
+  store = require('./local-store.cjs').createLocalStore(), secret = loadLocalSecret(), now = Date.now, readProfessional, notificationTransport
 } = {}) {
   const service = createRequestService({ store, secret, now, readProfessional });
-  async function listOwnRequests(uid) {
-    const docs = await store.db.collection('requests_v1').where('ownership.client_uid', '==', uid)
-      .orderBy('created_at', 'desc').limit(50).get();
-    const records = docs.docs.map(doc => doc.data()).filter(record => !record.deleted_at);
+  async function listOwnRequests(uid, { after, appointments }) {
+    const collection = store.db.collection('requests_v1');
+    let base = collection.where('ownership.client_uid', '==', uid);
+    if (appointments) base = base.where('appointment.state', 'in', ['requested','pending','confirmed','completed','cancelled','failed']);
+    let query = base.orderBy('created_at', 'desc');
+    if (after) {
+      const cursor = await collection.doc(after).get();
+      if (cursor.data()?.ownership?.client_uid !== uid) throw new ServiceError('FIELD_INVALID', 400);
+      query = query.startAfter(cursor);
+    }
+    const size = 20;
+    const docs = await query.limit(size + 1).get();
+    const page = docs.docs.slice(0, size);
+    const records = page.map(doc => doc.data()).filter(record => !record.deleted_at);
     try { await service.settleListedRewards(uid, records); }
     catch (error) { console.error('Local reward reconciliation failed:', error.code || error.name); }
-    return records.map(record => ({ ...toClientSummary(record), created_at: record.created_at, need: record.need }));
+    return {
+      requests:records.map(record => ({ ...toClientSummary(record), created_at: record.created_at, need: record.need,
+        vehicle_label: [record.vehicle?.year, record.vehicle?.make, record.vehicle?.model].filter(Boolean).join(' ') })),
+      next:docs.size > size ? page.at(-1).id : null
+    };
   }
-  return createRequestApi({ service, verifyToken: store.verifyToken, listOwnRequests, secret, now });
+  const delivery = require('./delivery-service.cjs').createDeliveryService(store,{ now, transport:notificationTransport });
+  return createRequestApi({ service, verifyToken: store.verifyToken, listOwnRequests, secret, now,
+    onSaved:delivery.dispatch });
 }
 module.exports = { createRequestApi, createLocalRequestApi, loadLocalSecret, readBody };

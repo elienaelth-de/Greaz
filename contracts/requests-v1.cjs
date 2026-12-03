@@ -186,7 +186,7 @@ function canManageRequest(record) {
   return !record.deleted_at && record.workflow?.stage === 'received' && !record.workflow.reviewed_at
     && ['none', 'requested'].includes(record.appointment?.state);
 }
-function toClientSummary(record) {
+function toClientSummary(record, { detail = false } = {}) {
   const state = viewState(record);
   const chosen = record.customer?.contact;
   const appointment = record.appointment?.state;
@@ -198,6 +198,12 @@ function toClientSummary(record) {
     state, label: STATUS_LABELS[state], missing: Array.isArray(record.workflow?.missing) ? [...record.workflow.missing] : [],
     contact: masked ? { channel: chosen.channel, masked_value: masked } : null,
     appointment_state: APPOINTMENT_STATES.includes(appointment) ? appointment : 'unknown',
+    ...(detail ? {
+      updated_at: record.updated_at,
+      need: record.need,
+      vehicle_label: [record.vehicle?.year, record.vehicle?.make, record.vehicle?.model].filter(Boolean).join(' '),
+      appointment_id: record.appointment?.appointment_id ?? null
+    } : {}),
     ...(['consultation','insurance_support','purchase_support','maintenance_support'].includes(record.kind) ? { service_kind:record.kind } : {}),
     ...(record.entry?.point === 'maintenance_simulator' ? { entry_point:record.entry.point } : {}),
     ...(record.ownership?.client_uid && record.eligibility?.decision === 'allowed' &&
@@ -214,7 +220,7 @@ function toClientSummary(record) {
     } : {}),
     ...(state === 'needs_information' && record.workflow.information_request ? { information_request: record.workflow.information_request } : {}),
     ...(state === 'proposal_available' && record.workflow.proposal ? { proposal: record.workflow.proposal } : {}),
-    ...(['pending', 'confirmed', 'completed'].includes(appointment) && record.appointment.details ? {
+    ...(['pending', 'confirmed', 'completed', 'cancelled'].includes(appointment) && record.appointment.details ? {
       appointment_details: { date: record.appointment.details.date, time: record.appointment.details.time, garage: record.appointment.details.garage }
     } : {}),
     ...(canManageRequest(record) ? { editable: true, revision: record.client_revision ?? 0 } : {}),

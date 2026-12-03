@@ -11,7 +11,7 @@
   }
 
   if (typeof module === 'object' && module.exports) module.exports = { initializeProfile };
-  if (!root?.GreazEnvironment?.local) return;
+  if (!root?.GreazEnvironment) return;
 
   let submitting = false;
   const element = id => document.getElementById(id);
@@ -128,7 +128,18 @@
     element('s-short-surname').value = prefill?.lastName || '';
     element('s-short-email').value = prefill?.email || '';
     const signupForm = element('s-short-form');
-    if (!prefill) GreazDrafts.restore(signupForm, newSignup.load()?.values);
+    if (!prefill) {
+      const values = newSignup.load()?.values;
+      if (values) GreazDrafts.restore(signupForm,values);
+      else {
+        const previous = GreazDrafts.openDraft('inscription-etapes');
+        const step = previous.load()?.[1]?.values;
+        GreazDrafts.restore(signupForm,{
+          's-short-name':step?.['s-prenom'], 's-short-surname':step?.['s-nom'], 's-short-email':step?.['s-email']
+        });
+        previous.clear();
+      }
+    }
     signupForm.addEventListener('input', () => {
       newSignup.save({ values: GreazDrafts.capture(signupForm, newSignupFields) });
     });

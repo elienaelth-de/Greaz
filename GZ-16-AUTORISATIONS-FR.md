@@ -13,7 +13,7 @@ identités fictives sur les émulateurs Firebase. Exécution avec
 | Dépôt historique d’une demande visiteur | Création sans propriétaire attribué. La lecture de la demande est refusée au visiteur. |
 | Administration | Le jeton Firebase doit contenir le claim `greaz_local_admin` et le compte doit figurer dans `admins`. Chaque condition est testée séparément. Les documents de rôle sont provisionnés côté serveur. |
 | Demandes `requests_v1` | Lecture et écriture via le service. Aucun accès client direct aux collections d’autorisation, de rattachement, de déduplication ou de notification. |
-| Transfert de véhicule | Lecture réservée aux parties enregistrées et au personnel. Le propriétaire peut annuler un transfert en attente. La réclamation entre comptes est indisponible dans l’émulateur en attendant un service de transfert vérifié. |
+| Transfert de véhicule | Les documents du service GZ-26 sont privés. En local, le serveur identifie le vendeur et l’acheteur avant chaque action. Les règles du parcours antérieur restent limitées aux parties enregistrées et au personnel. |
 | Téléversement | La simulation renvoie HTTP 501 pour les quatre rôles, sans stockage ni transmission. |
 
 Les anciennes règles de l’émulateur laissaient lire des dossiers historiques
@@ -29,10 +29,10 @@ restent consultables côté administration.
   crédits, notification, révision et dates de traitement. La session visiteur
   donne accès à sa propre demande. Le lien privé permet son rattachement à un
   compte authentifié. Le serveur valide les transitions et les entrées.
-- **Émulateur Firestore** — un client peut modifier ses coordonnées. Les points,
-  `membre`, `role` et `is_admin` sont protégés contre ses modifications directes.
-  Le droit de soumettre du service repose sur `request_entitlements`, distinct
-  du champ historique `clients.membre`.
+- **Émulateur Firestore** — un client peut modifier ses coordonnées. Les écritures
+  directes de points, de `membre`, de `role` et de `is_admin` sont refusées aux
+  navigateurs client et admin. Le service GZ-27 attribue les récompenses et
+  enregistre les droits vérifiés dans `request_entitlements`.
 - **Anciennes intégrations** — le navigateur transmet encore des champs métier
   à certaines collections historiques. Le service local de demandes exerce
   ses propres contrôles sur `requests_v1`.

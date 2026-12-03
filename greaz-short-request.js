@@ -140,6 +140,7 @@
     if (!data || (data.serviceRoute || null) !== serviceRoute) return;
     resetDraft(data.entryPoint || 'home', data.comparison || null, data.serviceRoute);
     GreazDrafts.restore(form, data.values);
+    partnerCode.open = Boolean(form.elements.referral.value);
     form.elements.category.value = data.category || '';
     restoredVehicle = data.vehicle;
     contactEdited = locationEdited = referralLoaded = true;
@@ -204,10 +205,10 @@
   }
 
   function populateVehicleChoices() {
-    vehicles = new Map((clientData.vehicles || []).filter(GreazVehicles.hasId)
-      .map(vehicle => [vehicle.vehicle_id, vehicle]));
+    const selectable = GreazVehicles.selectable(clientData.vehicles);
+    vehicles = new Map(selectable.map(vehicle => [vehicle.vehicle_id, vehicle]));
     vehicleChoice.replaceChildren(new Option(serviceRoute === 'evaluation' ? 'Choisir un véhicule' : 'Aucun véhicule précisé', ''),
-      ...Array.from(vehicles, ([id, vehicle]) => new Option(vehicleLabel(vehicle), id)),
+      ...selectable.map(vehicle => new Option(GreazVehicles.optionLabel(vehicle, selectable), vehicle.vehicle_id)),
       new Option(vehicles.size ? 'Saisir un autre véhicule' : 'Saisir un véhicule', manual));
     vehiclePicker.hidden = false;
   }
@@ -231,6 +232,7 @@
         channelInputs.forEach(field => { field.hidden = Boolean(channel); });
       }
     }
+    const defaultAddress = GreazDashboard.requestDefaultAddress(clientData);
     if (valuationSectorOnly()) {
       const sector = form.elements.sector;
       if (!sector.value.trim()) {
@@ -243,18 +245,16 @@
       if (!locationEdited && sector.value) recap(locationSummary, [sector.value]);
       addressField.hidden = true;
       locationFields.hidden = !locationSummary.hidden;
-    } else if (!locationEdited && clientData.address) {
-      form.elements.address.value = clientData.address;
-      recap(locationSummary, [clientData.address, form.elements.sector.value]);
+    } else if (!locationEdited && defaultAddress) {
+      form.elements.address.value = defaultAddress;
+      recap(locationSummary, [defaultAddress, form.elements.sector.value]);
       addressField.hidden = true;
       locationFields.hidden = Boolean(form.elements.sector.value);
     }
     populateVehicleChoices();
-    const evaluationDefault = serviceRoute === 'evaluation' && !hasDraft && vehicles.size === 1
-      ? vehicles.keys().next().value : '';
     vehicleChoice.value = vehicles.has(restoredVehicle) ? restoredVehicle
       : restoredVehicle === manual || readVehicle().some(Boolean) || (serviceRoute === 'evaluation' && !vehicles.size)
-        ? manual : evaluationDefault;
+        ? manual : '';
     showVehicle(vehicleChoice.value, { summarizeManual: Boolean(comparison) });
     restoredVehicle = null;
   }
@@ -276,6 +276,7 @@
     clearValidation();
     cancelEdit.hidden = true;
     partnerCode.hidden = false;
+    partnerCode.open = false;
     submitLabel.textContent = 'Envoyer ma demande';
     form.reset();
     profileApplied = contactEdited = locationEdited = false;
@@ -530,6 +531,7 @@
     }
     const [id, message] = issue;
     const input = document.getElementById(id);
+    if(id === 'short-referral') partnerCode.open = true;
     reportValidation([input], message);
     return input;
   }
@@ -764,7 +766,10 @@
   function prefillReferral() {
     if (referralLoaded) return;
     const code = getReferralCode();
-    if (/^[A-Za-z0-9_-]{1,32}$/.test(code)) form.elements.referral.value = code;
+    if (/^[A-Za-z0-9_-]{1,32}$/.test(code)) {
+      form.elements.referral.value = code;
+      partnerCode.open = true;
+    }
     referralLoaded = true;
   }
 

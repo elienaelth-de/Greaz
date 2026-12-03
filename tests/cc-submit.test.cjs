@@ -8,6 +8,7 @@ const html = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
 const start = html.indexOf('async function ccSubmit(){');
 const end = html.indexOf('function ccShowSuccess(', start);
 assert.ok(start >= 0 && end > start);
+const addressHelper = html.slice(html.indexOf('async function rememberRequestAddress('), html.indexOf('function savedVehicleOptions('));
 
 // Execute the actual submission, counter and paywall functions, with no SDK or network.
 function setup({ member = false, count = 0, signedIn = false, route = 'soumission' } = {}) {
@@ -28,6 +29,7 @@ function setup({ member = false, count = 0, signedIn = false, route = 'soumissio
   const ctx = vm.createContext({
     document: { getElementById: id => elements[id] },
     GreazContact: require('../greaz-contact.js'), GreazRequests: require('../greaz-requests.js'),
+    GreazVehicles: require('../greaz-vehicles.js'), selectedProfileVehicle: () => null,
     localStorage: { getItem: key => stored.get(key), setItem: (key, value) => stored.set(key, value) },
     console: { error() {} },
     _ccProblem: 'Freins', clientUser: signedIn ? { uid: 'test-user' } : null, greazRoute: () => route,
@@ -55,7 +57,7 @@ function setup({ member = false, count = 0, signedIn = false, route = 'soumissio
   });
   ctx.window = ctx;
   const sectorHelper = html.match(/^function legacyValuationSectorOnly\(\).*$/m)[0];
-  vm.runInContext(sectorHelper + '\n' + html.slice(start, end), ctx);
+  vm.runInContext(sectorHelper + '\n' + addressHelper + html.slice(start, end), ctx);
   return { ctx, calls, elements, values, stored, setFailure: value => { fail = value; }, setSave: fn => { save = fn; } };
 }
 
@@ -64,6 +66,19 @@ test('a signed-in legacy valuation uses the sector and preserves the street addr
   await app.ctx.ccSubmit();
   assert.equal(app.calls.writes[0].address, 'Laval');
   assert.equal(app.calls.profileUpdate, undefined);
+  assert.equal(app.ctx.clientData.address, '123 rue Exemple, Montréal');
+});
+
+test('the legacy submission remembers a service address only after saving the request', async () => {
+  const app = setup({ signedIn:true, member:true });
+  app.elements['cc-address'].value = '45 rue du Test, Laval';
+  app.setFailure(true);
+  await app.ctx.ccSubmit();
+  assert.equal(app.calls.profileUpdate, undefined);
+  app.setFailure(false);
+  await app.ctx.ccSubmit();
+  assert.equal(app.calls.profileUpdate.last_service_address, '45 rue du Test, Laval');
+  assert.equal(app.ctx.clientData.last_service_address, '45 rue du Test, Laval');
   assert.equal(app.ctx.clientData.address, '123 rue Exemple, Montréal');
 });
 
@@ -108,7 +123,7 @@ for (const scenario of [
       assert.equal(app.calls.writes[1].is_first_free, !scenario.member);
     }
     assert.equal(app.stored.get('greaz_dem_count'), String(scenario.signedIn ? scenario.count : scenario.count + 1));
-    assert.equal(app.calls.points, scenario.member ? 1 : 0);
+    assert.equal(app.calls.points, 0);
   });
 }
 

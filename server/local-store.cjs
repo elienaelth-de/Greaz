@@ -16,9 +16,13 @@ function createLocalStore() {
   const auth = getAuth(app);
   return {
     db, auth,
+    close: async () => {
+      await require('./delivery-service.cjs').drainDeliveries(db);
+      await db.terminate();
+    },
     verifyToken: async token => {
       const decoded = await auth.verifyIdToken(token, true);
-      return { uid: decoded.uid };
+      return { uid: decoded.uid, email: decoded.email, localAdmin: decoded.greaz_local_admin === true };
     },
     run: callback => db.runTransaction(transaction => callback({
       get: async key => { const doc = await transaction.get(db.doc(key)); return doc.exists ? doc.data() : null; },

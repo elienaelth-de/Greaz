@@ -18,6 +18,9 @@ async function json(url, options) {
   return body;
 }
 async function seed(db) {
+  const { loadLocalSecret } = require('../server/local-request-api.cjs');
+  const { createHmac } = require('node:crypto');
+  const secret = loadLocalSecret();
   for (const member of [false, true]) {
     const email = member ? 'membre@example.test' : 'client@example.test';
     let auth;
@@ -32,10 +35,17 @@ async function seed(db) {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: credentials
       });
     }
-    await db.doc('clients/' + auth.localId).set({
-      prenom: 'Camille', nom: 'Test', email, phone: '5145551234', address: '123 rue Exemple, Montréal',
-      membre: member, vehicles: []
-    }, { merge: true });
+    const key = createHmac('sha256',secret).update('uid:' + auth.localId).digest('hex');
+    const entitlement = db.doc('request_entitlements/' + key);
+    await db.runTransaction(async tx => {
+      const prior = await tx.get(entitlement);
+      tx.set(db.doc('clients/' + auth.localId),{
+        prenom: 'Camille', nom: 'Test', email, phone: '5145551234', address: '123 rue Exemple, Montréal',
+        membre: member, vehicles: []
+      },{ merge:true });
+      if (!prior.exists) tx.create(entitlement,member ? { verified:true, active:true, active_until:'2099-01-01T00:00:00.000Z' }
+        : { verified:true, active:false });
+    });
     console.log(`Compte local prêt : ${email}`);
   }
 }

@@ -131,13 +131,16 @@
     };
   }
 
-  async function myRequests(user) {
-    const response = await sendClientRequest({ path:'/mine', user });
+  async function requestPage(user, { after, appointments } = {}) {
+    const params = new URLSearchParams();
+    if(after) params.set('after',after);
+    if(appointments) params.set('kind','appointments');
+    const response = await sendClientRequest({ path:'/mine'+(params.size ? '?'+params : ''), user });
     if (!response.ok) throw new Error('Requests unavailable');
-    return (await response.json()).requests;
+    return response.json();
   }
 
-  window.GreazClaim = { showReceipt, showAccountClaim, enterProof, myRequests, prefill: () => active?.prefill,
+  window.GreazClaim = { showReceipt, showAccountClaim, enterProof, requestPage, prefill: () => active?.prefill,
     close: () => { active = null; claimRequest?.abort(); claimRequest = null; } };
   const params = new URLSearchParams(location.hash.slice(1));
   if (params.has(fragmentKey)) {

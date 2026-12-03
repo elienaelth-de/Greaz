@@ -67,22 +67,26 @@ test('price comparison dates describe the retained sample and never imply a date
 });
 
 test('the dashboard renders declared history separately from mileage estimates', () => {
-  const vehicle = { make:'Toyota', model:'Corolla', km:9900, fuel:'Essence', last_service_date:'2026-11-30', last_service_type:['Vidange'] };
+  const vehicle = { vehicle_id:'toyota', make:'Toyota', model:'Corolla', km:9900, fuel:'Essence', last_service_date:'2026-11-30', last_service_type:['Vidange'] };
   const render = vm.runInNewContext(
     homeSource('var MAINTENANCE = [', '/* Grille "santé') +
-    homeSource('function renderRecordedMaintenance(', '/* Petit badge rouge') + 'renderMaintenanceSection',
+    homeSource('function renderRecordedMaintenance(', '/* Petit badge rouge') + 'renderVehicleMaintenance',
     {
-      GreazEnvironment:{ local:true }, GreazVehicles:{ label:() => 'Toyota Corolla' },
-      GreazVehicle:{ maintenanceInvite:() => '' }, escHtml:String, clientData:{ vehicles:[vehicle] }
+      GreazEnvironment:{ local:true }, GreazVehicles:require('../greaz-vehicles.js'),
+      GreazVehicle:{ maintenanceInvite:() => '' }, escHtml:String
     }
   );
-  const calendar = render();
+  const calendar = render(vehicle);
+  assert.match(calendar, /^<details class="veh-maintenance"[^>]*><summary>.*Prochain entretien.*Corolla.*dans ~100 km.*<\/summary>/);
   assert.match(calendar, /sans inspection du véhicule/);
   assert.match(calendar, /Dernier entretien déclaré.*30 novembre 2026 · Vidange.*Repère proche/);
   assert.doesNotMatch(calendar, />OK</);
   vehicle.fuel = '';
-  assert.match(render(), /Dernier entretien déclaré.*Précise le carburant/);
+  assert.match(render(vehicle), /Carburant à préciser.*Dernier entretien déclaré.*Précise le carburant/);
   assert.equal(vehicle.last_service_date, '2026-11-30');
+  const second = render({ vehicle_id:'other', make:'Hyundai', model:'Palisade' });
+  assert.match(second, /Palisade.*Kilométrage à renseigner.*openVehicleForm\('other'\)/);
+  assert.doesNotMatch(second, /Corolla|30 novembre|dans ~/);
 });
 
 test('unanswered history fields produce no changes and an explicit date is saved', () => {

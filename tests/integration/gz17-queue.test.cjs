@@ -4,14 +4,14 @@ const { randomUUID } = require('node:crypto');
 const { newAttempt, createLead, sendQueuedSubmission } = require('../../greaz-requests.js');
 const { createLocalStore } = require('../../server/local-store.cjs');
 const { createServer } = require('../../scripts/dev-server.cjs');
-let firestore;
-after(() => firestore?.terminate());
+let localStore;
+after(() => localStore?.close());
 
 test('GZ-17: a lost receipt and concurrent retries create only one document and preserve staff updates', async () => {
   assert.equal(process.env.GCLOUD_PROJECT, 'demo-greaz');
   assert.equal(process.env.FIRESTORE_EMULATOR_HOST, '127.0.0.1:18080');
-  const { db } = createLocalStore();
-  firestore = db;
+  localStore = createLocalStore();
+  const { db } = localStore;
   const attempt = newAttempt({ source: 'simulateur', status: 'nouveau', client_email: 'gz17@example.test' });
   const request = (url, options) => fetch(url.replace('127.0.0.1:8080', process.env.FIRESTORE_EMULATOR_HOST), options);
   const lead = db.doc('leads/' + attempt.id);
@@ -32,8 +32,8 @@ test('GZ-17: a lost receipt and concurrent retries create only one document and 
 test('GZ-21: the calculator retries the same structured request after a lost receipt', async t => {
   assert.equal(process.env.GCLOUD_PROJECT, 'demo-greaz');
   assert.equal(process.env.FIRESTORE_EMULATOR_HOST, '127.0.0.1:18080');
-  const { db } = createLocalStore();
-  firestore = db;
+  localStore = createLocalStore();
+  const { db } = localStore;
   const server = createServer();
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   t.after(() => new Promise(resolve => server.close(resolve)));

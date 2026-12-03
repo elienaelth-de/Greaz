@@ -47,8 +47,7 @@
       ['trend','Évaluation du véhicule','evaluation-vehicule','gold'],
       ['shield','Demander de l’aide pour l’assurance','assurance','purple'],
       ['tool','Prochain entretien','entretien','green'],
-      ['invoice','Vérifier un prix','prix','gold'],
-      ['chat','Messages','messages','purple']
+      ['invoice','Vérifier un prix','prix','gold']
     ];
     const cards = stats.map(([symbol,label,route,value,id]) =>
       '<a class="dashboard-stat" data-greaz-route="'+route+'" href="#'+route+'">'
@@ -60,9 +59,16 @@
         +'<span class="dashboard-action-icon">'+icon(symbol)+'</span>'
         +'<span class="dashboard-action-copy"><strong>'+label+'</strong>'
         +(description ? '<span>'+description+'</span>' : '')+'</span>'
-        +(route === 'messages' ? '<span class="chat-count" data-chat-count hidden aria-hidden="true"></span>' : '')
         +'<span class="dashboard-action-arrow">'+icon('arrow')+'</span></a>');
-    return '<div class="dashboard-overview"><section aria-labelledby="dashboard-overview-title">'
+    return '<div class="dashboard-overview">'
+      +'<a class="chat-cta" data-greaz-route="messages" data-chat-label="Discute avec Greaz" href="#messages">'
+      +'<span class="chat-cta-ic" aria-hidden="true">💬</span>'
+      +'<span class="chat-cta-copy"><strong>Discute avec Greaz</strong>'
+      +'<span class="chat-cta-live">Clavardage en temps réel</span>'
+      +'<span class="chat-cta-description">Une question sur ton char ? Écris-nous ici.</span></span>'
+      +'<span class="chat-count" data-chat-count hidden aria-hidden="true"></span>'
+      +'<span class="chat-cta-arrow">'+icon('arrow')+'</span></a>'
+      +'<section aria-labelledby="dashboard-overview-title">'
       +'<h2 id="dashboard-overview-title">Vue d’ensemble</h2><div class="dashboard-stats">'+cards+'</div>'
       +'</section><section aria-labelledby="dashboard-actions-title"><h2 id="dashboard-actions-title">Actions rapides</h2>'
       +'<div class="dashboard-featured">'+items.slice(0,2).join('')+'</div>'
@@ -100,6 +106,11 @@
     return cities.at(-1) || '';
   }
 
-  root.GreazDashboard = { services, render, upcomingBookings, chatStatus, profileSector };
+  function requestDefaultAddress(profile){
+    const clean = value => typeof value === 'string' ? value.trim() : '';
+    return clean(profile?.last_service_address) || clean(profile?.address);
+  }
+
+  root.GreazDashboard = { services, render, upcomingBookings, chatStatus, profileSector, requestDefaultAddress };
   if(typeof module === 'object' && module.exports) module.exports = root.GreazDashboard;
 })(globalThis);

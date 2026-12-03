@@ -28,7 +28,7 @@ test('GZ-15: retry, guest claim, account recovery and membership across the loca
   assert.equal(process.env.FIRESTORE_EMULATOR_HOST, '127.0.0.1:18080');
   assert.equal(process.env.FIREBASE_AUTH_EMULATOR_HOST, '127.0.0.1:19099');
   const store = createLocalStore();
-  t.after(() => store.db.terminate());
+  t.after(() => store.close());
   const secret = 'gz15-integration-tests-only-12345678';
   let instant = Date.now();
   let abortWrite = false;
@@ -101,6 +101,12 @@ test('GZ-15: retry, guest claim, account recovery and membership across the loca
   await read(await post('/requests/claim', { proof: claim.proof }, headers), 200);
   assert.deepEqual((await mine(headers)).map(item => item.public_reference), [request.public_reference]);
   assert.deepEqual(await mine(bearer(adminLogin.idToken)), []);
+  const statusUrl = base + '/requests/status/' + request.request_id;
+  const { request: detail } = await read(await fetch(statusUrl, { headers }), 200);
+  assert.equal(detail.public_reference, request.public_reference);
+  assert.ok(Number.isFinite(Date.parse(detail.updated_at)));
+  assert.equal(detail.need.category, phoneOnly.need.category);
+  assert.equal((await fetch(statusUrl, { headers: bearer(adminLogin.idToken) })).status, 404);
   const claimAgain = await post('/requests/claim', { proof: claim.proof }, bearer(adminLogin.idToken));
   assert.equal((await read(claimAgain, 409)).error.code, 'CLAIM_USED');
   assert.equal((await fetch(base + '/requests/status/' + request.request_id, { headers: guest })).status, 404);

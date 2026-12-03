@@ -81,7 +81,8 @@ test('transactional HTTP submission, verified identity and protected collections
   assert.equal((await post({ ...body, submission_id: randomUUID(), vehicle })).status, 403);
   const memberScope = service.scopeFor('uid', user.uid);
   await store.db.doc('request_entitlements/' + memberScope).set({ verified: true, active: true, active_until: '2099-01-01T00:00:00.000Z' });
-  const memberBody = { ...body, submission_id: randomUUID(), vehicle };
+  const memberBody = { ...body, submission_id: randomUUID(), vehicle,
+    location: { ...body.location, service_address: '25 rue du Test, Laval' } };
   const memberResponse = await post(memberBody, authorization);
   assert.equal(memberResponse.status, 201);
   const memberReceipt = (await memberResponse.json()).request;
@@ -91,7 +92,9 @@ test('transactional HTTP submission, verified identity and protected collections
   assert.equal(memberRecord.eligibility.basis, 'member');
   assert.equal(memberRecord.vehicle.vehicle_id, vehicle.vehicle_id);
   assert.equal(memberRecord.vehicle.odometer_km, 45000);
-  assert.equal((await profile.get()).data().address, 'Adresse du profil');
+  const savedProfile = (await profile.get()).data();
+  assert.equal(savedProfile.address, 'Adresse du profil');
+  assert.equal(savedProfile.last_service_address, memberBody.location.service_address);
   assert.equal((await store.db.doc('request_outbox/' + memberId).get()).data().reward.state, 'credited');
   assert.deepEqual(memberReceipt.reward, { points: 10 });
   const replay = await post(memberBody, authorization);
@@ -137,7 +140,7 @@ test('transactional HTTP submission, verified identity and protected collections
   const bookingUrl = base + '/__test/requests/booking/' + id;
   assert.equal((await fetch(bookingUrl, { headers: { Cookie: cookie } })).status, 401);
   const bookingDetails = await (await fetch(bookingUrl, { headers: authorization })).json();
-  assert.equal(bookingDetails.service_address, claimed.location.service_address || 'Adresse du profil');
+  assert.equal(bookingDetails.service_address, claimed.location.service_address || savedProfile.last_service_address);
   const provider = 'integration-gz20-mobile';
   await store.db.doc('request_professionals/' + provider).set({ name:'Service fictif', type:'mecanicien', active:true });
   const preference = { professional_id:provider, date:'2090-06-12', slot:'morning', revision:bookingDetails.request.booking_revision };
@@ -149,6 +152,7 @@ test('transactional HTTP submission, verified identity and protected collections
   assert.equal((await booked.json()).request.appointment_state, 'requested');
   const linked = (await store.db.doc('requests_v1/' + id).get()).data();
   assert.equal(linked.appointment_preference.service_address, 'Adresse fictive du rendez-vous');
+  assert.equal((await profile.get()).data().last_service_address, 'Adresse fictive du rendez-vous');
   assert.deepEqual(linked.customer, claimed.customer);
   assert.deepEqual(linked.vehicle, claimed.vehicle);
 

@@ -21,7 +21,7 @@ function harness() {
     if (!nodes.has(id)) {
       const classes = new Set();
       nodes.set(id, {
-        textContent: '', value: '', style: {},
+        textContent: '', value: '', style: {}, isConnected: true,
         replaceChildren() { this.textContent = ''; },
         classList: { add: k => classes.add(k), remove: k => classes.delete(k), contains: k => classes.has(k),
           toggle: (k, on) => on ? classes.add(k) : classes.delete(k) }
@@ -36,8 +36,13 @@ function harness() {
   let resolvedRead;
   const read = new Promise(resolve => { resolvedRead = resolve; });
   const shown = [];
+  const navigation = [];
+  const location = { hash:'' };
+  A.getIdToken = B.getIdToken = async () => 'test-token';
   const context = vm.createContext({
-    AbortController, AbortSignal, Event, window, document: { body: node('body'), getElementById: node, querySelectorAll: () => [] },
+    GreazCivilDate: require('../greaz-civil-date.js'),
+    AbortController, AbortSignal, Event, window, location, GreazNotificationLinks:require('../greaz-notification-links.js'),
+    document: { body: node('body'), getElementById: node, querySelectorAll: () => [] },
     firebase: { auth: () => auth }, GreazEnvironment: { local: true },
     GreazSession: require('../greaz-session.js'),
     GreazSignup: { busy: () => false, clearDraft: uid => stops.push(['draft', uid]) },
@@ -50,19 +55,25 @@ function harness() {
     closeChatDrawer() {}, stopGasSlideshow: () => stops.push('gas'), stopEvSlideshow: () => stops.push('ev'),
     clearClientNotifBadge() {}, ccStopMic() {}, resetLegacyRequestForm() {}, bindLegacyDraftScope() {},
     updateNavAccount() {}, renderHomeDashboard() {}, toast() {}, clientProfileLoadVersion: 0,
-    greazRoute: () => 'mon-espace', navigateGreaz() {}, applyGreazRoute: options => shown.push(options.jump ? 'restored route' : 'route'),
+    greazRoute: () => 'mon-espace',
+    navigateGreaz(route) { navigation.push(route); location.hash = '#' + route; },
+    applyGreazRoute: options => shown.push(options.jump ? 'restored route' : 'route'),
     loadClientProfile() {}, setTimeout: callback => { timeout = callback; return 1; }, clearTimeout: () => stops.push('timer'),
-    db: { collection: () => ({ where: () => ({ get: () => read }) }) },
-    renderExpenseTotalsAndList: () => shown.push(context._clientExpenses)
+    db: { collection: () => ({ where() { return this; }, orderBy() { return this; } }) },
+    addPageControl() {}, renderExpenseTabs() {},
+    firestorePage: () => read,
+    renderExpenseList: () => shown.push(context._clientExpenses),
+    renderExpenseTotals: () => shown.push('totals')
   });
   vm.runInContext([
     section('let clientUser = null;', 'var _authMode'),
     section('function setClientIdentity(user)', 'function updateNavAccount()'),
     section('async function clientLogout(', '/* ── Espace client'),
-    section('async function loadClientExpenses()', '/* Filtre selon véhicule')
+    section('var _expState =', 'var _expReturnTo ='),
+    section('function expenseQuery(', 'function renderExpenseTotals(')
   ].join('\n'), context);
   node('body').classList.add('auth-pending');
-  return { context, A, B, auth, observer, node, stops, finishSignOut: () => finishSignOut(), timeout: () => timeout(), resolvedRead, shown };
+  return { context, A, B, auth, observer, node, stops, location, navigation, finishSignOut: () => finishSignOut(), timeout: () => timeout(), resolvedRead, shown };
 }
 
 test('the restored account route waits for the first Auth result', () => {
@@ -141,4 +152,38 @@ test('an expired session on history return clears the profile and signs out', as
   h.finishSignOut();
   await resumed;
   assert.equal(h.node('body').classList.contains('account-state-suspended'), false);
+});
+
+const { fragment } = require('../greaz-notification-links.js');
+const allowAsyncWork = () => new Promise(resolve => setImmediate(resolve));
+
+test('a notification waits for authentication, then opens the owning account destination', async () => {
+  const h = harness();
+  h.location.hash = await fragment({ target:'messages', recipient_uid:h.A.uid });
+  h.auth.currentUser = null;
+  h.observer(null);
+  await h.context.openPendingGreazNotification();
+  assert.deepEqual(h.navigation,[]);
+  h.auth.currentUser = h.A;
+  h.observer(h.A);
+  for (let i = 0; i < 40 && !h.navigation.length; i++) await new Promise(resolve => setTimeout(resolve,5));
+  assert.deepEqual(h.navigation,['messages']);
+  assert.equal(h.location.hash,'#messages');
+});
+
+test('an expired session preserves the notification and a different account opens only its dashboard', async () => {
+  const h = harness();
+  const link = await fragment({ target:'history', recipient_uid:h.A.uid });
+  h.location.hash = link;
+  h.A.getIdToken = async () => { throw Object.assign(new Error(),{ code:'auth/user-token-expired' }); };
+  h.observer(h.A);
+  await allowAsyncWork();
+  h.finishSignOut();
+  await allowAsyncWork();
+  assert.equal(h.location.hash,link);
+  assert.deepEqual(h.navigation,[]);
+  h.auth.currentUser = h.B;
+  h.observer(h.B);
+  for (let i = 0; i < 40 && !h.navigation.length; i++) await new Promise(resolve => setTimeout(resolve,5));
+  assert.deepEqual(h.navigation,['mon-espace']);
 });

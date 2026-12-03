@@ -20,6 +20,11 @@
     return hasPhone && hasEmail ? preference : hasPhone ? 'phone' : hasEmail ? 'email' : null;
   }
 
+  function profileReady(profile) {
+    return typeof profile?.prenom === 'string' && Boolean(profile.prenom.trim()) &&
+      Boolean(email(profile.email) || phone(profile.phone));
+  }
+
   // The two maintenance forms supply fixed labels, IDs and class names.
   function fieldMarkup(channel, { id, className, label, labelClass = '', required = false }) {
     const isEmail = channel === 'email';
@@ -30,7 +35,7 @@
       (isEmail ? 254 : 32) + '"' + (required ? ' required' : '') + '>';
   }
 
-  const api = { email, phone, preferredChannel, fieldMarkup };
+  const api = { email, phone, preferredChannel, profileReady, fieldMarkup };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.GreazContact = api;
 })(globalThis);

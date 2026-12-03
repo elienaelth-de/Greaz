@@ -2,20 +2,8 @@
   'use strict';
 
   async function persistVehicle(database, uid, vehicleId, changes, editing, profileChanges = {}) {
-    const profile = database.collection('clients').doc(uid);
-    return database.runTransaction(async transaction => {
-      const snapshot = await transaction.get(profile);
-      if (!snapshot.exists) throw new Error('Missing client profile');
-      const vehicles = [...(snapshot.data().vehicles || [])];
-      const index = vehicles.findIndex(vehicle => vehicle.vehicle_id === vehicleId);
-      if (index < 0 && editing) throw new Error('Vehicle no longer exists');
-      const vehicle = { ...vehicles[index], ...changes, vehicle_id: vehicleId };
-      if (index < 0) vehicles.push(vehicle);
-      else vehicles[index] = vehicle;
-      const update = { vehicles, ...profileChanges };
-      transaction.update(profile, update);
-      return update;
-    });
+    const vehicles = typeof module === 'object' && module.exports ? require('./greaz-vehicles.js') : root.GreazVehicles;
+    return vehicles.updateProfile(database,uid,vehicleId,changes,{create:!editing,profileChanges});
   }
 
   if (typeof module === 'object' && module.exports) module.exports = { persistVehicle };
@@ -78,11 +66,11 @@
     updateMaintenanceAlertBadge();
   }
 
-  function open(index) {
+  function open(id) {
     const session = captureClientSession();
     if (!session.user || !clientData) return;
-    const editing = Number.isInteger(index);
-    const vehicle = editing ? currentVehicles()[index] : {};
+    const editing = typeof id === 'string';
+    const vehicle = editing ? GreazVehicles.find(currentVehicles(),id) : {};
     if (!vehicle) return renderAccount();
     const uid = session.user.uid;
     const vehicleId = vehicle.vehicle_id || GreazVehicles.newId();
@@ -117,7 +105,7 @@
       element(id).value = vehicle[field] ?? '';
       initial[field] = element(id).value.trim();
     }
-    if (editing) element('v-maintenance').onclick = () => openMaintenance(index);
+    if (editing) element('v-maintenance').onclick = () => openMaintenance(id);
     bindSave(async () => {
       if (!isClientSession(session)) return;
       const changes = {};
@@ -131,33 +119,33 @@
     });
   }
 
-  function maintenanceInvite(vehicle, index, home) {
+  function maintenanceInvite(vehicle, id, home) {
     if (!clientUser || !vehicle.vehicle_id || dismissed('maintenance', vehicle.vehicle_id)
       || vehicle.last_service_date || vehicle.last_service_unknown === true || vehicle.last_service_type?.length) return '';
-    const open = home ? `homeOpenDrawerThen(function(){ GreazVehicle.openMaintenance(${index}); })` : `GreazVehicle.openMaintenance(${index})`;
+    const key = "'" + id + "'";
+    const open = home ? `homeOpenDrawerThen(function(){ GreazVehicle.openMaintenance(${key}); })` : `GreazVehicle.openMaintenance(${key})`;
     return `<div class="vehicle-invite"><p>Note ton dernier entretien pour le retrouver dans ta fiche.</p>
       <button type="button" class="acc-add" onclick="${open}">Ajouter mon dernier entretien</button>
-      <button type="button" class="signup-link" onclick="GreazVehicle.skipMaintenance(${index})">Masquer</button></div>`;
+      <button type="button" class="signup-link" onclick="GreazVehicle.skipMaintenance(${key})">Masquer</button></div>`;
   }
 
-  function skipMaintenance(index) {
-    const id = currentVehicles()[index]?.vehicle_id;
+  function skipMaintenance(id) {
     if (id) dismiss('maintenance', id);
     renderAccount();
     renderHomeDashboard();
   }
 
-  function openFuel(index) {
-    open(index);
+  function openFuel(id) {
+    open(id);
     const options = element('v-advanced');
     if (!options) return;
     options.open = true;
     element('v-fuel').focus();
   }
 
-  function openMaintenance(index) {
+  function openMaintenance(id) {
     const session = captureClientSession();
-    const vehicle = currentVehicles()[index];
+    const vehicle = GreazVehicles.find(currentVehicles(),id);
     if (!vehicle?.vehicle_id) return renderAccount();
     const uid = session.user.uid;
     const vehId = vehicle.vehicle_id;
@@ -210,7 +198,7 @@
       };
     }
     const initialTypes = types.filter(type => type.checked).map(type => type.value);
-    element('m-skip').onclick = () => skipMaintenance(index);
+    element('m-skip').onclick = () => skipMaintenance(id);
     bindSave(async () => {
       if (!isClientSession(session)) return;
       const changes = {};

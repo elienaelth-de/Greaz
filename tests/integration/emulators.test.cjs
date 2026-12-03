@@ -40,6 +40,7 @@ test('local accounts, saved requests, denied writes and retries against emulator
     const ctx = vm.createContext({
       document: { getElementById: id => elements[id] }, console: { error() {} },
       GreazContact: require('../../greaz-contact.js'), GreazRequests: require('../../greaz-requests.js'),
+      GreazVehicles: require('../../greaz-vehicles.js'), selectedProfileVehicle: () => null,
       localStorage: { getItem: () => String(counter), setItem: (key, value) => { counter = Number(value); } },
       _ccProblem: 'Freins', clientUser: null, clientData: null,
       refreshMemberStatus: async () => {}, isMember: () => scenario.member,

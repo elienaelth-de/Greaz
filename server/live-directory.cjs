@@ -10,14 +10,19 @@ function fieldValue(field) {
   return field.stringValue ?? field.doubleValue ?? field.booleanValue ?? null;
 }
 
-async function listLiveDirectory(collection) {
+function publicDirectoryRequest(collection) {
   const allowed = PUBLIC_FIELDS.get(collection);
   if (!allowed) throw new Error('Unknown public directory');
   const fields = allowed.split(' ');
   const url = new URL(collection, DOCUMENTS);
-  url.searchParams.set('pageSize', '300');
   for (const field of fields) url.searchParams.append('mask.fieldPaths', field);
+  return { url, fields };
+}
 
+async function listLiveDirectory(collection, { after, size } = {}) {
+  const { url, fields } = publicDirectoryRequest(collection);
+  url.searchParams.set('pageSize', String(size || 100));
+  if (after) url.searchParams.set('pageToken', after);
   const records = [];
   const signal = AbortSignal.timeout(15000);
   do {
@@ -31,9 +36,22 @@ async function listLiveDirectory(collection) {
       }
       if (record.active !== false) records.push(record);
     }
+    if (size) return { records, next:page.nextPageToken || null };
     if (!page.nextPageToken) return records;
     url.searchParams.set('pageToken', page.nextPageToken);
   } while (true);
 }
 
-module.exports = { listLiveDirectory };
+async function readLiveProfessional(id) {
+  const { url, fields } = publicDirectoryRequest('mechanics_public');
+  url.pathname += '/' + encodeURIComponent(id);
+  const response = await fetch(url, { signal:AbortSignal.timeout(8000), redirect:'error' });
+  if (response.status === 404) return null;
+  if (!response.ok) throw new Error(`Live Firestore returned HTTP ${response.status}`);
+  const document = await response.json();
+  const record = { id };
+  for (const field of fields) if (document.fields?.[field]) record[field] = fieldValue(document.fields[field]);
+  return record.active === false ? null : record;
+}
+
+module.exports = { listLiveDirectory, readLiveProfessional };

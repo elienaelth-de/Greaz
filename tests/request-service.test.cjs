@@ -56,7 +56,19 @@ test('booking preferences reuse an owned request and validate dates, venue and r
   await assert.rejects(service.book(id, actor, preference), { code:'APPOINTMENT_LOCKED' });
   await assert.rejects(processAdminRequest(store, id, staff, { action:'confirm_appointment', revision:5 }, '2026-11-26T15:00:00.000Z'), { field:'date' });
   await processAdminRequest(store, id, staff, { action:'confirm_appointment', revision:5 }, now);
-  assert.equal((await service.status(id, actor)).appointment_state, 'confirmed');
+  const confirmed = await service.status(id, actor);
+  assert.equal(confirmed.appointment_state, 'confirmed');
+  assert.equal(confirmed.appointment_id, first.appointment_id);
+  assert.notEqual(confirmed.appointment_id, confirmed.request_id);
+  assert.equal(confirmed.updated_at, now);
+  assert.equal(confirmed.appointment_details.garage, plan.garage);
+  await assert.rejects(service.status(id, { ...actor, uid: 'other' }), { code: 'REQUEST_UNAVAILABLE' });
+  await processAdminRequest(store, id, staff, { action:'cancel_appointment', revision:6 }, now);
+  const cancelled = await service.status(id, actor);
+  assert.equal(cancelled.appointment_state, 'cancelled');
+  assert.equal(cancelled.appointment_id, confirmed.appointment_id);
+  assert.equal(cancelled.state, confirmed.state);
+  assert.deepEqual(cancelled.appointment_details, confirmed.appointment_details);
 });
 
 test('concurrent clicks and lost-ack retries create one request, receipt and effect queue', async () => {
@@ -274,7 +286,7 @@ test('the selected vehicle belongs to this account and each saved request keeps 
   await assert.rejects(service.submit(body, actor), { code: 'VEHICLE_NOT_AUTHORIZED' });
   await assert.rejects(service.submit(body, other), { code: 'VEHICLE_NOT_AUTHORIZED' });
   const { request } = await service.submit(body, owner);
-  assert.deepEqual(store.get(`clients/${owner.uid}`), profile);
+  assert.deepEqual(store.get(`clients/${owner.uid}`), { ...profile, last_service_address: body.location.service_address });
 
   profile.vehicles[1].km = '50000';
   store.seed(`clients/${owner.uid}`, profile);
@@ -288,6 +300,37 @@ test('the selected vehicle belongs to this account and each saved request keeps 
   store.seed(`clients/${owner.uid}`, { ...profile, vehicles: [profile.vehicles[0]] });
   await assert.rejects(service.submit({ ...body, submission_id: randomUUID() }, owner), { code: 'VEHICLE_NOT_AUTHORIZED' });
   assert.equal((await service.submit(body, owner)).replayed, true);
+});
+
+test('the latest full address becomes the request default and old retries preserve it', async () => {
+  const { store, service, body } = setup();
+  const uid = 'address-owner';
+  const actor = { uid, scope: service.scopeFor('uid', uid) };
+  const path = 'clients/' + uid;
+  const address = '123 rue du Profil, Montréal';
+  store.seed(path, { address });
+  store.seed('request_entitlements/' + actor.scope, {
+    verified: true, active: true, active_until: '2027-01-01T00:00:00.000Z'
+  });
+  const newest = '43 rue du Test, Laval';
+  body.location.service_address = '25 rue du Premier Test, Laval';
+  const first = await service.submit(body, actor);
+  const second = await service.submit({
+    ...body, submission_id: randomUUID(), location: { ...body.location, service_address: newest }
+  }, actor);
+  await service.submit(body, actor);
+  const { request: withoutAddress } = await service.submit({
+    ...body, submission_id: randomUUID(), location: { ...body.location, service_address: null }
+  }, actor);
+  assert.equal((await service.bookingDetails(withoutAddress.request_id, actor)).service_address, newest);
+  assert.equal((await service.bookingDetails(first.request.request_id, actor)).service_address, body.location.service_address);
+  const { details } = await service.manage(second.request.request_id, actor, 'GET');
+  const edited = '48 rue du Test, Laval';
+  await service.manage(second.request.request_id, actor, 'PATCH', {
+    ...details, revision: 0, location: { ...details.location, service_address: edited }
+  });
+  assert.equal(store.get(path).address, address);
+  assert.equal(store.get(path).last_service_address, edited);
 });
 
 test('failed transaction reports unavailable and does not return a confirmation', async () => {

@@ -1,5 +1,6 @@
 'use strict';
 
+const { randomUUID } = require('node:crypto');
 const { validateSubmission, ContractError } = require('../contracts/requests-v1.cjs');
 const { ServiceError } = require('./request-service.cjs');
 const { validBookingDate } = require('./booking-policy.cjs');
@@ -17,6 +18,7 @@ function availableActions(record, uid) {
     if (['processing', 'ready_for_quote', 'proposal_available'].includes(stage)) actions.push('publish_quote', 'plan_appointment');
   }
   if (appointment === 'pending' && record.appointment.details) actions.push('plan_appointment', 'confirm_appointment');
+  if (['requested', 'pending', 'confirmed'].includes(appointment)) actions.push('cancel_appointment');
   return actions;
 }
 
@@ -96,11 +98,15 @@ async function processAdminRequest(store, id, admin, body, date = new Date().toI
         break;
       case 'plan_appointment':
         normalizeDetails(record, { contact: record.customer.contact, location: record.location, vehicle: record.vehicle });
-        changes.appointment = { ...record.appointment, state: 'pending', details: appointmentDetails(body, date) };
+        changes.appointment = { ...record.appointment, state: 'pending',
+          appointment_id: record.appointment.appointment_id || randomUUID(), details: appointmentDetails(body, date) };
         break;
       case 'confirm_appointment':
         if (!validBookingDate(record.appointment.details.date, date)) throw new ServiceError('VALIDATION_FAILED', 422, 'date');
-        changes.appointment = { ...record.appointment, state: 'confirmed' };
+        changes.appointment = { ...record.appointment, state: 'confirmed', appointment_id: record.appointment.appointment_id || randomUUID() };
+        break;
+      case 'cancel_appointment':
+        changes.appointment = { ...record.appointment, state: 'cancelled', appointment_id: record.appointment.appointment_id || randomUUID() };
         break;
     }
     if (body.action !== 'assign') workflow.reviewed_at ||= date;
