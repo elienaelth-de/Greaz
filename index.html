@@ -1489,6 +1489,57 @@ body.logged-in .hero-scroll{display:none}
 .chk-done-ic{font-size:2.4rem;text-align:center;margin-bottom:8px}
 .chk-pdf-btn{width:100%;background:#fff;border:1px solid var(--line);color:var(--blue2);padding:12px;border-radius:11px;font-family:inherit;font-weight:600;font-size:13.5px;cursor:pointer;margin-bottom:1rem;transition:background .2s}
 .chk-pdf-btn:hover{background:var(--bluelt)}
+
+/* ===== Protection Greaz : 2e avis sur un devis + suivi de garantie ===== */
+.prot-card{background:linear-gradient(135deg,#0E3A8A,#1E5FD0);border-radius:16px;padding:18px;margin-bottom:14px;color:#fff}
+.prot-ttl{font-family:var(--display);font-weight:700;font-size:1.1rem;margin-bottom:6px}
+.prot-sub{font-size:13px;line-height:1.5;color:rgba(255,255,255,.85);margin-bottom:14px}
+.prot-cta{width:100%;background:#fff;color:var(--blue2);border:none;padding:14px;border-radius:12px;font-family:var(--display);font-weight:700;font-size:14.5px;cursor:pointer;transition:transform .15s}
+.prot-cta:hover{transform:translateY(-1px)}
+.war-wrap{background:var(--card,#fff);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:1.25rem}
+.war-title{font-weight:700;font-size:13.5px;margin-bottom:10px}
+.war-row{padding:10px 0;border-top:1px solid var(--line)}
+.war-row:first-of-type{border-top:none}
+.war-head{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:600;font-size:13.5px}
+.war-add{background:var(--bluelt);color:var(--blue2);border:none;padding:6px 11px;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap}
+.war-hint{font-size:12px;color:var(--faint);line-height:1.45;margin-top:5px}
+.war-item{font-size:12.5px;margin-top:6px;color:#2A2E34}
+.war-item span{color:var(--faint);font-weight:400}
+.war-item.war-exp{opacity:.55}
+.so-form{animation:ccFormIn .4s var(--ease) both}
+.so-lbl{display:block;font-size:12.5px;font-weight:600;color:#3A3E44;margin:12px 0 6px}
+.so-inp{width:100%;padding:12px 14px;border:1.5px solid var(--line);border-radius:11px;font-size:16px;font-family:inherit;color:var(--ink,#1a1a1a);outline:none;background:#fff;box-sizing:border-box}
+.so-inp:focus{border-color:var(--blue)}
+.so-grid2{display:flex;gap:10px}
+.so-grid2>div{flex:1;min-width:0}
+.so-hint{font-size:12px;color:var(--faint);line-height:1.5}
+.so-photo{width:100%;padding:13px;background:var(--bluelt);border:1.5px dashed var(--blue);border-radius:11px;color:var(--blue2);font-weight:600;font-size:13.5px;cursor:pointer;margin-top:2px}
+.so-err{display:none;color:#B3261E;font-size:12.5px;font-weight:600;margin-top:10px}
+.so-result{border-radius:16px;padding:20px;text-align:center;margin-bottom:12px}
+.so-result.so-good{background:rgba(0,168,98,.12);border:1.5px solid var(--green)}
+.so-result.so-warn{background:rgba(201,146,9,.12);border:1.5px solid #C99209}
+.so-result.so-bad{background:rgba(179,38,30,.1);border:1.5px solid #B3261E}
+.so-res-ic{font-size:2.6rem;margin-bottom:4px}
+.so-res-t{font-family:var(--display);font-weight:700;font-size:1.2rem;margin-bottom:10px}
+.so-res-nums{font-size:14.5px;line-height:1.7;color:#2A2E34}
+.so-res-src{font-size:11.5px;color:var(--faint);margin-top:10px}
+.so-cover{background:rgba(201,146,9,.14);border:1.5px solid #C99209;border-radius:13px;padding:14px;font-size:13px;line-height:1.55;color:#5A4400;margin-bottom:12px}
+.so-next{background:var(--bluelt);border-radius:13px;padding:14px;font-size:13px;line-height:1.55;color:var(--blue2)}
+.back-btn{background:none;border:none;color:var(--blue2);font-size:13.5px;font-weight:600;cursor:pointer;padding:6px 0;margin-bottom:6px}
+
+/* ===== Pop-up du sondage d'entretien (sur l'accueil) ===== */
+.chk-overlay{position:fixed;inset:0;background:rgba(23,26,32,.62);backdrop-filter:blur(5px);z-index:1250;display:none;align-items:flex-start;justify-content:center;padding:72px 16px 24px;overflow-y:auto}
+.chk-overlay.open{display:flex;animation:termsFade .3s ease both}
+.chk-pop{width:100%;max-width:440px;position:relative;animation:ccFormIn .35s var(--ease) both}
+.chk-pop .chk-card{margin-bottom:0}
+.chk-pop-x{position:absolute;top:-42px;right:0;background:rgba(255,255,255,.16);border:none;color:#fff;width:34px;height:34px;border-radius:50%;font-size:15px;line-height:1;cursor:pointer;z-index:2;transition:background .2s}
+.chk-pop-x:hover{background:rgba(255,255,255,.28)}
+
+/* ===== Boutons Partager / Télécharger un reçu ===== */
+.recu-actions{display:flex;gap:9px;margin-top:-.4rem;margin-bottom:1rem}
+.recu-act{flex:1;padding:12px 10px;border-radius:11px;border:1.5px solid var(--line);background:#fff;color:#2A2E34;font-family:inherit;font-weight:600;font-size:13px;cursor:pointer;transition:transform .15s,background .2s}
+.recu-act:active{transform:scale(.98)}
+.recu-act-share{background:linear-gradient(135deg,var(--blue),var(--blue2));border-color:transparent;color:#fff;box-shadow:0 5px 14px rgba(62,106,225,.28)}
 </style>
 </head>
 <body>
@@ -5088,6 +5139,7 @@ async function loadClientProfile(user){
     updateNavAccount();
     renderHomeDashboard();
     if(document.getElementById('overlay-account').classList.contains('open')) renderAccount();
+    try{ maybeShowCheckinPopup(); }catch(e){}
     // Si le formulaire conciergerie est déjà ouvert (profil chargé après l'ouverture),
     // on pré-remplit maintenant que les infos sont prêtes.
     var ccForm = document.getElementById('cc-form');
@@ -5961,6 +6013,7 @@ function renderAccount(){
     +'<div class="acc-join-btn" style="color:#00875A">Ça m\'intéresse →</div>'
     +'</div>'
 
+    + renderProtectionSection()
     + (vehicles.length ? '<div class="acc-section">🧾 Mes dépenses <button class="acc-add" onclick="openExpenses(\'account\')">Ouvrir →</button></div>'
         + '<div class="acc-empty" style="cursor:pointer;padding:1.1rem 1.25rem" onclick="openExpenses(\'account\')">'
         + '<div class="acc-empty-t">⛽ 🛢️ 🅿️ 🛡️ — suis toutes tes dépenses auto</div>'
@@ -7563,10 +7616,11 @@ function openExpenseDetail(id){
   if(!e) return;
   var c = expenseCategoryInfo(e.category);
   document.getElementById('account-title').textContent = '🧾 Détail de la dépense';
+  window._curReceipt = { url: e.facture_url||'', label: ((e.merchant||'recu-greaz')+'-'+(e.date||'')).replace(/[^a-zA-Z0-9-]/g,'_') };
   document.getElementById('account-body').innerHTML =
     (e.facture_url
       ? '<img src="'+e.facture_url+'" style="width:100%;max-height:320px;object-fit:contain;background:#000;border-radius:12px;margin-bottom:1rem;cursor:zoom-in" onclick="window.open(\''+e.facture_url.replace(/'/g,"\\'")+'\',\'_blank\')">'
-      + '<div style="text-align:center;font-size:11.5px;color:var(--faint);margin-top:-.6rem;margin-bottom:1rem">Touche la photo pour l\'ouvrir en plein écran / l\'enregistrer</div>'
+      + '<div class="recu-actions"><button class="recu-act recu-act-share" onclick="shareReceipt()">📤 Partager / Envoyer</button><button class="recu-act" onclick="dlReceipt()">⬇️ Télécharger</button></div>'
       : '<div class="acc-empty"><div class="acc-empty-ic">📷</div><div class="acc-empty-t">Aucune photo jointe</div><div class="acc-empty-d">Cette dépense a été ajoutée sans photo de facture.</div></div>')
     +'<div class="veh-card" style="padding:1rem 1.1rem">'
     +'<div style="display:flex;justify-content:space-between;margin-bottom:8px"><span style="color:var(--muted);font-size:12.5px">Catégorie</span><b style="font-size:13px">'+c.ic+' '+c.label+'</b></div>'
@@ -8429,6 +8483,7 @@ async function checkinSnooze(){
   }
   var card = document.getElementById('chk-card');
   if(card){ card.style.transition='opacity .3s,transform .3s'; card.style.opacity='0'; card.style.transform='translateY(-8px)'; setTimeout(function(){ card.remove(); }, 300); }
+  try{ var _co=document.getElementById('chk-overlay'); if(_co&&_co.classList.contains('open')) setTimeout(closeCheckinPopup,320); }catch(e){}
 }
 
 async function checkinSubmit(){
@@ -8480,6 +8535,320 @@ async function checkinSubmit(){
       + '<div class="chk-sub">On a bien reçu les nouvelles de '+vehName+'. '
       + (_chkAnswer!=='ok' ? 'Notre équipe va te contacter pour t\'aider. ' : '')
       + 'On te redemande dans '+(next===1?'un mois':next+' mois')+'. 👋</div>';
+  }
+  try{ var _co=document.getElementById('chk-overlay'); if(_co&&_co.classList.contains('open')) setTimeout(closeCheckinPopup,3800); }catch(e){}
+}
+
+/* ============================================================
+   AJOUTS : Deuxième avis sur un devis + Suivi de garantie
+   ============================================================ */
+var _soPhoto = null;
+
+/* ---------- Suivi de garantie ---------- */
+function warrantyStatus(v){
+  if(!v || !v.ws_date) return null;
+  var start = new Date(v.ws_date + 'T00:00:00');
+  if(isNaN(start.getTime())) return null;
+  var now = new Date();
+  var cur = (v.km!=null && v.km!=='') ? Number(v.km) : null;
+  function part(years, kmLimit){
+    years = Number(years)||0; kmLimit = Number(kmLimit)||0;
+    if(!years && !kmLimit) return null;
+    var expired=false, dateStr='', kmLeft=null;
+    if(years){
+      var e = new Date(start); e.setFullYear(e.getFullYear()+years);
+      dateStr = e.toISOString().slice(0,10);
+      if(now > e) expired = true;
+    }
+    if(kmLimit && cur!=null){ kmLeft = kmLimit - cur; if(kmLeft <= 0) expired = true; }
+    return { expired:expired, dateStr:dateStr, kmLeft:kmLeft };
+  }
+  return { base: part(v.ws_base_y, v.ws_base_km), pt: part(v.ws_pt_y, v.ws_pt_km) };
+}
+
+function warrantyPartLabel(name, p){
+  if(!p) return '';
+  var bits = [];
+  if(p.dateStr) bits.push("jusqu'au "+p.dateStr);
+  if(p.kmLeft!=null) bits.push(p.kmLeft>0 ? Number(p.kmLeft).toLocaleString('fr-CA')+' km restants' : 'km dépassé');
+  var cls = p.expired ? 'war-exp' : 'war-ok';
+  var ic = p.expired ? '⚪' : '🟢';
+  return '<div class="war-item '+cls+'">'+ic+' <b>'+name+'</b> — '+(p.expired?'expirée':'active')+(bits.length?' <span>('+bits.join(' · ')+')</span>':'')+'</div>';
+}
+
+function renderWarrantyLine(v, i){
+  var title = [v.year,v.make,v.model].filter(Boolean).join(' ') || 'Véhicule';
+  var ws = warrantyStatus(v);
+  if(!ws){
+    return '<div class="war-row"><div class="war-head"><span>🛡️ '+title+'</span>'
+      + '<button class="war-add" onclick="openWarranty('+i+')">+ Ajouter ma garantie</button></div>'
+      + '<div class="war-hint">Ajoute ta garantie : Greaz t\'avertit avant que tu paies une réparation déjà couverte.</div></div>';
+  }
+  var inner = warrantyPartLabel('Garantie de base', ws.base) + warrantyPartLabel('Groupe motopropulseur', ws.pt);
+  if(!inner) inner = '<div class="war-hint">Garantie enregistrée.</div>';
+  return '<div class="war-row"><div class="war-head"><span>🛡️ '+title+'</span>'
+    + '<button class="war-add" onclick="openWarranty('+i+')">Modifier</button></div>' + inner + '</div>';
+}
+
+function renderProtectionSection(){
+  var vehicles = (clientData && clientData.vehicles) || [];
+  var warHtml = vehicles.length
+    ? vehicles.map(function(v,i){ return renderWarrantyLine(v,i); }).join('')
+    : '<div class="war-hint" style="padding:0 2px">Ajoute un véhicule plus haut pour suivre ta garantie.</div>';
+  return '<div class="acc-section">🛡️ Ma protection Greaz</div>'
+    + '<div class="prot-card">'
+    +   '<div class="prot-ttl">🧾 Un garage te demande de payer ?</div>'
+    +   '<div class="prot-sub">Avant de sortir ta carte : prends ton devis en photo. Greaz te dit si c\'est le bon prix, pis si c\'est pas déjà couvert par ta garantie.</div>'
+    +   '<button class="prot-cta" onclick="openSecondOpinion()">📸 Vérifier un devis — 2e avis</button>'
+    + '</div>'
+    + '<div class="war-wrap"><div class="war-title">🛡️ Tes garanties — Greaz veille</div>' + warHtml + '</div>';
+}
+
+function openWarranty(i){
+  var v = (clientData.vehicles||[])[i] || {};
+  var title = [v.year,v.make,v.model].filter(Boolean).join(' ') || 'ton véhicule';
+  document.getElementById('account-body').innerHTML =
+    '<button class="back-btn" onclick="renderAccount()">← Retour</button>'
+    + '<div class="acc-section">🛡️ Garantie — '+title+'</div>'
+    + '<div class="so-form">'
+    +   '<label class="so-lbl">📅 Date de mise en service / achat</label>'
+    +   '<input type="date" id="w-date" class="so-inp" value="'+(v.ws_date||'')+'">'
+    +   '<div class="so-grid2"><div><label class="so-lbl">Base — années</label><input id="w-by" class="so-inp" inputmode="numeric" placeholder="3" value="'+(v.ws_base_y||'')+'"></div>'
+    +   '<div><label class="so-lbl">Base — km</label><input id="w-bk" class="so-inp" inputmode="numeric" placeholder="60000" value="'+(v.ws_base_km||'')+'"></div></div>'
+    +   '<div class="so-grid2"><div><label class="so-lbl">Motopropulseur — années</label><input id="w-py" class="so-inp" inputmode="numeric" placeholder="5" value="'+(v.ws_pt_y||'')+'"></div>'
+    +   '<div><label class="so-lbl">Motopropulseur — km</label><input id="w-pk" class="so-inp" inputmode="numeric" placeholder="100000" value="'+(v.ws_pt_km||'')+'"></div></div>'
+    +   '<div class="so-hint">Repères fréquents : base 3 ans / 60 000 km, motopropulseur 5 ans / 100 000 km. Vérifie ton contrat, ça varie selon le fabricant.</div>'
+    +   '<button class="prot-cta" id="w-save" style="margin-top:14px" onclick="saveWarranty('+i+')">Enregistrer ✓</button>'
+    + '</div>';
+}
+
+async function saveWarranty(i){
+  var vehs = (clientData.vehicles||[]).slice();
+  if(!vehs[i]) return;
+  var g = function(id){ var e=document.getElementById(id); return e?e.value.trim():''; };
+  vehs[i] = Object.assign({}, vehs[i], {
+    ws_date:g('w-date'), ws_base_y:g('w-by'), ws_base_km:g('w-bk'), ws_pt_y:g('w-py'), ws_pt_km:g('w-pk')
+  });
+  clientData.vehicles = vehs;
+  var btn=document.getElementById('w-save'); if(btn){ btn.disabled=true; btn.textContent='Enregistrement...'; }
+  try{ if(clientUser) await db.collection('clients').doc(clientUser.uid).update({ vehicles: vehs }); }
+  catch(e){ console.log('Save garantie:', e && e.message); }
+  if(typeof toast==='function') toast('Garantie enregistrée 🛡️','ok',2500);
+  renderAccount();
+}
+
+/* ---------- Deuxième avis sur un devis ---------- */
+function openSecondOpinion(){
+  _soPhoto = null;
+  var vehicles = (clientData && clientData.vehicles) || [];
+  var vehOpts = vehicles.map(function(v,i){ return '<option value="'+i+'">'+([v.year,v.make,v.model].filter(Boolean).join(' ')||('Véhicule '+(i+1)))+'</option>'; }).join('');
+  var repOpts = Object.keys(BAREME_PRIX).map(function(k){ return '<option value="'+k+'">'+BAREME_PRIX[k].label+'</option>'; }).join('');
+  document.getElementById('account-body').innerHTML =
+    '<button class="back-btn" onclick="renderAccount()">← Retour</button>'
+    + '<div class="acc-section">🛡️ Deuxième avis sur un devis</div>'
+    + '<div class="so-form">'
+    +   '<div class="so-hint" style="margin-bottom:12px">Tu viens de recevoir un prix d\'un garage ? Entre-le ici. On te dit tout de suite si c\'est correct, pis notre équipe confirme en ~10 min si c\'est nécessaire pis si c\'est couvert par ta garantie.</div>'
+    +   (vehOpts ? '<label class="so-lbl">🚗 Ton véhicule</label><select id="so-veh" class="so-inp">'+vehOpts+'</select>' : '')
+    +   '<label class="so-lbl">🔧 La réparation</label><select id="so-rep" class="so-inp"><option value="">Choisis...</option>'+repOpts+'</select>'
+    +   '<label class="so-lbl">💵 Le prix demandé par le garage ($)</label><input id="so-price" class="so-inp" inputmode="decimal" placeholder="Ex. 850">'
+    +   '<label class="so-lbl">📸 Photo du devis <span style="font-weight:400;color:var(--faint)">(optionnel)</span></label>'
+    +   '<button type="button" class="so-photo" id="so-photo-btn" onclick="soPickPhoto()">📸 Scanner le devis</button>'
+    +   '<input type="file" id="so-file" accept="image/*" capture="environment" style="display:none" onchange="soHandlePhoto(event)">'
+    +   '<label class="so-lbl">💬 Note <span style="font-weight:400;color:var(--faint)">(optionnel)</span></label>'
+    +   '<textarea id="so-note" class="so-inp" rows="2" placeholder="Ex. le garage dit que c\'est urgent..."></textarea>'
+    +   '<div class="so-err" id="so-err"></div>'
+    +   '<button class="prot-cta" id="so-btn" style="margin-top:14px" onclick="submitSecondOpinion()">Obtenir mon 2e avis →</button>'
+    + '</div>';
+}
+
+function soPickPhoto(){ var f=document.getElementById('so-file'); if(f) f.click(); }
+
+async function soHandlePhoto(ev){
+  var file = ev.target.files && ev.target.files[0]; if(!file) return;
+  var btn=document.getElementById('so-photo-btn'); if(btn) btn.textContent='✨ Nettoyage...';
+  try{ await enhanceScanFile(file); _soPhoto = _invScanDataUrl || null; }
+  catch(e){ console.log('Scan devis:', e); }
+  if(btn) btn.textContent = _soPhoto ? '✅ Devis scanné (toucher pour refaire)' : '📸 Scanner le devis';
+}
+
+async function soVerdict(repairKey, prix, make, year){
+  var b = BAREME_PRIX[repairKey]; if(!b) return null;
+  var factor = 1, LUXE = ['BMW','Mercedes-Benz','Audi','Lexus','Acura','Volvo','Tesla'];
+  if(make && LUXE.indexOf(make)!==-1) factor *= 1.35;
+  if(year){ var age = new Date().getFullYear()-parseInt(year); if(age<=3) factor*=1.12; else if(age>=12) factor*=0.92; }
+  var estMin = Math.round(b.min*factor), estMax = Math.round(b.max*factor), real=false, count=0;
+  try{
+    var snap = await db.collection('price_checks').where('repair','==',repairKey).limit(600).get();
+    var prices = snap.docs.map(function(d){ return d.data().price; });
+    var r = computeRealRange(prices);
+    if(r){ estMin=r.min; estMax=r.max; real=true; count=r.count; }
+  }catch(e){ console.log('price_checks 2e avis:', e && e.message); }
+  var level = prix <= estMax ? 'bon' : (prix <= estMax*1.25 ? 'eleve' : 'excessif');
+  return { estMin:estMin, estMax:estMax, real:real, count:count, level:level };
+}
+
+function soIsWearItem(k){ return ['vidange','freins_av','freins_ar','freins_full','pneus_pose','pneus_achat','batterie'].indexOf(k)!==-1; }
+function soIsPowertrainItem(k){ return ['demarreur','alternateur','courroie','transmission','moteur','embrayage'].indexOf(k)!==-1; }
+
+async function submitSecondOpinion(){
+  var repEl=document.getElementById('so-rep'), priceEl=document.getElementById('so-price'), noteEl=document.getElementById('so-note'), vehEl=document.getElementById('so-veh'), err=document.getElementById('so-err');
+  var repair = repEl ? repEl.value : '';
+  var prix = parseFloat(priceEl ? priceEl.value : '');
+  var note = noteEl ? noteEl.value.trim() : '';
+  var vehIdx = vehEl ? parseInt(vehEl.value) : -1;
+  function showErr(m){ if(err){ err.textContent=m; err.style.display='block'; } }
+  if(!repair){ showErr('👆 Choisis la réparation.'); return; }
+  if(!prix || prix<=0){ showErr('💵 Entre le prix demandé par le garage.'); return; }
+  if(err) err.style.display='none';
+  var btn=document.getElementById('so-btn'); if(btn){ btn.disabled=true; btn.textContent='Analyse...'; }
+
+  var vehicles = clientData.vehicles||[];
+  var v = ((vehIdx>=0 ? vehicles[vehIdx] : vehicles[0]) || {});
+  var verdict = await soVerdict(repair, prix, v.make, v.year) || { estMin:BAREME_PRIX[repair].min, estMax:BAREME_PRIX[repair].max, real:false, count:0, level:'bon' };
+
+  var covered = '';
+  var ws = warrantyStatus(v);
+  if(ws){
+    if(ws.base && !ws.base.expired && !soIsWearItem(repair)) covered = 'base';
+    else if(ws.pt && !ws.pt.expired && soIsPowertrainItem(repair)) covered = 'pt';
+  }
+
+  try{
+    var leadData = {
+      type:'client', source:'deuxieme-avis',
+      client_name: [clientData.prenom,clientData.nom].filter(Boolean).join(' ') || clientData.email || 'Client',
+      client_phone: clientData.phone || '',
+      client_email: clientData.email || '',
+      vehicle_make: [v.year,v.make,v.model].filter(Boolean).join(' '),
+      vehicle_year: v.year||'', vehicle_km: v.km||'',
+      problem: 'Deuxième avis — '+BAREME_PRIX[repair].label,
+      description: 'Devis garage : '+prix+'$ pour '+BAREME_PRIX[repair].label+'. Fourchette Greaz : '+verdict.estMin+'–'+verdict.estMax+'$. Verdict auto : '+verdict.level+'.'+(note?' Note client : '+note:'')+(covered?' ⚠️ POSSIBLEMENT COUVERT PAR GARANTIE ('+covered+').':''),
+      quoted_price: prix, repair_key: repair, verdict: verdict.level,
+      image: _soPhoto || '',
+      status:'nouveau',
+      client_uid: clientUser ? clientUser.uid : '',
+      created_at: firebase.firestore.FieldValue.serverTimestamp()
+    };
+    await db.collection('leads').add(leadData);
+    try{ if(typeof notifierNouvelleDemandeClient==='function') notifierNouvelleDemandeClient(leadData); }catch(e){}
+    try{ if(typeof notifyAdminsPush==='function') notifyAdminsPush('new_lead', leadData.client_name, leadData.vehicle_make); }catch(e){}
+  }catch(e){ console.log('2e avis lead:', e && e.message); }
+
+  var vMap = { bon:{ic:'✅',t:'C\'est un bon prix',c:'so-good'}, eleve:{ic:'⚠️',t:'Un peu élevé',c:'so-warn'}, excessif:{ic:'🚩',t:'Ça semble trop cher',c:'so-bad'} };
+  var vv = vMap[verdict.level] || vMap.bon;
+  var sourceTxt = verdict.real ? ('Basé sur '+verdict.count+' vrais prix payés au Québec') : 'Basé sur les moyennes du marché';
+  var coverTxt = covered
+    ? '<div class="so-cover">🛡️ <b>Attention — possiblement couvert !</b><br>'+(covered==='base'?'Ta garantie de base est encore active':'Ton groupe motopropulseur est encore couvert')+'. Ça pourrait être <b>gratuit</b>. Demande au garage avant de payer — notre équipe confirme.</div>'
+    : '';
+  document.getElementById('account-body').innerHTML =
+    '<button class="back-btn" onclick="renderAccount()">← Retour à mon espace</button>'
+    + '<div class="acc-section">🛡️ Ton deuxième avis</div>'
+    + '<div class="so-result '+vv.c+'">'
+    +   '<div class="so-res-ic">'+vv.ic+'</div>'
+    +   '<div class="so-res-t">'+vv.t+'</div>'
+    +   '<div class="so-res-nums">Prix demandé : <b>'+prix+' $</b><br>Fourchette Greaz : <b>'+verdict.estMin+' – '+verdict.estMax+' $</b></div>'
+    +   '<div class="so-res-src">'+sourceTxt+'</div>'
+    + '</div>'
+    + coverTxt
+    + '<div class="so-next">⏱️ <b>Notre équipe regarde ton devis</b> et te confirme en ~10 min si la réparation est vraiment nécessaire'+(_soPhoto?' (on a bien reçu ta photo)':'')+'. On te répond par message dans ton espace.</div>'
+    + '<button class="prot-cta" style="margin-top:10px" onclick="openSecondOpinion()">Vérifier un autre devis</button>';
+  _soPhoto = null;
+}
+
+/* ============================================================
+   Pop-up du sondage d'entretien — s'affiche sur l'ACCUEIL
+   (pas caché dans « Mon espace ») dès que c'est le moment.
+   ============================================================ */
+function initCheckinPopup(){
+  if(document.getElementById('chk-overlay')) return;
+  var ov = document.createElement('div');
+  ov.className = 'chk-overlay'; ov.id = 'chk-overlay';
+  ov.innerHTML = '<div class="chk-pop"><button class="chk-pop-x" onclick="checkinSnooze()" aria-label="Fermer">✕</button><div id="chk-pop-body"></div></div>';
+  ov.addEventListener('click', function(e){ if(e.target === ov) closeCheckinPopup(); });
+  document.body.appendChild(ov);
+}
+
+function closeCheckinPopup(){
+  var ov = document.getElementById('chk-overlay');
+  if(ov) ov.classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+function maybeShowCheckinPopup(){
+  try{
+    if(!clientData || !clientUser) return;
+    if(!isCheckinDue()) return;
+    // pas si on est déjà dans « Mon espace » ou qu'une autre fenêtre est ouverte
+    var acc = document.getElementById('overlay-account');
+    if(acc && acc.classList.contains('open')) return;
+    if(document.querySelector('.lp-overlay.open, .terms-overlay.open, .policy-overlay.open, .overlay.open')) return;
+    initCheckinPopup();
+    setTimeout(function(){
+      if(!isCheckinDue()) return;
+      var acc2 = document.getElementById('overlay-account');
+      if(acc2 && acc2.classList.contains('open')) return;
+      if(document.querySelector('.lp-overlay.open, .terms-overlay.open, .policy-overlay.open, .overlay.open')) return;
+      var body = document.getElementById('chk-pop-body'); if(!body) return;
+      body.innerHTML = renderCheckinCard();
+      var ov = document.getElementById('chk-overlay');
+      if(ov && body.innerHTML){ ov.classList.add('open'); document.body.style.overflow='hidden'; }
+    }, 2200);
+  }catch(e){ console.log('Checkin popup:', e); }
+}
+
+/* ============================================================
+   Partager / Télécharger un reçu scanné (pour l'envoyer à son
+   entreprise, son comptable, etc.) — ouvre le menu de partage
+   du téléphone quand c'est possible, sinon télécharge l'image.
+   ============================================================ */
+function receiptBlob(url){
+  return new Promise(function(resolve, reject){
+    if(/^data:/.test(url)){
+      try{
+        var parts = url.split(','), mime = (parts[0].match(/:(.*?);/)||[])[1] || 'image/jpeg';
+        var bin = atob(parts[1]), n = bin.length, arr = new Uint8Array(n);
+        for(var i=0;i<n;i++) arr[i] = bin.charCodeAt(i);
+        resolve(new Blob([arr], { type: mime }));
+      }catch(e){ reject(e); }
+    } else {
+      fetch(url).then(function(res){ return res.blob(); }).then(resolve).catch(reject);
+    }
+  });
+}
+
+async function shareReceipt(){
+  var r = window._curReceipt;
+  if(!r || !r.url){ if(typeof toast==='function') toast('Aucune photo à partager','err',3000); return; }
+  try{
+    var blob = await receiptBlob(r.url);
+    var file = new File([blob], (r.label||'recu-greaz')+'.jpg', { type: blob.type||'image/jpeg' });
+    if(navigator.canShare && navigator.canShare({ files:[file] })){
+      await navigator.share({ files:[file], title:'Reçu Greaz', text:'Reçu — '+(r.label||'') });
+      return;
+    }
+    // Pas de partage de fichier dispo (ordi, vieux navigateur) → on télécharge
+    dlReceipt();
+  }catch(e){
+    if(e && e.name==='AbortError') return;   // l'usager a fermé le menu
+    console.log('Partage reçu:', e);
+    dlReceipt();
+  }
+}
+
+async function dlReceipt(){
+  var r = window._curReceipt;
+  if(!r || !r.url){ if(typeof toast==='function') toast('Aucune photo','err',3000); return; }
+  try{
+    var blob = await receiptBlob(r.url);
+    var u = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = u; a.download = (r.label||'recu-greaz')+'.jpg';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(u); }, 5000);
+    if(typeof toast==='function') toast('Image téléchargée ✓','ok',2500);
+  }catch(e){
+    console.log('Téléchargement reçu:', e);
+    try{ window.open(r.url, '_blank'); }catch(_){}
   }
 }
 </script>
