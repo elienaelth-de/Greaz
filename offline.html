@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="fr-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#4568D6">
+<title>Greaz hors connexion</title>
+<style>
+:root{font-family:system-ui,sans-serif;color:#17233b;background:#eef3ff}
+body{min-height:100vh;min-height:100svh;box-sizing:border-box;display:grid;place-items:center;margin:0;padding:1rem}
+main{box-sizing:border-box;width:min(100%,30rem);padding:clamp(1.35rem,5vw,2.5rem);border:1px solid #cbd8fa;border-radius:1.25rem;background:#fff;box-shadow:0 12px 32px #16367612}
+h1{margin:.8rem 0 .65rem;font-size:clamp(1.5rem,5vw,2rem);line-height:1.15}
+p{margin:0 0 .9rem;color:#43516c;line-height:1.55}
+button{min-height:44px;margin-top:.3rem;border:0;border-radius:.65rem;padding:.6rem 1.1rem;background:#2d51ad;color:#fff;font:600 1rem system-ui;cursor:pointer}
+button:focus-visible{outline:2px solid #182f70;outline-offset:3px}
+</style>
+</head>
+<body>
+<main>
+  <img src="icon-192.png" width="48" height="48" alt="Greaz">
+  <h1>Greaz est hors connexion</h1>
+  <p>Reconnecte-toi pour accéder à ton espace, consulter la carte ou envoyer une demande ou un message.</p>
+  <p>Tes brouillons déjà enregistrés dans cet onglet pourront être repris à la reconnexion.</p>
+  <button type="button" id="offline-retry">Réessayer</button>
+</main>
+<script>
+document.getElementById('offline-retry').onclick = () => {
+  const current = new URL(location.href);
+  if (current.searchParams.get('pwa-test') === 'offline') {
+    current.searchParams.set('pwa-test','1');
+    location.replace(current);
+  } else {
+    location.reload();
+  }
+};
+</script>
+</body>
+</html>

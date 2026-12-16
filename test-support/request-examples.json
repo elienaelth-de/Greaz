@@ -1,0 +1,599 @@
+[
+  {
+    "case": "email_only",
+    "submission": {
+      "schema_version": 1,
+      "submission_id": "00000000-0000-4000-8000-000000000001",
+      "kind": "quotation",
+      "entry": {
+        "point": "home"
+      },
+      "customer": {
+        "first_name": "Camille",
+        "contact": {
+          "channel": "email",
+          "value": "exemple1@example.test"
+        }
+      },
+      "need": {
+        "category": "brakes",
+        "description": "Exemple fictif de besoin"
+      },
+      "location": {
+        "sector": {
+          "kind": "city",
+          "value": "Montréal"
+        }
+      },
+      "vehicle": {
+        "make": "Toyota",
+        "model": "Corolla",
+        "year": 2020
+      }
+    },
+    "server_context": {
+      "request_id": "server-request-1",
+      "public_reference": "GZ-TEST0001",
+      "client_uid": null,
+      "eligibility": {
+        "decision": "allowed",
+        "basis": "first_free",
+        "policy_version": "pending-business-counting-v1"
+      },
+      "now": "2026-11-24T15:00:00.000Z"
+    },
+    "record": {
+      "schema_version": 1,
+      "request_id": "server-request-1",
+      "public_reference": "GZ-TEST0001",
+      "submission_id": "00000000-0000-4000-8000-000000000001",
+      "kind": "quotation",
+      "entry": {
+        "point": "home",
+        "professional_id": null
+      },
+      "customer": {
+        "first_name": "Camille",
+        "contact": {
+          "channel": "email",
+          "value": "exemple1@example.test"
+        },
+        "secondary_contact": null
+      },
+      "need": {
+        "category": "brakes",
+        "description": "Exemple fictif de besoin"
+      },
+      "location": {
+        "sector": {
+          "kind": "city",
+          "value": "Montréal"
+        },
+        "service_address": null
+      },
+      "vehicle": {
+        "vehicle_id": null,
+        "make": "Toyota",
+        "model": "Corolla",
+        "year": 2020,
+        "odometer_km": null
+      },
+      "appointment_preference": null,
+      "ownership": {
+        "client_uid": null,
+        "link_state": "unclaimed"
+      },
+      "eligibility": {
+        "decision": "allowed",
+        "basis": "first_free",
+        "policy_version": "pending-business-counting-v1",
+        "checked_at": "2026-11-24T15:00:00.000Z"
+      },
+      "workflow": {
+        "stage": "received",
+        "missing": [],
+        "reviewed_at": null
+      },
+      "appointment": {
+        "state": "none",
+        "appointment_id": null
+      },
+      "notifications": {
+        "admin": "pending"
+      },
+      "created_at": "2026-11-24T15:00:00.000Z",
+      "updated_at": "2026-11-24T15:00:00.000Z"
+    },
+    "client_summary": {
+      "request_id": "server-request-1",
+      "public_reference": "GZ-TEST0001",
+      "state": "received",
+      "label": "Demande reçue",
+      "missing": [],
+      "contact": {
+        "channel": "email",
+        "masked_value": "e***@***"
+      },
+      "appointment_state": "none",
+      "editable": true,
+      "revision": 0
+    }
+  },
+  {
+    "case": "phone_only",
+    "submission": {
+      "schema_version": 1,
+      "submission_id": "00000000-0000-4000-8000-000000000002",
+      "kind": "quotation",
+      "entry": {
+        "point": "home"
+      },
+      "customer": {
+        "first_name": "Camille",
+        "contact": {
+          "channel": "phone",
+          "value": "514-555-1234"
+        }
+      },
+      "need": {
+        "category": "brakes",
+        "description": "Exemple fictif de besoin"
+      },
+      "location": {
+        "sector": {
+          "kind": "city",
+          "value": "Montréal"
+        }
+      },
+      "vehicle": {
+        "make": "Toyota",
+        "model": "Corolla",
+        "year": 2020
+      }
+    },
+    "server_context": {
+      "request_id": "server-request-2",
+      "public_reference": "GZ-TEST0002",
+      "client_uid": null,
+      "eligibility": {
+        "decision": "allowed",
+        "basis": "first_free",
+        "policy_version": "pending-business-counting-v1"
+      },
+      "now": "2026-11-24T15:00:00.000Z"
+    },
+    "record": {
+      "schema_version": 1,
+      "request_id": "server-request-2",
+      "public_reference": "GZ-TEST0002",
+      "submission_id": "00000000-0000-4000-8000-000000000002",
+      "kind": "quotation",
+      "entry": {
+        "point": "home",
+        "professional_id": null
+      },
+      "customer": {
+        "first_name": "Camille",
+        "contact": {
+          "channel": "phone",
+          "value": "+15145551234"
+        },
+        "secondary_contact": null
+      },
+      "need": {
+        "category": "brakes",
+        "description": "Exemple fictif de besoin"
+      },
+      "location": {
+        "sector": {
+          "kind": "city",
+          "value": "Montréal"
+        },
+        "service_address": null
+      },
+      "vehicle": {
+        "vehicle_id": null,
+        "make": "Toyota",
+        "model": "Corolla",
+        "year": 2020,
+        "odometer_km": null
+      },
+      "appointment_preference": null,
+      "ownership": {
+        "client_uid": null,
+        "link_state": "unclaimed"
+      },
+      "eligibility": {
+        "decision": "allowed",
+        "basis": "first_free",
+        "policy_version": "pending-business-counting-v1",
+        "checked_at": "2026-11-24T15:00:00.000Z"
+      },
+      "workflow": {
+        "stage": "received",
+        "missing": [],
+        "reviewed_at": null
+      },
+      "appointment": {
+        "state": "none",
+        "appointment_id": null
+      },
+      "notifications": {
+        "admin": "pending"
+      },
+      "created_at": "2026-11-24T15:00:00.000Z",
+      "updated_at": "2026-11-24T15:00:00.000Z"
+    },
+    "client_summary": {
+      "request_id": "server-request-2",
+      "public_reference": "GZ-TEST0002",
+      "state": "received",
+      "label": "Demande reçue",
+      "missing": [],
+      "contact": {
+        "channel": "phone",
+        "masked_value": "***34"
+      },
+      "appointment_state": "none",
+      "editable": true,
+      "revision": 0
+    }
+  },
+  {
+    "case": "missing_vehicle",
+    "submission": {
+      "schema_version": 1,
+      "submission_id": "00000000-0000-4000-8000-000000000003",
+      "kind": "quotation",
+      "entry": {
+        "point": "home"
+      },
+      "customer": {
+        "first_name": "Camille",
+        "contact": {
+          "channel": "email",
+          "value": "exemple3@example.test"
+        }
+      },
+      "need": {
+        "category": "brakes",
+        "description": "Exemple fictif de besoin"
+      },
+      "location": {
+        "sector": {
+          "kind": "city",
+          "value": "Montréal"
+        }
+      },
+      "vehicle": null
+    },
+    "server_context": {
+      "request_id": "server-request-3",
+      "public_reference": "GZ-TEST0003",
+      "client_uid": null,
+      "eligibility": {
+        "decision": "allowed",
+        "basis": "first_free",
+        "policy_version": "pending-business-counting-v1"
+      },
+      "now": "2026-11-24T15:00:00.000Z"
+    },
+    "record": {
+      "schema_version": 1,
+      "request_id": "server-request-3",
+      "public_reference": "GZ-TEST0003",
+      "submission_id": "00000000-0000-4000-8000-000000000003",
+      "kind": "quotation",
+      "entry": {
+        "point": "home",
+        "professional_id": null
+      },
+      "customer": {
+        "first_name": "Camille",
+        "contact": {
+          "channel": "email",
+          "value": "exemple3@example.test"
+        },
+        "secondary_contact": null
+      },
+      "need": {
+        "category": "brakes",
+        "description": "Exemple fictif de besoin"
+      },
+      "location": {
+        "sector": {
+          "kind": "city",
+          "value": "Montréal"
+        },
+        "service_address": null
+      },
+      "vehicle": null,
+      "appointment_preference": null,
+      "ownership": {
+        "client_uid": null,
+        "link_state": "unclaimed"
+      },
+      "eligibility": {
+        "decision": "allowed",
+        "basis": "first_free",
+        "policy_version": "pending-business-counting-v1",
+        "checked_at": "2026-11-24T15:00:00.000Z"
+      },
+      "workflow": {
+        "stage": "received",
+        "missing": [
+          "vehicle"
+        ],
+        "reviewed_at": null
+      },
+      "appointment": {
+        "state": "none",
+        "appointment_id": null
+      },
+      "notifications": {
+        "admin": "pending"
+      },
+      "created_at": "2026-11-24T15:00:00.000Z",
+      "updated_at": "2026-11-24T15:00:00.000Z"
+    },
+    "client_summary": {
+      "request_id": "server-request-3",
+      "public_reference": "GZ-TEST0003",
+      "state": "received",
+      "label": "Demande reçue",
+      "missing": [
+        "vehicle"
+      ],
+      "contact": {
+        "channel": "email",
+        "masked_value": "e***@***"
+      },
+      "appointment_state": "none",
+      "editable": true,
+      "revision": 0
+    }
+  },
+  {
+    "case": "returning_member",
+    "submission": {
+      "schema_version": 1,
+      "submission_id": "00000000-0000-4000-8000-000000000004",
+      "kind": "quotation",
+      "entry": {
+        "point": "account"
+      },
+      "customer": {
+        "first_name": "Camille",
+        "contact": {
+          "channel": "email",
+          "value": "exemple4@example.test"
+        }
+      },
+      "need": {
+        "category": "brakes",
+        "description": "Exemple fictif de besoin"
+      },
+      "location": {
+        "sector": {
+          "kind": "city",
+          "value": "Montréal"
+        }
+      },
+      "vehicle": {
+        "make": "Toyota",
+        "model": "Corolla",
+        "year": 2020,
+        "vehicle_id": "vehicle-test-A"
+      }
+    },
+    "server_context": {
+      "request_id": "server-request-4",
+      "public_reference": "GZ-TEST0004",
+      "client_uid": "demo-client-A",
+      "eligibility": {
+        "decision": "allowed",
+        "basis": "member",
+        "policy_version": "pending-business-counting-v1"
+      },
+      "now": "2026-11-24T15:00:00.000Z"
+    },
+    "record": {
+      "schema_version": 1,
+      "request_id": "server-request-4",
+      "public_reference": "GZ-TEST0004",
+      "submission_id": "00000000-0000-4000-8000-000000000004",
+      "kind": "quotation",
+      "entry": {
+        "point": "account",
+        "professional_id": null
+      },
+      "customer": {
+        "first_name": "Camille",
+        "contact": {
+          "channel": "email",
+          "value": "exemple4@example.test"
+        },
+        "secondary_contact": null
+      },
+      "need": {
+        "category": "brakes",
+        "description": "Exemple fictif de besoin"
+      },
+      "location": {
+        "sector": {
+          "kind": "city",
+          "value": "Montréal"
+        },
+        "service_address": null
+      },
+      "vehicle": {
+        "vehicle_id": "vehicle-test-A",
+        "make": "Toyota",
+        "model": "Corolla",
+        "year": 2020,
+        "odometer_km": null
+      },
+      "appointment_preference": null,
+      "ownership": {
+        "client_uid": "demo-client-A",
+        "link_state": "authenticated"
+      },
+      "eligibility": {
+        "decision": "allowed",
+        "basis": "member",
+        "policy_version": "pending-business-counting-v1",
+        "checked_at": "2026-11-24T15:00:00.000Z"
+      },
+      "workflow": {
+        "stage": "received",
+        "missing": [],
+        "reviewed_at": null
+      },
+      "appointment": {
+        "state": "none",
+        "appointment_id": null
+      },
+      "notifications": {
+        "admin": "pending"
+      },
+      "created_at": "2026-11-24T15:00:00.000Z",
+      "updated_at": "2026-11-24T15:00:00.000Z"
+    },
+    "client_summary": {
+      "request_id": "server-request-4",
+      "public_reference": "GZ-TEST0004",
+      "state": "received",
+      "label": "Demande reçue",
+      "missing": [],
+      "contact": {
+        "channel": "email",
+        "masked_value": "e***@***"
+      },
+      "appointment_state": "none",
+      "editable": true,
+      "revision": 0,
+      "can_book": true,
+      "booking_revision": 0
+    }
+  },
+  {
+    "case": "awaiting_membership",
+    "submission": {
+      "schema_version": 1,
+      "submission_id": "00000000-0000-4000-8000-000000000005",
+      "kind": "quotation",
+      "entry": {
+        "point": "home"
+      },
+      "customer": {
+        "first_name": "Camille",
+        "contact": {
+          "channel": "email",
+          "value": "exemple5@example.test"
+        }
+      },
+      "need": {
+        "category": "brakes",
+        "description": "Exemple fictif de besoin"
+      },
+      "location": {
+        "sector": {
+          "kind": "city",
+          "value": "Montréal"
+        }
+      },
+      "vehicle": {
+        "make": "Toyota",
+        "model": "Corolla",
+        "year": 2020
+      }
+    },
+    "server_context": {
+      "request_id": "server-request-5",
+      "public_reference": "GZ-TEST0005",
+      "client_uid": null,
+      "eligibility": {
+        "decision": "requires_membership",
+        "basis": "none",
+        "policy_version": "pending-business-counting-v1"
+      },
+      "now": "2026-11-24T15:00:00.000Z"
+    },
+    "record": {
+      "schema_version": 1,
+      "request_id": "server-request-5",
+      "public_reference": "GZ-TEST0005",
+      "submission_id": "00000000-0000-4000-8000-000000000005",
+      "kind": "quotation",
+      "entry": {
+        "point": "home",
+        "professional_id": null
+      },
+      "customer": {
+        "first_name": "Camille",
+        "contact": {
+          "channel": "email",
+          "value": "exemple5@example.test"
+        },
+        "secondary_contact": null
+      },
+      "need": {
+        "category": "brakes",
+        "description": "Exemple fictif de besoin"
+      },
+      "location": {
+        "sector": {
+          "kind": "city",
+          "value": "Montréal"
+        },
+        "service_address": null
+      },
+      "vehicle": {
+        "vehicle_id": null,
+        "make": "Toyota",
+        "model": "Corolla",
+        "year": 2020,
+        "odometer_km": null
+      },
+      "appointment_preference": null,
+      "ownership": {
+        "client_uid": null,
+        "link_state": "unclaimed"
+      },
+      "eligibility": {
+        "decision": "requires_membership",
+        "basis": "none",
+        "policy_version": "pending-business-counting-v1",
+        "checked_at": "2026-11-24T15:00:00.000Z"
+      },
+      "workflow": {
+        "stage": "received",
+        "missing": [],
+        "reviewed_at": null
+      },
+      "appointment": {
+        "state": "none",
+        "appointment_id": null
+      },
+      "notifications": {
+        "admin": "pending"
+      },
+      "created_at": "2026-11-24T15:00:00.000Z",
+      "updated_at": "2026-11-24T15:00:00.000Z"
+    },
+    "client_summary": {
+      "request_id": "server-request-5",
+      "public_reference": "GZ-TEST0005",
+      "state": "awaiting_membership",
+      "label": "En attente d’adhésion",
+      "missing": [],
+      "contact": {
+        "channel": "email",
+        "masked_value": "e***@***"
+      },
+      "appointment_state": "none",
+      "editable": true,
+      "revision": 0
+    }
+  }
+]

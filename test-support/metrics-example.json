@@ -1,0 +1,117 @@
+{
+  "schema_version": 1,
+  "environment": "local",
+  "dropped_events": 0,
+  "events": [
+    {
+      "flow": 1,
+      "entry": "concierge",
+      "event": "flow_started",
+      "device": "mobile",
+      "elapsed_ms": 0,
+      "contact": "unknown",
+      "group": "unknown",
+      "status": "unknown"
+    },
+    {
+      "flow": 1,
+      "entry": "concierge",
+      "event": "submit_attempted",
+      "device": "mobile",
+      "elapsed_ms": 0,
+      "contact": "both",
+      "group": "unknown",
+      "status": "unknown"
+    },
+    {
+      "flow": 1,
+      "entry": "concierge",
+      "event": "validation_failed",
+      "device": "mobile",
+      "elapsed_ms": 0,
+      "contact": "both",
+      "group": "contact",
+      "status": "unknown"
+    },
+    {
+      "flow": 1,
+      "entry": "concierge",
+      "event": "submit_attempted",
+      "device": "mobile",
+      "elapsed_ms": 0,
+      "contact": "both",
+      "group": "unknown",
+      "status": "unknown"
+    },
+    {
+      "flow": 1,
+      "entry": "concierge",
+      "event": "record_failed",
+      "device": "mobile",
+      "elapsed_ms": 0,
+      "contact": "both",
+      "group": "unknown",
+      "status": "unknown"
+    },
+    {
+      "flow": 1,
+      "entry": "concierge",
+      "event": "submit_attempted",
+      "device": "mobile",
+      "elapsed_ms": 0,
+      "contact": "both",
+      "group": "unknown",
+      "status": "unknown"
+    },
+    {
+      "flow": 1,
+      "entry": "concierge",
+      "event": "record_saved",
+      "device": "mobile",
+      "elapsed_ms": 0,
+      "contact": "both",
+      "group": "unknown",
+      "status": "attente_abonnement"
+    },
+    {
+      "flow": 2,
+      "entry": "signup",
+      "event": "flow_started",
+      "device": "mobile",
+      "elapsed_ms": 0,
+      "contact": "unknown",
+      "group": "unknown",
+      "status": "unknown"
+    },
+    {
+      "flow": 2,
+      "entry": "signup",
+      "event": "submit_attempted",
+      "device": "mobile",
+      "elapsed_ms": 0,
+      "contact": "email",
+      "group": "unknown",
+      "status": "unknown"
+    },
+    {
+      "flow": 2,
+      "entry": "signup",
+      "event": "auth_created",
+      "device": "mobile",
+      "elapsed_ms": 0,
+      "contact": "email",
+      "group": "unknown",
+      "status": "unknown"
+    },
+    {
+      "flow": 2,
+      "entry": "signup",
+      "event": "signup_failed",
+      "device": "mobile",
+      "elapsed_ms": 0,
+      "contact": "email",
+      "group": "account",
+      "status": "unknown"
+    }
+  ]
+}
