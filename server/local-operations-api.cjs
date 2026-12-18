@@ -41,6 +41,7 @@ function createOperationsApi(store) {
           await updateTeam(store,actor,body);
           return reply(200,{ saved:true });
         case 'assign': return reply(200,await assignLegacyRecord(store,actor,body));
+        case 'cancel_appointment': return reply(200,await require('./admin-assignments.cjs').cancelLegacyAppointment(store,actor,body));
         case 'confirm_appointment': {
           const result = await confirmLegacyAppointment(store,actor,body);
           reply(200,{ saved:true, replayed:result.replayed });

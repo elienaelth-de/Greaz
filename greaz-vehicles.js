@@ -47,6 +47,11 @@
     });
   }
 
+  function vehicleLimit(profile, now = Date.now()) {
+    const plan = profile?.vehicle_plan;
+    return plan?.expires_ms > now && Number.isSafeInteger(plan.limit) && plan.limit > 0 ? plan.limit : 1;
+  }
+
   const maxMileage = 2000000;
 
   function mileageValue(value) {
@@ -82,6 +87,9 @@
       if (!hasId({vehicle_id:id}) || (create ? vehicles.some(item => item.vehicle_id === id) : !find(vehicles,id))) {
         throw new Error('Ce véhicule ne figure plus dans le profil.');
       }
+      if (create && vehicles.length >= vehicleLimit(snapshot.data())) {
+        throw Object.assign(new Error('Tu as atteint la limite de véhicules de ton abonnement.'), { code:'VEHICLE_LIMIT' });
+      }
       const index = vehicles.findIndex(vehicle => vehicle.vehicle_id === id);
       const current = create ? {} : vehicles[index];
       const fields = { ...changes };
@@ -101,6 +109,10 @@
       else if (remove) vehicles.splice(index,1);
       else vehicles[index] = { ...current, ...fields, vehicle_id:id };
       const update = { ...profileChanges, vehicles };
+      if (remove) {
+        const archive = profile.collection('archived_vehicles').doc(id);
+        transaction.set(archive, { ...current, archived_ms:Date.now() });
+      }
       transaction.update(profile,update);
       return update;
     });
@@ -135,7 +147,7 @@
     }
   }
 
-  const api = { label, newId, hasId, find, selectable, optionLabel, reference, ensureProfileIds, updateProfile, updateMileage, mileageValue, mileageDateIsValid, maxMileage, addRecord };
+  const api = { vehicleLimit, label, newId, hasId, find, selectable, optionLabel, reference, ensureProfileIds, updateProfile, updateMileage, mileageValue, mileageDateIsValid, maxMileage, addRecord };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.GreazVehicles = api;
 })(globalThis);

@@ -10,6 +10,7 @@
     expired: 'Code expiré'
   };
   const errors = {
+    VEHICLE_LIMIT: 'La limite de véhicules du compte acheteur est atteinte.',
     TRANSFER_UNAVAILABLE: 'Ce code ou ce transfert est indisponible. Vérifie le code auprès du vendeur.',
     TRANSFER_RATE_LIMIT: 'Trop de tentatives. Réessaie dans quelques minutes.',
     TRANSFER_CLOSED: 'Ce transfert a expiré ou n’est plus à cette étape. Actualise la liste.',

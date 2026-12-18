@@ -128,12 +128,12 @@ test('GZ-15: retry, guest claim, account recovery and membership across the loca
   const secondReceipt = await submitNext({ vehicle: second });
   for (const [receipt, vehicle] of [[firstReceipt, first], [secondReceipt, second]]) {
     assert.equal(receipt.state, 'received');
-    assert.deepEqual(receipt.reward, { points: 10 });
+    assert.deepEqual(receipt.reward, undefined);
     const snapshot = (await store.db.doc('requests_v1/' + receipt.request_id).get()).data();
     assert.equal(snapshot.vehicle.vehicle_id, vehicle.vehicle_id);
     assert.deepEqual(snapshot.customer.contact, emailOnly.customer.contact);
   }
-  assert.equal((await profile.get()).data().points, 20);
+  assert.equal((await profile.get()).data().points, 0);
 
   await read(await accountAction('sendOobCode', { requestType: 'PASSWORD_RESET', email }), 200);
   const codes = await read(await fetch(authOrigin + '/emulator/v1/projects/demo-greaz/oobCodes'), 200);

@@ -149,7 +149,13 @@ test('the dashboard shows at most three requests and the dedicated page can load
   await context.loadClientDemandes();
   let [rows,controls] = surface.children;
   assert.equal(rows.children[0].children.length,3);
-  assert.equal(rows.children[0].children[0].children[0].children[0].textContent,'GZ-6');
+  const first = rows.children[0].children[0].children[0];
+  assert.equal(first.dataset.state,'received');
+  assert.equal(first.children[0].className,'request-symbol');
+  assert.match(first.children[0].innerHTML,/<svg/);
+  assert.equal(first.children.at(-2).textContent,'GZ-6');
+  assert.equal(first.children.at(-1).textContent,'Demande reçue');
+  assert.equal(context.requestPreviewItem({record:{need:{category:'engine'}},title:'Moteur',summary:{state:'processing'}}).symbol,'engine');
   assert.equal(controls.children.length,0);
   delete surface.dataset.preview;
   await context.loadClientDemandes();

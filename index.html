@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="fr-CA">
 <head>
 <script src="greaz-environment.js?v=2"></script>
 <script src="greaz-supabase-config.js"></script>
@@ -8,16 +8,16 @@
 <script src="greaz-delivery-ui.js?v=2"></script>
 <script src="greaz-contact.js?v=3"></script>
 <script src="greaz-session.js"></script>
-<script src="greaz-vehicles.js?v=4"></script>
+<script src="greaz-vehicles.js?v=5"></script>
 <script src="greaz-requests.js?v=3"></script>
-<script src="greaz-dashboard.js?v=12"></script>
+<script src="greaz-dashboard.js?v=17"></script>
 <script src="greaz-notification-links.js?v=1"></script>
 <script defer src="greaz-app-update.js?v=3"></script>
 <script async src="https://cdn.jsdelivr.net/npm/sweetalert2@11.26.26/dist/sweetalert2.all.min.js" integrity="sha384-YSynQEAHJheMtXcWX0UbcX9moVoO5lqUapIunmQ0nJIYuYW3CdpHh4ckF/Loiasx" crossorigin="anonymous"></script>
 <script defer src="greaz-accessibility.js?v=2"></script>
 <script src="greaz-local-signup.js?v=5"></script>
-<script src="greaz-local-vehicle.js?v=8"></script>
-<script src="greaz-local-transfer.js?v=2"></script>
+<script src="greaz-local-vehicle.js?v=9"></script>
+<script src="greaz-local-transfer.js?v=3"></script>
 <script src="greaz-claim.js?v=9"></script>
 <script src="greaz-civil-date.js"></script>
 <script src="greaz-request-progress.js?v=10"></script>
@@ -1984,6 +1984,8 @@ a.account-preview-row:hover{color:var(--blue2);text-decoration:underline}
 .request-detail-page{max-width:760px;margin:0 auto}.request-detail-content{margin-top:1rem}
 .profile-login-email{max-width:44rem;margin:1.25rem auto 0}.profile-login-email form{margin-top:1rem}.profile-login-email [hidden],.profile-edit-page [hidden],#booking-contact-fields[hidden],#booking-contact-recap[hidden]{display:none}
 </style>
+<link rel="stylesheet" href="greaz-space.css?v=9">
+<script defer src="greaz-space.js?v=4"></script>
 </head>
 <body class="auth-pending">
 
@@ -1996,6 +1998,7 @@ a.account-preview-row:hover{color:var(--blue2);text-decoration:underline}
     <a class="nav-link" id="nav-public-maintenance" href="greaz-entretien.html">Vérifier mon auto</a>
     <a class="nav-link" id="nav-client-maintenance" href="#entretien" data-greaz-route="entretien">Entretien</a>
   </div>
+  <div id="space-tools"></div>
   <div class="nav-right">
     <div class="nav-badge">🇨🇦 Québec</div>
     <button class="pwa-install-btn" id="pwa-install-btn" aria-label="Installer Greaz" onclick="installPwa()">
@@ -2013,7 +2016,7 @@ a.account-preview-row:hover{color:var(--blue2);text-decoration:underline}
         <span class="nav-alert-badge" id="nav-alert-badge"></span>
       </button>
       <div class="nav-account-menu" id="nav-account-menu" hidden>
-        <a href="#mon-espace" data-greaz-route="mon-espace"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 3h7v7H3zm11 0h7v7h-7zM3 14h7v7H3zm11 0h7v7h-7z"/></svg>Tableau de bord</a>
+        <a href="#mon-espace" data-greaz-route="mon-espace"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 3h7v7H3zm11 0h7v7h-7zM3 14h7v7H3zm11 0h7v7h-7z"/></svg>Mon espace</a>
         <a href="#mon-profil" data-greaz-route="mon-profil"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a8 6 0 0 1 16 0v1"/></svg>Mon profil</a>
         <a href="#parametres" data-greaz-route="parametres"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16M8 4v4m8 2v4m-6 2v4"/></svg>Paramètres</a>
         <a href="#messages" data-greaz-route="messages"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v12H9l-5 4zM8 9h8m-8 3h5"/></svg>Messages <span class="chat-count" data-chat-count hidden aria-hidden="true"></span></a>
@@ -2047,6 +2050,16 @@ a.account-preview-row:hover{color:var(--blue2);text-decoration:underline}
   </a>
 </nav>
 
+<div id="space-tabs" role="navigation" aria-label="Mon espace mobile"></div>
+<dialog class="space-dialog" id="space-alerts" aria-label="Notifications"></dialog>
+<dialog class="space-dialog" id="space-sheet" aria-label="Plus"></dialog>
+<dialog class="space-dialog" id="space-limit" aria-labelledby="limit-title">
+  <form method="dialog"><button aria-label="Fermer">×</button></form>
+  <h2 id="limit-title">Une deuxième auto ?</h2>
+  <p>Passe à un abonnement supérieur pour gérer plusieurs véhicules au même endroit.</p>
+  <a href="#abonnement" data-greaz-route="abonnement">Voir mon abonnement</a>
+  <button id="space-replace">Remplacer une auto vendue</button>
+</dialog>
 <span id="chat-announcement" class="chat-announcement" role="status"></span>
 <main class="auth-startup" aria-labelledby="auth-startup-title">
   <h1 id="auth-startup-title">Greaz</h1>
@@ -2495,7 +2508,7 @@ a.account-preview-row:hover{color:var(--blue2);text-decoration:underline}
     <h1 id="account-title" tabindex="-1">Mon espace Greaz</h1>
     <div class="account-page-links" role="navigation" aria-label="Dans mon espace" id="account-page-links" hidden>
       <a id="account-link-mon-espace" href="#mon-espace" data-greaz-route="mon-espace">
-        <span class="account-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 3h7v7H3zm11 0h7v7h-7zM3 14h7v7H3zm11 0h7v7h-7z"/></svg></span>Tableau de bord
+        <span class="account-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 3h7v7H3zm11 0h7v7h-7zM3 14h7v7H3zm11 0h7v7h-7z"/></svg></span>Mon espace
       </a>
       <a id="account-link-mes-demandes" href="#mes-demandes" data-greaz-route="mes-demandes">
         <span class="account-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h9l3 3v15H6zM9 11h6m-6 4h6"/></svg></span>Demandes
@@ -2506,19 +2519,24 @@ a.account-preview-row:hover{color:var(--blue2);text-decoration:underline}
         <span class="account-tab-count" id="account-count-bookings" data-label="Rendez-vous à venir" hidden aria-hidden="true"></span>
       </a>
       <a id="account-link-mes-vehicules" href="#mes-vehicules" data-greaz-route="mes-vehicules">
-        <span class="account-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 11l2-5h10l2 5M4 11h16v7H4zM7 18v2m10-2v2M7 14h2m6 0h2"/></svg></span>Véhicules
+        <span class="account-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 11l2-5h10l2 5M4 11h16v7H4zM7 18v2m10-2v2M7 14h2m6 0h2"/></svg></span>Entretien et suivi
         <span class="account-tab-count" id="account-count-vehicles" data-label="Véhicules" hidden aria-hidden="true"></span>
       </a>
       <a id="account-link-historique" href="#historique" data-greaz-route="historique">
         <span class="account-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 1 2.4 6.1M3 4v8h8m1-5v5l3 2"/></svg></span>Historique
       </a>
+      <a data-greaz-route="factures" href="#factures">Factures et dépenses</a>
       <a id="account-link-messages" href="#messages" data-greaz-route="messages">
         <span class="account-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 4h16v12H9l-5 4zM8 9h8m-8 3h5"/></svg></span>Messages
         <span class="chat-count" data-chat-count hidden aria-hidden="true"></span>
       </a>
+      <a data-greaz-route="recompenses" href="#recompenses">Mes points</a>
+      <a data-greaz-route="abonnement" href="#abonnement">Mon abonnement</a>
       <a id="account-link-parametres" href="#parametres" data-greaz-route="parametres">
         <span class="account-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16M8 4v4m8 2v4m-6 2v4"/></svg></span>Paramètres
       </a>
+      <a data-greaz-route="consultation" href="#consultation">Aide et contact</a>
+      <button id="space-collapse" aria-expanded="true" title="Réduire le menu">Réduire le menu</button>
     </div>
   </header>
   <div id="account-body"></div>
@@ -3935,6 +3953,7 @@ function ccRevealMap(address){
 
 const greazAccountSections = {
   'mes-vehicules':'acc-vehicles-title',
+  abonnement:'settings-membership-title', notifications:'settings-notifications-title',
   entretien:'acc-vehicles-title',
   'evaluation-vehicule':'acc-value-title', recompenses:'acc-rewards-title'
 };
@@ -4010,7 +4029,7 @@ function rentalRouteVehicle(route){
   return GreazVehicles.hasId({ vehicle_id:id }) ? id : null;
 }
 function isGreazAccountRoute(route){
-  return ['mon-espace','mes-demandes','mes-rendez-vous','mon-profil','parametres','decouvrir','prix-carburant','location-auto','historique','messages','ajouter-vehicule'].includes(route) || Boolean(requestDetailId(route)) || Object.hasOwn(greazAccountSections, route) ||
+  return ['mon-espace','mes-demandes','mes-rendez-vous','mon-profil','parametres','decouvrir','prix-carburant','location-auto','historique','messages','factures','ajouter-vehicule'].includes(route) || Boolean(requestDetailId(route)) || Object.hasOwn(greazAccountSections, route) ||
     Boolean(rentalRouteVehicle(route)) || Boolean(clientUser && greazToolRoute(route));
 }
 
@@ -4051,13 +4070,14 @@ function setAccountTabCount(key,count,incomplete = false){
 }
 
 function updateAccountNavigation(route){
+  window.GreazSpace?.route(route);
   const links = document.getElementById('account-page-links');
   links.hidden = !clientData || !isGreazAccountRoute(route);
   for(const link of document.querySelectorAll('#account-page-links a, #nav-account-menu a')){
     const linkRoute = link.dataset.greazRoute;
     const settingsTab = links.contains(link) && linkRoute === 'parametres' && route === 'mon-profil';
     const vehiclesTab = linkRoute === 'mes-vehicules' && (['entretien','ajouter-vehicule'].includes(route) || rentalRouteVehicle(route));
-    if(linkRoute === route || settingsTab || vehiclesTab || (route === 'recompenses' && linkRoute === 'parametres')
+    if(linkRoute === route || settingsTab || vehiclesTab
       || (requestDetailId(route) && linkRoute === 'mes-demandes')) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   }
@@ -4086,7 +4106,8 @@ function showAccountRoute(route, jump, refresh = false){
     }
     else if(route === 'historique') renderHistoryView();
     else if(route === 'messages') renderClientMessages();
-    else if(route === 'parametres' || route === 'recompenses'){
+    else if(route === 'factures') openExpenses('account');
+    else if(['parametres','recompenses','abonnement','notifications'].includes(route)){
       if(refresh || !document.getElementById('account-settings')) renderAccountSettings();
     }
     else if(route === 'decouvrir' || route === 'prix-carburant') renderAccountDiscovery(route);
@@ -4169,6 +4190,7 @@ function applyGreazRoute({ display = true, jump = true, trigger } = {}){
   account.hidden = !isAccount;
   account.classList.toggle('open', isAccount);
   showGreazWorkspace(route, accountTool);
+  window.GreazSpace?.route(route);
   if(isAccount && (!display || accountTool)) updateAccountNavigation(route);
   if(accountTool) document.getElementById('account-title').textContent = route === 'carte' ? 'Répertoire des garages'
     : route === 'prix' ? 'Comparer un prix' : GreazDashboard.services[route]?.title || 'Demande de soumission';
@@ -6794,6 +6816,9 @@ var EXPENSE_CATEGORIES = [
   { key:'entretien',     ic:'🛢️', label:'Entretien' },
   { key:'stationnement', ic:'🅿️', label:'Stationnement' },
   { key:'assurance',     ic:'🛡️', label:'Assurance' },
+  { key:'pneus', label:'Pneus', ic:'' },
+  { key:'reparations', label:'Réparations', ic:'' },
+  { key:'inspection', label:'Inspection', ic:'' },
   { key:'autres',        ic:'🚘', label:'Autres' },
 ];
 function expenseCategoryInfo(key){
@@ -6852,14 +6877,13 @@ function watchClientPoints(user){
     if(snapshot.metadata.fromCache || !snapshot.exists || !isClientSession(session) || !clientData) return;
     const profile = snapshot.data();
     clientData.last_service_address = profile.last_service_address;
+    clientData.vehicle_plan = profile.vehicle_plan;
+    if(document.getElementById('space-plan')) GreazSpace.subscription(clientData);
     var points = profile.points ?? 0;
     if(!Number.isSafeInteger(points) || points < 0 || clientData.points === points) return;
     clientData.points = points;
     const metric = document.getElementById('dashboard-points');
-    if(metric){
-      metric.textContent = points.toLocaleString('fr-CA');
-      metric.previousElementSibling.textContent = 'Points · '+getTier(points).label;
-    }
+    if(metric) metric.textContent = points.toLocaleString('fr-CA');
     var loyalty = document.getElementById('acc-loyalty');
     var settingsLoyalty = document.getElementById('settings-loyalty');
     var rewards = document.getElementById('acc-rewards');
@@ -7003,11 +7027,13 @@ function updateNavAccount(){
   const btn = document.getElementById('nav-account-btn');
   const avatar = document.getElementById('nav-acc-avatar');
   const firstName = typeof clientData?.prenom === 'string' ? clientData.prenom.trim() : '';
-  document.getElementById('nav-account-label').textContent = firstName || 'Mon espace';
+  const fullName = [firstName,clientData?.nom].filter(Boolean).join(' ');
+  document.getElementById('nav-account-label').textContent = fullName || 'Mon espace';
   btn.classList.toggle('logged', Boolean(clientUser));
   if(clientUser){
     if(!btn.hasAttribute('aria-expanded')) setAccountMenuOpen(false);
-    renderProfileAvatar(avatar, clientData?.avatar_data_url, firstName || clientUser.email);
+    renderProfileAvatar(avatar, clientData?.avatar_data_url, firstName || '?');
+    if(!avatar.querySelector('img') && fullName) avatar.textContent = fullName.split(/\s+/).slice(0,2).map(s => s[0]).join('').toUpperCase();
   } else {
     setAccountMenuOpen(false);
     avatar.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.5-6 8-6s8 2 8 6"/></svg>';
@@ -7660,6 +7686,8 @@ async function saveVehicleMileage(event,id){
     const index = clientData.vehicles.indexOf(GreazVehicles.find(clientData.vehicles,id));
     if(index === -1) return;
     clientData.vehicles[index] = current;
+    GreazSpace.refreshVehicle(clientData);
+    renderVehicleValueCard();
     const card = form.closest('.veh-card');
     const opened = [...card.querySelectorAll('details[open]')].map(panel => panel.classList[0]);
     card.outerHTML = renderVehicleCard(current);
@@ -7713,8 +7741,6 @@ function renderAccount(){
   var pts = clientData.points||0;
   var vehicles = clientData.vehicles||[];
   setAccountTabCount('vehicles',vehicles.length);
-  var member = isMember();
-  var email = clientUser?.email || clientData.email || '';
 
   var vehHtml = vehicles.length
     ? vehicles.map(renderVehicleCard).join('')
@@ -7727,34 +7753,19 @@ function renderAccount(){
   var vehClaimLinkHtml = '<button type="button" class="acc-claim-link" onclick="openClaimTransferForm()">🔑 T\'as reçu un véhicule ? Entrer un code de transfert →</button>';
 
   document.getElementById('account-body').innerHTML =
-    '<div class="acc-hero">'
-    +'<div>'
-    +(member ? '<p class="acc-membership">Membre Greaz</p>' : '')
-    +'<h2 class="acc-name">Salut'+(clientData.prenom ? ' '+escHtml(clientData.prenom) : '')+' <span aria-hidden="true">👋</span></h2>'
-    +(email ? '<p class="acc-mail">'+escHtml(email)+'</p>' : '')
+    GreazDashboard.render(clientData, getTier(pts).label)
     +'<a id="dashboard-next-booking" class="dashboard-next" href="#mes-rendez-vous" data-greaz-route="mes-rendez-vous" hidden>'
     +'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16v14H4zM8 3v6m8-6v6M4 11h16"/></svg>'
     +'<span><span class="dashboard-next-label">Prochain rendez-vous</span><time></time><span class="dashboard-next-garage" hidden></span><span class="dashboard-next-state"></span></span></a>'
-    +'</div>'
-    +'<div class="loyalty" id="acc-loyalty">'+renderLoyaltyBalance(pts)+'</div>'
-    +'</div>'
-    + (member ? '' : '<div class="acc-join dashboard-membership">'
-        + '<div class="acc-join-l"><div class="acc-join-t">'
-        +(GreazEnvironment.local && localMembershipLabels[clientData.membership?.state] || 'Deviens membre Greaz')+'</div>'
-        + '<div class="acc-join-d">Pour qu\'on s\'occupe de ton auto au complet · '+GREAZ_PRICE+'/mois</div></div>'
-        + '<a class="acc-join-btn" href="#parametres" data-greaz-route="parametres">Voir mon abonnement →</a>'
-        + '</div>')
-    +GreazDashboard.render(clientData, getTier(pts).label)
-    +'<div id="home-top-alert"></div><div id="home-transfer-banner"></div>'
-
-    +'<div class="dashboard-panels"><section class="dashboard-panel" aria-labelledby="acc-requests-title">'
-    +'<h2 class="acc-section" id="acc-requests-title">Demandes récentes</h2>'
+    +'<div id="home-transfer-banner"></div>'
+    +'<div class="dashboard-panels"><section class="dashboard-panel activity-preview recent-requests" aria-labelledby="acc-requests-title">'
+    +'<h2 class="acc-section" id="acc-requests-title">'+GreazDashboard.icon('clipboard')+'Demandes récentes</h2>'
     +'<div id="acc-demandes" data-preview></div>'
-    +'<a class="account-preview-link" href="#mes-demandes" data-greaz-route="mes-demandes">Voir toutes mes demandes →</a></section>'
+    +'<a class="account-preview-link" href="#mes-demandes" data-greaz-route="mes-demandes">Voir toutes mes demandes '+GreazDashboard.icon('arrow')+'</a></section>'
 
-    +'<section class="dashboard-panel" aria-labelledby="acc-rdvs-title"><h2 class="acc-section" id="acc-rdvs-title">Rendez-vous à venir</h2>'
+    +'<section class="dashboard-panel activity-preview upcoming-bookings" aria-labelledby="acc-rdvs-title"><h2 class="acc-section" id="acc-rdvs-title">'+GreazDashboard.icon('calendar')+'Rendez-vous à venir</h2>'
     +'<div id="acc-rdvs" data-preview></div>'
-    +'<a class="account-preview-link" href="#mes-rendez-vous" data-greaz-route="mes-rendez-vous">Voir tous mes rendez-vous →</a></section></div>'
+    +'<a class="account-preview-link" href="#mes-rendez-vous" data-greaz-route="mes-rendez-vous">Voir tous mes rendez-vous '+GreazDashboard.icon('arrow')+'</a></section></div>'
 
     +'<section class="dashboard-panel dashboard-garage" aria-labelledby="acc-vehicles-title">'
     +'<div class="dashboard-panel-heading"><h2 class="acc-section" id="acc-vehicles-title" tabindex="-1">Mes véhicules</h2>'
@@ -7771,20 +7782,11 @@ function renderAccount(){
     +'<h2 class="acc-section" id="acc-value-title" tabindex="-1">Évaluation du véhicule</h2>'
     +'<div id="home-value-wrap" class="valuation-list"></div>'
     +(vehicles.length ? '' : '<div class="greaz-quick-links home-account-links"><a href="#evaluation" data-greaz-route="evaluation">Demander une évaluation</a></div>')
-    +'</section>'
+    +'</section>';
 
-    + (vehicles.length ? '<div class="acc-section">🧾 Mes dépenses <button class="acc-add" onclick="openExpenses(\'account\')">Ouvrir →</button></div>'
-        + '<div class="acc-empty" style="cursor:pointer;padding:1.1rem 1.25rem" onclick="openExpenses(\'account\')">'
-        + '<div class="acc-empty-t">⛽ 🛢️ 🅿️ 🛡️ — suis toutes tes dépenses auto</div>'
-        + '<div class="acc-empty-d">'+(clientData.is_chauffeur ? 'Parfait pour tes dépenses de livraison/taxi : scanne tes factures, on calcule tout.' : 'Scanne tes factures, Greaz les classe et calcule tes totaux automatiquement.')+'</div>'
-        + '</div>' : '')
-
-    +'<div class="acc-section">🛠️ Historique & économies <button class="acc-add" onclick="openReceiptCapture()">Ajouter une facture</button></div>'
-    +'<div id="acc-history"><div class="acc-loading">Chargement...</div></div>';
-
+  GreazSpace.mount(clientData);
   loadClientDemandes();
   loadClientRdvs();
-  loadClientServiceHistory();
   updateChatIndicators();
   renderVehicleValueCard();
   renderTopAlertFromKm();
@@ -7855,7 +7857,7 @@ function renderAccountSettings(){
       <section class="dashboard-panel settings-card settings-rewards" aria-labelledby="acc-rewards-title">
         <h2 id="acc-rewards-title" tabindex="-1">${icon('star')} Mes récompenses</h2>
         <div class="loyalty" id="settings-loyalty">${renderLoyaltyBalance(points)}</div>
-        <div id="acc-rewards">${renderRewards(points)}</div>
+        <div id="acc-rewards">${renderRewards(points)}</div><div id="space-ledger"></div>
       </section>
     </div>`;
   const refresh = document.getElementById('settings-membership-refresh');
@@ -7870,6 +7872,7 @@ function renderAccountSettings(){
   };
   refresh.onclick();
   bindSettingsNotifications(session);
+  GreazSpace.ledger(session);
 }
 
 function bindSettingsNotifications(session){
@@ -8598,7 +8601,13 @@ function renderVehicleValueCard(){
         return;
       }
       const estimate = mileage ? vehValueInterpolate(points,km) : null;
-      if(estimate !== null) result.dataset.available = '';
+      if(estimate !== null){
+        result.dataset.available = '';
+        if(vehicle === clientData.vehicles?.[0] && !GreazDashboard.valuation(vehicle.valuations,12).current){
+          const summary = document.querySelector('#space-value .space-content');
+          if(summary) summary.innerHTML = '<strong>'+estimate.toLocaleString('fr-CA')+' $</strong><small>Estimation indicative selon les comparables Greaz et ton kilométrage. Historique indisponible.</small><a href="#evaluation-vehicule" data-greaz-route="evaluation-vehicule">Voir les comparables →</a>';
+        }
+      }
       result.textContent = estimate !== null ? 'Valeur indicative · '+estimate.toLocaleString('fr-CA')+' $'
         : mileage ? 'Ton kilométrage est hors de la plage des comparables.' : 'Ajoute le kilométrage pour estimer la valeur.';
       card.insertAdjacentHTML('beforeend', '<div class="valuation-chart"><div class="ticker-wrap">'+vehValueCurveSvg(points)+'</div>'
@@ -8656,6 +8665,7 @@ function updateFaviconBadge(showDot){
 }
 function updateClientBadgeAndTitle(){
   const total = _clientNotifCount + GreazDashboard.chatStatus(clientChatData).unread;
+  window.GreazSpace?.notify(total);
   if('setAppBadge' in navigator){
     if(total > 0) navigator.setAppBadge(total).catch(function(){});
     else if('clearAppBadge' in navigator) navigator.clearAppBadge().catch(function(){});
@@ -8880,6 +8890,7 @@ function refreshVisibleAccountReads(kind){
     } else loadClientRdvs();
   }
   if(!kind || kind === 'history'){
+    if(visible('space-maintenance')) GreazSpace.refreshVehicle(clientData);
     if(visible('acc-history')) loadClientServiceHistory();
     for(const panel of document.querySelectorAll('[data-history-vehicle]')){
       if(panel.getClientRects().length) loadClientServiceHistory(panel.id,panel.dataset.historyVehicle);
@@ -9163,6 +9174,36 @@ function mountAccountPages({ container, session, sources, loadingLabel, failedLa
   return load(streams);
 }
 
+function requestPreviewItem({record,title,summary}){
+  const route = 'demande/'+record.request_id;
+  const { state, label } = GreazRequestProgress.describeRequest(summary);
+  const category = record.need?.category || record.need || title;
+  const services = {engine:'engine',moteur:'engine',battery:'battery',batterie:'battery',brakes:'brake',freins:'brake',
+    tires:'wheel',pneus:'wheel',climate:'snow',climatisation:'snow',consultation:'chat',purchase_support:'search',insurance_support:'shield'};
+  const key = String(category).toLowerCase();
+  const symbol = Object.hasOwn(services,key) ? services[key] :
+    Object.hasOwn(services,record.service_kind) ? services[record.service_kind] : 'tool';
+  const timestamp = requestListDate(record);
+  const date = new Date(timestamp);
+  return { title, meta:label, state, symbol, route:requestDetailId(route) ? route : 'mes-demandes',
+    date:timestamp && Number.isFinite(date.getTime()) ? date.toLocaleDateString('fr-CA',{
+      day:'numeric',month:'short',year:'numeric',timeZone:'America/Toronto'
+    }) : '' };
+}
+
+function bookingPreviewItem(booking){
+  const confirmed = ['confirme','confirmed'].includes(booking.state);
+  const day = new Date(booking.date+'T12:00:00');
+  const time = booking.time || (Object.hasOwn(appointmentSlots,booking.slot) ? appointmentSlots[booking.slot] : '');
+  const date = day.toLocaleDateString('fr-CA',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  return {
+    title:booking.name || 'Rendez-vous', route:'mes-rendez-vous',
+    calendar:booking.date, month:day.toLocaleDateString('fr-CA',{month:'short'}).replace('.',''),
+    date:date.charAt(0).toUpperCase()+date.slice(1)+(time ? ' · '+time : ''),
+    state:confirmed ? 'confirmed' : 'pending', meta:confirmed ? 'Confirmé' : 'En attente'
+  };
+}
+
 function renderAccountPreview(container,rows,emptyLabel){
   if(!rows.length){
     container.replaceChildren();
@@ -9183,6 +9224,30 @@ function renderAccountPreview(container,rows,emptyLabel){
     title.textContent = item.title;
     const meta = document.createElement('span');
     meta.textContent = item.meta;
+    row.dataset.state = item.state;
+    if(item.calendar){
+      const tile = document.createElement('time');
+      tile.dateTime = item.calendar;
+      tile.setAttribute('aria-hidden','true');
+      const month = document.createElement('b');
+      month.textContent = item.month;
+      tile.append(month,item.calendar.slice(-2));
+      row.append(tile);
+    } else {
+      const service = document.createElement('i');
+      service.className = 'request-symbol';
+      service.innerHTML = GreazDashboard.icon(item.symbol);
+      row.append(service);
+    }
+    const status = ['received','proposal_available','ready_for_quote','confirmed'].includes(item.state) ? 'check'
+      : ['unknown','failed','needs_information'].includes(item.state) ? 'help' : item.state === 'closed' ? 'history' : 'clock';
+    meta.insertAdjacentHTML('afterbegin',GreazDashboard.icon(status));
+    if(item.date){
+      const date = document.createElement('small');
+      date.textContent = item.date;
+      row.append(date);
+    }
+    row.insertAdjacentHTML('beforeend',GreazDashboard.icon('chevron'));
     row.append(title,meta);
     entry.append(row);
     list.append(entry);
@@ -9520,11 +9585,7 @@ function loadClientDemandes(targetId){
             description:[problem.length > 60 ? problem : '', record.description].filter(Boolean).join('\n') };
         })].sort((a,b) => requestListDate(b.record)-requestListDate(a.record));
       if(preview){
-        renderAccountPreview(content,combined.slice(0,3).map(({ record, title, summary }) => {
-          const route = 'demande/'+record.request_id;
-          return { title, meta:GreazRequestProgress.describeRequest(summary).label,
-            route:requestDetailId(route) ? route : 'mes-demandes' };
-        }));
+        renderAccountPreview(content,combined.slice(0,3).map(requestPreviewItem));
         return;
       }
       content.className = 'account-list-cards';
@@ -9774,9 +9835,7 @@ function loadClientRdvs(targetId){
       if(preview){
         const emptyLabel = future.failed || linked.failed ? '' : upcomingIncomplete
           ? 'Aucun rendez-vous à venir dans le lot chargé.' : 'Aucun rendez-vous à venir.';
-        renderAccountPreview(cards,bookings.slice(0,3).map(booking => ({
-          title:booking.name || 'Rendez-vous', meta:fmtRdvDate(booking.date), route:'mes-rendez-vous'
-        })),emptyLabel);
+        renderAccountPreview(cards,bookings.slice(0,3).map(bookingPreviewItem),emptyLabel);
         return;
       }
       const count = future.items.length + older.items.length + linked.items.length;
@@ -9870,12 +9929,17 @@ function fmtRdvDate(d){
    client dans greaz-dashboard.html) — le client voit la photo mais ne peut
    pas l'ajouter ou la changer lui-même. */
 function openVehicleForm(id){
+  if(typeof id !== 'string' && clientData?.vehicles?.length >= GreazVehicles.vehicleLimit(clientData)){
+    if(greazRoute() === 'ajouter-vehicule') navigateGreaz('mes-vehicules',{replace:true});
+    document.getElementById('space-limit').showModal();
+    return;
+  }
   if(GreazEnvironment.local){ GreazVehicle.open(id); return; }
   var editing = typeof id === 'string';
   var v = editing ? GreazVehicles.find(clientData.vehicles,id) : {};
   if(!v) return renderAccount();
   var yearsOpts=''; for(var y=2026;y>=1990;y--){ yearsOpts+='<option'+(String(v.year)===String(y)?' selected':'')+'>'+y+'</option>'; }
-  var fuels = ['Essence','Hybride','Diesel','Électrique'];
+  var fuels = ['Essence','Hybride','Hybride rechargeable','Diesel','Électrique'];
   var fuelOpts = '<option value="">Carburant...</option>' + fuels.map(function(f){ return '<option'+(v.fuel===f?' selected':'')+'>'+f+'</option>'; }).join('');
   document.getElementById('account-title').textContent = editing ? 'Modifier le véhicule' : 'Ajouter un véhicule';
   document.getElementById('account-body').innerHTML =
@@ -10237,14 +10301,7 @@ async function saveProfileEdit(photo){
     Object.assign(clientData, updates);
     updateNavAccount();
     window.refreshShortRequestProfile?.();
-    const reward = GreazEnvironment.local && GreazContact.profileReady(clientData, session.user.email) ? await refreshMemberStatus('profile') : null;
-    if(!isClientSession(session)) return;
-    if(reward?.earned){
-      toast('🎉 Profil complété ! +'+reward.earned+' points bonus', 'ok', 4000);
-      clientTimeout(function(){ spawnConfetti(document.getElementById('account-body')); }, 150);
-    } else {
-      toast('✓ Profil mis à jour', 'ok', 2500);
-    }
+    toast('✓ Profil mis à jour', 'ok', 2500);
     renderHomeDashboard();
     return true;
   } catch(e){
@@ -10254,7 +10311,7 @@ async function saveProfileEdit(photo){
   }
 }
 
-async function removeVehicle(id){
+async function removeVehicle(id, replace = false){
   const session = captureClientSession();
   const vehicle = GreazVehicles.find(clientData?.vehicles,id);
   if(!session.user || !vehicle) return;
@@ -10267,6 +10324,7 @@ async function removeVehicle(id){
     renderAccount();
     renderHomeDashboard();
     updateMaintenanceAlertBadge();
+    if(replace) openVehicleForm();
   } catch(error){
     if(isClientSession(session)) toast(error.message,'err');
   }
@@ -10404,7 +10462,7 @@ function renderReceiptDetails({ origin, vehicleId, preferredCategory, data, file
   let saving = false;
   const attachment = GreazDelivery.bindAttachment({
     container:form, prefix:'receipt-file', input:form.querySelector('#receipt-file'), button, file,
-    upload:(next,key) => uploadViaFunction(next,'client_facture',session.user.uid,{ idempotency_key:key })
+    upload:(next,key) => GreazEnvironment.local ? GreazSpace.uploadLocal(next,key,session) : uploadViaFunction(next,'client_facture',session.user.uid,{ idempotency_key:key })
   });
   const inHistory = () => fields.category.value === 'entretien' && fields.history.checked;
   const inExpenses = () => !inHistory() || fields.expense.checked;
@@ -10491,7 +10549,7 @@ var _clientExpenses = [];
 // endroit : le tiroir "Mon espace" normalement, ou l'onglet "Historique"
 // quand on y a accédé depuis là (scan rapide d'un plein d'essence).
 var _expReturnTo = 'account';
-function expensesGoBack(){ if(_expReturnTo === 'history') renderHistoryView(); else renderAccount(); }
+function expensesGoBack(){ navigateGreaz(_expReturnTo === 'history' ? 'historique' : 'mon-espace'); }
 
 function expVehicleLabel(v){ return GreazVehicles.label(v) || 'Véhicule'; }
 function fmtMoney(n){ return Number(n||0).toLocaleString('fr-CA',{minimumFractionDigits:2,maximumFractionDigits:2})+' $'; }
@@ -10609,8 +10667,10 @@ async function loadClientExpenses(categoryOnly = false){
 }
 
 function renderExpenseTotals(list){
-  var byCat = {}; var total = 0;
-  list.forEach(function(e){ var c=e.category||'autres'; byCat[c]=(byCat[c]||0)+Number(e.total||0); total+=Number(e.total||0); });
+  const summary = GreazDashboard.expenses(list,'0001-01-01','9999-12-31');
+  const byCat = Object.fromEntries([...summary.categories].map(([key,cents]) => [key,cents/100]));
+  const total = summary.total/100;
+  list = summary.rows;
   var rows = EXPENSE_CATEGORIES.filter(function(c){ return byCat[c.key]>0; }).map(function(c){
     return '<div class="exp-total-row"><span class="exp-cat-lbl">'+c.ic+' '+c.label+'</span><span class="exp-cat-amt">'+fmtMoney(byCat[c.key])+'</span></div>';
   }).join('');
@@ -10690,7 +10750,7 @@ function openExpenseDetail(id){
   document.getElementById('account-body').innerHTML =
     (receipt
       ? '<a class="expense-receipt-link" href="'+escHtml(receipt)+'" target="_blank" rel="noopener">'
-        +(isPdfReceipt(e.facture_name) || isPdfReceipt(receipt) ? 'Ouvrir la facture (PDF)'
+        +(GreazEnvironment.local && receipt.startsWith(location.origin+'/__test/receipt/') ? 'Télécharger la facture' : isPdfReceipt(e.facture_name) || isPdfReceipt(receipt) ? 'Ouvrir la facture (PDF)'
           : '<img alt="Ouvrir la photo de la facture" src="'+escHtml(receipt)+'">')+'</a>'
       : '<div class="acc-empty"><div class="acc-empty-t">Aucune pièce jointe</div></div>')
     +'<div class="veh-card" style="padding:1rem 1.1rem">'
@@ -11379,24 +11439,28 @@ async function downloadScanPdf(scanDataUrl){
    c'est le moment (selon la fréquence choisie). ---- */
 function renderCheckinCard(){
   if(!isCheckinDue()) return '';
-  const options = savedVehicleOptions(clientData.vehicles);
+  const vehicles = GreazVehicles.selectable(clientData.vehicles);
+  const single = vehicles.length === 1 ? vehicles[0] : null;
+  const options = single ? '' : savedVehicleOptions(vehicles);
   var freq = checkinFrequency();
   return '<div class="chk-card" id="chk-card">'
     + '<div class="chk-badge">📋 Suivi facultatif</div>'
-    + '<div class="chk-title">Comment va ton auto ?</div>'
+    + '<div class="chk-title" id="chk-title">Comment va ton auto ?</div>'
     + '<div class="chk-sub">Partage ton kilométrage et l’état de ton véhicule avec l’équipe Greaz.</div>'
-    + (options ? '<div class="chk-field"><label class="chk-lbl" for="chk-vehicle">Ton véhicule</label>'
+    + (single ? '<input type="hidden" id="chk-vehicle" value="'+escHtml(single.vehicle_id)+'">'
+      + '<div class="chk-field chk-vehicle-name">'+escHtml(GreazVehicles.optionLabel(single,vehicles))+'</div>'
+      : options ? '<div class="chk-field"><label class="chk-lbl" for="chk-vehicle">Ton véhicule</label>'
       + '<select class="chk-inp" id="chk-vehicle" onchange="document.getElementById(\'chk-km\').value = selectedProfileVehicle(\'chk-vehicle\')?.km ?? \'\'">'
       + '<option value="">Choisir un véhicule</option>'+options+'</select></div>' : '')
     + '<div class="chk-field"><label class="chk-lbl" for="chk-km">📊 Ton kilométrage actuel</label>'
-    + '<input class="chk-inp" id="chk-km" inputmode="numeric" placeholder="Ex. 95000"></div>'
+    + '<input class="chk-inp" id="chk-km" value="'+escHtml(String(single?.km ?? ''))+'" inputmode="numeric" placeholder="Ex. 95000"></div>'
     + '<div class="chk-field"><label class="chk-lbl">🚗 Comment ça roule ?</label>'
     +   '<div class="chk-opts">'
     +     '<button type="button" class="chk-opt on" data-v="ok" onclick="chkSel(this)">👍 Tout va bien</button>'
     +     '<button type="button" class="chk-opt" data-v="bruit" onclick="chkSel(this)">👂 Un bruit/doute</button>'
     +     '<button type="button" class="chk-opt" data-v="probleme" onclick="chkSel(this)">⚠️ Un problème</button>'
     +   '</div></div>'
-    + '<div class="chk-field"><label class="chk-lbl">💬 Quelque chose à nous dire ? <span style="font-weight:400;color:var(--faint)">(optionnel)</span></label>'
+    + '<div class="chk-field"><label class="chk-lbl" for="chk-note">💬 Quelque chose à nous dire ? <span style="font-weight:400;color:var(--faint)">(optionnel)</span></label>'
     +   '<textarea class="chk-inp" id="chk-note" rows="2" placeholder="Ex. le témoin d\'huile est allumé, je veux changer mes pneus..."></textarea></div>'
     + '<div class="chk-err" id="chk-err" role="alert"></div>'
     + '<button class="chk-btn" id="chk-btn" onclick="checkinSubmit()">Envoyer ✓</button>'
@@ -11461,6 +11525,9 @@ async function checkinSnooze(){
     await db.collection('clients').doc(session.user.uid).update({ checkin_snooze_until: week });
     if(!isClientSession(session) || !clientData) return;
     clientData.checkin_snooze_until = week;
+    const modal = card.closest('dialog');
+    modal?.close();
+    modal?.remove();
     card.remove();
   } catch { if(isClientSession(session)) toast('Impossible de reporter le sondage.', 'err'); }
 }
@@ -11497,7 +11564,7 @@ async function checkinSubmit(){
       const current = vehicle && GreazVehicles.find(profile.vehicles,vehicle.vehicle_id);
       if(vehicle && !current) throw new Error('Ce véhicule ne figure plus dans ton espace.');
       const patch = { checkin_last_answered:answered, checkin_snooze_until:null };
-      if(current && km) patch.vehicles = profile.vehicles.map(item => item === current ? { ...item, km } : item);
+      if(current && km && km !== String(vehicle.km ?? '')) patch.vehicles = profile.vehicles.map(item => item === current ? { ...item, km } : item);
       tx.set(leadRef,{
         type:'client', source:'sondage-entretien',
         client_name:[profile.prenom,profile.nom].filter(Boolean).join(' ') || profile.email || 'Client',
@@ -11513,6 +11580,7 @@ async function checkinSubmit(){
     if(!isClientSession(session) || !clientData) return;
     Object.assign(clientData,changes);
     if(!card.isConnected) return;
+    card.closest('dialog')?.close();
     renderAccount();
     toast('On a bien reçu les nouvelles de '+name+'.', 'ok');
   } catch {

@@ -109,6 +109,16 @@ async function processAdminRequest(store, id, admin, body, date = new Date().toI
         changes.appointment = { ...record.appointment, state: 'cancelled', appointment_id: record.appointment.appointment_id || randomUUID() };
         break;
     }
+    if (changes.appointment) {
+      const outbox = 'request_outbox/'+id;
+      const job = await tx.get(outbox);
+      const reward = await require('./reward-ledger.cjs').bookingReward(tx,record.ownership?.client_uid,id,
+        changes.appointment.state,record.eligibility?.basis === 'member',date);
+      if (reward) {
+        changes.reward = reward;
+        if (job) tx.update(outbox,{ reward:{ ...job.reward, ...reward, state:reward.reversed ? 'reversed' : 'credited' } });
+      }
+    }
     if (body.action !== 'assign') workflow.reviewed_at ||= date;
     tx.update(path, { ...changes, operations, workflow });
   });

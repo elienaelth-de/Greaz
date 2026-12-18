@@ -25,6 +25,20 @@ test('optional check-ins require a saved vehicle and respect earlier explicit pr
   assert.equal(context.isCheckinDue(),true);
   context.clientData = { vehicles:[vehicle],checkin_frequency:2,checkin_enabled:false };
   assert.equal(context.isCheckinDue(),false);
+  const now = Date.now();
+  context.Date = {now:()=>now};
+  const day = 86400000;
+  for(const months of [1,2,3]){
+    context.clientData = { vehicles:[vehicle],checkin_enabled:true,checkin_frequency:months,
+      checkin_last_answered:now-months*30*day+1 };
+    assert.equal(context.isCheckinDue(),false);
+    context.clientData.checkin_last_answered--;
+    assert.equal(context.isCheckinDue(),true);
+    context.clientData.checkin_snooze_until = now+1;
+    assert.equal(context.isCheckinDue(),false);
+    context.clientData.checkin_snooze_until = now;
+    assert.equal(context.isCheckinDue(),true);
+  }
   context.clientData = { vehicles:[],checkin_enabled:true };
   assert.equal(context.isCheckinDue(),false);
 });

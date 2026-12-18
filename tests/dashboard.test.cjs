@@ -4,14 +4,12 @@ const { upcomingBookings, services, chatStatus, profileSector, requestDefaultAdd
 const { membershipView } = require('../server/membership-state.cjs');
 const { validateSubmission } = require('../contracts/requests-v1.cjs');
 
-test('dashboard renders featured actions and keeps the live counters and message badge', () => {
-  const markup = render({ vehicles:[{}], points:40 }, 'Bronze');
-  assert.match(markup, /dashboard-featured.*href="#soumission".*href="#carte".*dashboard-actions/);
-  assert.match(markup, /Points · Bronze<\/span><strong id="dashboard-points">40<\/strong>/);
-  assert.match(markup, /chat-cta"[^>]* href="#messages"[^]*Discute avec Greaz[^]*data-chat-count hidden[^]*Vue d’ensemble/);
-  assert.equal((markup.match(/href="#messages"/g) || []).length,1);
-  assert.match(markup, /href="#decouvrir"/);
-  assert.doesNotMatch(markup, /href="#prix-carburant"/);
+test('dashboard puts the vehicle and energy first and keeps points and unread messages accessible', () => {
+  const markup = render({ vehicles:[{}], points:40, email:'private@example.com' });
+  assert.match(markup,/space-car.*space-energy.*space-maintenance.*space-value.*space-expenses.*space-recent/);
+  assert.match(markup,/id="dashboard-points">40/);
+  assert.match(markup,/href="#messages".*data-chat-count hidden/);
+  assert.doesNotMatch(markup,/Vue d’ensemble|private@example.com|💬/);
 });
 
 test('settings describe server-confirmed rights and checkout states separately', () => {
@@ -35,15 +33,17 @@ test('settings describe server-confirmed rights and checkout states separately',
 test('dashboard only counts upcoming active bookings and uses the date confirmed by the operator', () => {
   const result = upcomingBookings([
     { status:'annule', date:'2099-01-02' }, { status:'en_attente', date:'2098-12-31' },
-    { status:'confirme', date:'2099-01-06', mechanic_name:'Garage fictif' }
+    { status:'confirme', date:'2099-01-06', mechanic_name:'Garage fictif', time_slot:'matin' }
   ], [
     { appointment_state:'requested', appointment_preference:{ date:'2099-01-07' } },
     { appointment_state:'confirmed', appointment_preference:{ date:'2099-01-07' },
-      appointment_details:{ date:'2099-01-04', garage:'Prestataire fictif' } },
+      appointment_details:{ date:'2099-01-04', garage:'Prestataire fictif', time:'09:30' } },
     { appointment_state:'completed', appointment_details:{ date:'2099-01-03' } }
   ], '2099-01-01');
   assert.deepEqual(result.map(booking => booking.date), ['2099-01-04','2099-01-06','2099-01-07']);
   assert.equal(result[0].name, 'Prestataire fictif');
+  assert.equal(result[0].time,'09:30');
+  assert.equal(result[1].slot,'matin');
 });
 
 test('every dashboard support action is accepted with its own request kind', () => {
