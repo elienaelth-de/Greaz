@@ -18,7 +18,7 @@
       update(true);
     }
     mode?.addEventListener?.('change',e=>{ if(e.matches) complete(); });
-    win.addEventListener('appinstalled',complete);
+    win.addEventListener('appinstalled',()=>{complete();win.trackGreazInstallation?.();});
     win.addEventListener('beforeinstallprompt',event=>{
       event.preventDefault();
       if(!installed) prompt = event;
@@ -58,7 +58,15 @@
     if(!status) return;
     status.textContent = installed ? 'Greaz est installé.' : message || '';
     document.querySelector('#dl-app .dl-grid').hidden = installed;
-    document.querySelectorAll('[data-install-action],#space-install,#pwa-install-btn').forEach(el=>{
+    if(installed){
+      document.querySelectorAll('.gp-install,.gp-shortcuts [data-jump="dl-app"],.gp-footer [data-jump="dl-app"]').forEach(link=>{
+        const label = link.querySelector('span') || link;
+        label.textContent = 'Greaz est installé';
+      });
+      document.querySelector('#dl-app h2').textContent = 'Greaz sur ton appareil';
+      document.querySelector('#dl-app h2 + p').hidden = true;
+    }
+    document.querySelectorAll('#space-install,#pwa-install-btn').forEach(el=>{
       if(installed){ el.textContent = 'Greaz est installé'; el.disabled = true; }
     });
     if(message && !status.offsetWidth) ccToast(message);

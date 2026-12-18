@@ -136,7 +136,7 @@ body[data-space=carte] #home-page>#annuaire{padding-top:95px}
   .gp-copy{width:54%}
   .gp-actions{gap:10px}
   .gp-actions :is(.gp-primary,.gp-light){padding-inline:12px}
-  .gp-hero img{object-position:55% 65%}
+  .gp-hero img{object-position:84% 65%}
   .gp-hero:after{background:linear-gradient(90deg,#042750fa,#063667ed 37%,#003b7800 65%)}
 }
 @media(max-width:960px){
@@ -146,7 +146,7 @@ body[data-space=carte] #home-page>#annuaire{padding-top:95px}
   .gp-product figure{margin:15px 0 40px}
   .gp-footer .gp-wrap{grid-template-columns:repeat(3,1fr)}
   .gp-copy h1{font-size:3.65vw}
-  .gp-hero img{object-position:70% center}
+  .gp-hero img{object-position:90% center}
   .gp-copy{width:52%}
   .gp-copy .gp-actions>*{font-size:13px;padding:10px;gap:4px}
   .gp-benefits{gap:8px}
@@ -204,3 +204,68 @@ body:not(.auth-signed-in):not(.greaz-account-route) .firebase-emulator-warning{p
 @media(min-width:1800px){
   .gp-hero picture{max-width:1800px;margin:auto;mask-image:linear-gradient(90deg,transparent,#000 15%,#000 92%,transparent)}
 }
+
+#gp-energy{position:absolute;right:0;top:20px;width:min(43%,480px);background:#fffffff2;border:1px solid #ffffffbb;border-radius:20px;color:var(--navy);box-shadow:0 6px 28px #0b24542b;overflow:hidden}
+#gp-rates{display:flex;align-items:center;min-height:95px;padding:10px 0 2px}
+#gp-rates a{display:flex;flex:1;min-width:0;align-items:center;padding:0 12px;justify-content:center;gap:10px}
+#gp-rates a+a{border-left:1px solid #cddbf1}
+#gp-rates a>div{min-width:0}
+#gp-rates svg{color:#e78900;flex:none;width:31px;height:31px}
+#gp-rates [data-energy=ev] svg{color:white;fill:white;background:#09a446;border-radius:50%;padding:5px}
+#gp-rates :is(b,strong,small){display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#gp-rates b{font-size:clamp(12px,1vw,14px)}
+#gp-rates strong{font-size:clamp(17px,1.62vw,23px);font-weight:800;letter-spacing:-.04em;line-height:1.18}
+#gp-rates small{font-size:11px;color:#48607c}
+#gp-controls,#gp-controls>div{display:flex;align-items:center;justify-content:center}
+#gp-controls{position:relative;height:31px}
+#gp-controls button{display:grid;place-items:center;color:#1646ae;min-width:32px;height:30px;font-size:14px}
+#gp-controls>button:first-child svg{transform:rotate(180deg)}
+#gp-controls>button:last-child{position:absolute;right:9px}
+#gp-controls>div button:after{content:"";width:8px;height:8px;border-radius:8px;background:#c5d3ef}
+#gp-controls [aria-pressed=true]:after{background:#1555ef;width:16px}
+.gp-map-strip{display:grid;place-items:center;position:relative;overflow:hidden;height:68px;border-radius:14px;margin-top:14px}
+.gp-map-strip>svg{width:100%;height:100%;position:absolute}
+.gp-map-strip i{position:relative;padding:8px;background:#104be0;color:white;border-radius:50%;box-shadow:0 3px 9px #0a266638}
+.gp-map-filters{max-width:1040px;margin:0 auto 14px;text-align:center}
+.gp-map-filters .gp-categories{justify-content:center}
+.auth-signed-in .gp-map-filters{display:none}
+#gp-station-status:not(:empty){margin:8px 0;font-size:14px}
+#gp-stations{display:flex;overflow:auto;gap:8px}
+#gp-stations a{font-size:13px;background:#eef3ff;flex:0 0 200px;border-radius:10px;padding:10px}
+.gp-marker{display:grid;place-items:center;border:2px solid white;border-radius:50%;color:white;background:#ad5500;box-shadow:0 2px 6px #142a4940}
+.gp-marker.ev{background:#078049}
+.gp-marker svg{width:21px;height:21px}
+@media(max-width:1100px){
+  #gp-energy{width:45%;top:15px}
+  #gp-rates a{gap:5px;padding-inline:6px}
+  #gp-rates svg{width:22px;height:22px}
+  #gp-rates small{font-size:10px}
+}
+@media(max-width:740px){
+  #gp-energy{position:relative;top:auto;margin:18px auto 0;width:min(100%,470px);border-radius:16px}
+  #gp-rates{min-height:88px}
+  #gp-rates b{font-size:11px}
+  #gp-rates strong{font-size:16px}
+  #gp-rates small{font-size:10px}
+  #gp-controls>div button{min-width:25px}
+  .gp-hero .gp-wrap{padding-bottom:min(52vw,292px)}
+  .gp-categories{gap:5px}
+}
+
+.auth-pending .gp-footer,.auth-pending .firebase-emulator-warning{display:none!important}
+.gp-nav i[data-glyph]{width:1.3em;height:1.3em}
+#gp-energy{min-height:126px}
+#gp-controls[hidden]{display:flex!important;visibility:hidden}
+@media(max-width:740px){#gp-energy{min-height:119px}}
+@media(min-width:741px) and (max-width:1100px){
+  .gp-hero picture{top:auto;height:100%;width:100%;background:linear-gradient(135deg,#093165,#3875a7)}
+  .gp-hero img{position:absolute;bottom:0;right:0;width:116%;max-width:none;height:auto;mask-image:linear-gradient(transparent,#000 22%)}
+  .gp-hero:after{background:linear-gradient(90deg,#052855 8%,#083864ed 40%,transparent 66%)}
+  .gp-hero .gp-wrap{padding-top:36px;padding-bottom:70px}
+}
+
+.gp-nav .gp-install{min-width:0}
+.gp-nav .gp-install span{white-space:normal}
+.gp-nav .gp-install svg{flex:none}
+#dl-app p[hidden]{display:none}
+.gp-nav #gp-toggle{flex:none}

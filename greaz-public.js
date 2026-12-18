@@ -16,7 +16,9 @@
   $('gp-price').textContent = GREAZ_PRICE;
   $('gp-toggle').onclick = ()=>menu.showModal();
   menu.onclick = event=>{
-    if(event.target === menu && event.clientX < menu.getBoundingClientRect().left) menu.close();
+    if(event.target !== menu) return;
+    const rect=menu.getBoundingClientRect();
+    if(event.clientX<rect.left || event.clientX>rect.right || event.clientY<rect.top || event.clientY>rect.bottom) menu.close();
   };
   document.addEventListener('keydown',event=>{
     if(event.key==='Escape' && resources.open){
@@ -29,6 +31,9 @@
     if(!resources.contains(event.target) || action) resources.open=false;
     if(!action || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     if(menu.contains(action)) menu.close();
+    if(action.matches('.gp [data-greaz-route="mon-espace"]') && !clientUser && greazAuthReady && $('s-short-form')){
+      renderAuth('login');
+    }
     if(action.hasAttribute('data-signup')){
       openAccount();
       if(!clientUser && greazAuthReady) renderAuth('signup');
