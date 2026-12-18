@@ -1,6 +1,6 @@
 # Développement et validation locale — GZ-02
 
-Voir aussi [Mon espace, comptes de démonstration et migration](DASHBOARD.md).
+Voir aussi [l’accueil public et les tests d’installation](PUBLIC-HOMEPAGE.md) et [Mon espace, comptes de démonstration et migration](DASHBOARD.md).
 
 ## Démarrer
 
