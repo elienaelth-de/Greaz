@@ -26,7 +26,7 @@
     sheet.innerHTML = '<form method="dialog"><button aria-label="Fermer">×</button></form><h2>Mon espace</h2>'
       +extra.map(([route,label,symbol],i) => link(route,icon(symbol)+'<span><b>'+label+'</b><small>'+esc(subtitles[i])+'</small></span>'+(i===4 && isMember() ? '<em>Actif</em>' : icon('chevron')))).join('')
       +(GreazVehicles.vehicleLimit(profile)===1 ? promo : '')+link('mes-demandes','Mes demandes')+link('soumission','Demander une soumission')+link('decouvrir','Découvrir')
-      +(_deferredInstallPrompt ? '<button id="space-install">Installer l’application</button>' : '')+'<button id="space-logout">Se déconnecter</button>';
+      +(GreazInstall.installed ? '<p>Greaz est installé.</p>' : '<button id="space-install">Installer Greaz</button>')+'<button id="space-logout">Se déconnecter</button>';
     if($('space-install')) $('space-install').onclick = () => { sheet.close(); installPwa(); };
     $('space-logout').onclick = () => { sheet.close(); clientLogout(); };
     sheet.showModal();

@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr-CA">
 <head>
+<script src="greaz-install.js?v=1"></script>
 <script src="greaz-environment.js?v=2"></script>
 <script src="greaz-supabase-config.js"></script>
 <script src="greaz-metrics.js?v=2"></script>
@@ -1152,6 +1153,12 @@ body.map-is-active .map-lock-btn{display:flex}
 .dl-s{font-size:11.5px;color:var(--muted)}
 @media(max-width:620px){ .dl-grid{grid-template-columns:1fr;gap:10px} .dl-card{flex-direction:row;justify-content:flex-start;text-align:left;padding:1rem 1.1rem} .dl-badge{position:static;transform:none;margin-left:auto;order:3} .dl-t{margin-top:0} }
 
+.dl-card svg{width:34px;height:34px;color:#154dd6}
+.dl-card{color:#102b50}
+.dl-grid[hidden],.dl-badge[hidden]{display:none}
+.install-guide{padding-left:1.35em;line-height:1.5;margin:12px 0 22px}
+.install-guide li+li{margin-top:10px}
+#install-state:not(:empty){padding:14px;color:#116740;font-weight:700}
 /* Modal d'instructions d'installation (surtout iPhone, où on ne peut pas
    déclencher l'installation par code — Apple l'interdit, contrairement à
    Android/Chrome/Edge qui ont l'API beforeinstallprompt). */
@@ -1985,7 +1992,7 @@ a.account-preview-row:hover{color:var(--blue2);text-decoration:underline}
 .profile-login-email{max-width:44rem;margin:1.25rem auto 0}.profile-login-email form{margin-top:1rem}.profile-login-email [hidden],.profile-edit-page [hidden],#booking-contact-fields[hidden],#booking-contact-recap[hidden]{display:none}
 </style>
 <link rel="stylesheet" href="greaz-space.css?v=9">
-<script defer src="greaz-space.js?v=4"></script>
+<script defer src="greaz-space.js?v=5"></script>
 </head>
 <body class="auth-pending">
 
@@ -2476,28 +2483,25 @@ a.account-preview-row:hover{color:var(--blue2);text-decoration:underline}
   </div>
 </section>
 
-<section class="dl-app-section" id="dl-app">
-  <div class="section-label" style="justify-content:center"><span class="hero-dot"></span>Application</div>
-  <h2 class="section-title" style="font-size:clamp(1.4rem,4vw,2rem)">Installe Greaz sur ton appareil</h2>
-  <p class="section-sub">Accès plus rapide, en un tap depuis ton écran d'accueil — choisis ton appareil ci-dessous.</p>
+<section class="dl-app-section" id="dl-app" aria-labelledby="install-heading">
+  <h2 id="install-heading">Installe Greaz sur ton appareil</h2>
+  <p>Accède à Greaz en un tap depuis ton écran d’accueil. Choisis ton appareil ci-dessous.</p>
+  <p id="install-state" role="status"></p>
   <div class="dl-grid">
-    <button class="dl-card" id="dl-card-android" onclick="dlAndroid()">
-      <span class="dl-badge" id="dl-badge-android" style="display:none">Ton appareil</span>
-      <span class="dl-ic">🤖</span>
-      <span class="dl-t">Android</span>
-      <span class="dl-s">Installer l'app</span>
+    <button class="dl-card" data-device="android" id="dl-card-android">
+      <span class="dl-badge" hidden>Ton appareil</span>
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M7 2h10q2 0 2 2v16q0 2-2 2H7q-2 0-2-2V4q0-2 2-2M10 19h4"/></svg>
+      <b>Android</b><span class="dl-s">Installer l’application</span>
     </button>
-    <button class="dl-card" id="dl-card-iphone" onclick="dlIphone()">
-      <span class="dl-badge" id="dl-badge-iphone" style="display:none">Ton appareil</span>
-      <span class="dl-ic">📱</span>
-      <span class="dl-t">iPhone</span>
-      <span class="dl-s">Ajouter à l'écran d'accueil</span>
+    <button class="dl-card" data-device="iphone" id="dl-card-iphone">
+      <span class="dl-badge" hidden>Ton appareil</span>
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2h8q3 0 3 3v14q0 3-3 3H8q-3 0-3-3V5q0-3 3-3M10 4h4M11 19h2"/></svg>
+      <b>iPhone</b><span class="dl-s">Ajouter à l’écran d’accueil</span>
     </button>
-    <button class="dl-card" id="dl-card-desktop" onclick="dlDesktop()">
-      <span class="dl-badge" id="dl-badge-desktop" style="display:none">Ton appareil</span>
-      <span class="dl-ic">💻</span>
-      <span class="dl-t">Ordinateur</span>
-      <span class="dl-s">Installer l'app</span>
+    <button class="dl-card" data-device="desktop" id="dl-card-desktop">
+      <span class="dl-badge" hidden>Ton appareil</span>
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v12H4zM2 20h20"/></svg>
+      <b>Ordinateur</b><span class="dl-s">Installer l’application</span>
     </button>
   </div>
 </section>
@@ -4304,112 +4308,6 @@ function ccToast(msg){
   setTimeout(function(){ t.style.opacity='0'; t.style.transition='opacity .3s'; setTimeout(function(){ t.remove(); }, 300); }, 3200);
 }
 
-/* ═══ APP INSTALLABLE (PWA) ═══
-   Sur Android/Chrome/Edge/desktop : le navigateur nous prévient qu'il
-   PEUT proposer l'installation → on affiche notre propre bouton "Installer"
-   (plus joli que la mini-icône cachée dans la barre d'adresse).
-   Sur iOS Safari, il n'y a pas d'événement pareil : l'utilisateur installe
-   via Partager → "Sur l'écran d'accueil" (les balises apple-* dans le
-   <head> s'occupent du reste). */
-var _deferredInstallPrompt = null;
-window.addEventListener('beforeinstallprompt', function(e){
-  e.preventDefault();
-  _deferredInstallPrompt = e;
-  var btn = document.getElementById('pwa-install-btn');
-  if(btn) btn.classList.add('show');
-});
-function installPwa(){
-  if(!_deferredInstallPrompt) return;
-  _deferredInstallPrompt.prompt();
-  _deferredInstallPrompt.userChoice.then(function(){ _deferredInstallPrompt = null; });
-}
-window.addEventListener('appinstalled', function(){
-  var btn = document.getElementById('pwa-install-btn');
-  if(btn) btn.classList.remove('show');
-  _deferredInstallPrompt = null;
-  try{ localStorage.setItem('greaz_pwa_installed', '1'); }catch(e){}
-  hideDlAppSection();
-  try{ ccToast('Greaz est installé sur ton appareil 🎉'); }catch(e){}
-});
-
-/* ═══ 3 BOUTONS "TÉLÉCHARGER" (Android / iPhone / Ordinateur) ═══
-   Pour les clients qui ne savent pas comment installer l'app eux-mêmes.
-   Android + Ordinateur utilisent la même API navigateur (beforeinstallprompt)
-   que le bouton "Installer" du haut — quand elle est dispo, ça installe
-   directement en un tap. iPhone est différent : Apple ne permet PAS de
-   déclencher l'installation par code sur Safari, donc on ne peut que
-   montrer les 3 étapes claires (Partager → Sur l'écran d'accueil). */
-function isStandaloneApp(){
-  return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
-}
-function openInstallOverlay(){
-  GreazAccess.open('overlay-install', closeInstallOverlay);
-}
-function closeInstallOverlay(){
-  GreazAccess.close('overlay-install');
-}
-function showInstallSteps(title, bodyHtml){
-  document.getElementById('install-title').textContent = title;
-  document.getElementById('install-body').innerHTML = bodyHtml;
-  openInstallOverlay();
-}
-function dlAndroid(){
-  if(isAlreadyInstalledHere()){ toast('Greaz est déjà installé sur cet appareil ✓', 'ok', 2600); return; }
-  if(_deferredInstallPrompt){ installPwa(); return; }
-  showInstallSteps('🤖 Installer sur Android',
-    '<div class="install-steps">'
-    +'<div class="install-step"><span class="install-num">1</span>Ouvre ce site dans <b>Chrome</b> sur ton téléphone Android.</div>'
-    +'<div class="install-step"><span class="install-num">2</span>Appuie sur les <b>3 points ⋮</b> en haut à droite.</div>'
-    +'<div class="install-step"><span class="install-num">3</span>Choisis <b>« Installer l\'application »</b> (ou « Ajouter à l\'écran d\'accueil »).</div>'
-    +'</div>');
-}
-function dlDesktop(){
-  if(isAlreadyInstalledHere()){ toast('Greaz est déjà installé sur cet ordinateur ✓', 'ok', 2600); return; }
-  if(_deferredInstallPrompt){ installPwa(); return; }
-  showInstallSteps('💻 Installer sur ordinateur',
-    '<div class="install-steps">'
-    +'<div class="install-step"><span class="install-num">1</span>Ouvre ce site dans <b>Chrome</b> ou <b>Edge</b>.</div>'
-    +'<div class="install-step"><span class="install-num">2</span>Clique sur l\'icône d\'installation ⊕ dans la barre d\'adresse (ou le menu <b>⋮</b> → « Installer Greaz »).</div>'
-    +'<div class="install-step"><span class="install-num">3</span>Clique sur <b>« Installer »</b> — Greaz s\'ouvre comme une vraie application, dans sa propre fenêtre.</div>'
-    +'</div>');
-}
-function dlIphone(){
-  if(isAlreadyInstalledHere()){ toast('Greaz est déjà installé sur cet appareil ✓', 'ok', 2600); return; }
-  showInstallSteps('📱 Installer sur iPhone',
-    '<div class="install-steps">'
-    +'<div class="install-step"><span class="install-num">1</span>Ouvre Greaz dans <b>Safari</b>.</div>'
-    +'<div class="install-step"><span class="install-num">2</span>Appuie sur le bouton <b>Partager</b> <span style="font-size:15px">⬆️</span> (en bas ou en haut selon ton iPhone).</div>'
-    +'<div class="install-step"><span class="install-num">3</span>Fais défiler la liste et choisis <b>« Sur l\'écran d\'accueil »</b>.</div>'
-    +'<div class="install-step"><span class="install-num">4</span>Active <b>« Ouvrir comme app web »</b> si l’option apparaît, puis appuie sur <b>« Ajouter »</b>.</div>'
-    +'</div>');
-}
-/* Si l'app est déjà installée sur cet appareil/navigateur, toute la section
-   "Installer" est inutile — on la cache complètement plutôt que de laisser
-   des boutons qui ne servent plus à rien. */
-function isAlreadyInstalledHere(){
-  if(isStandaloneApp()) return true;
-  try{ return localStorage.getItem('greaz_pwa_installed') === '1'; }catch(e){ return false; }
-}
-function hideDlAppSection(){
-  var s = document.getElementById('dl-app');
-  if(s) s.style.display = 'none';
-}
-/* Met en évidence le bouton correspondant à l'appareil du visiteur,
-   pour l'aider à trouver le bon en un coup d'œil — ou cache toute la
-   section si l'app tourne déjà ici. */
-function markRecommendedDlCard(){
-  if(isAlreadyInstalledHere()){ hideDlAppSection(); return; }
-  var ua = navigator.userAgent || '';
-  var isIOS = /iphone|ipad|ipod/i.test(ua);
-  var isAndroid = /android/i.test(ua);
-  var id = isIOS ? 'dl-card-iphone' : (isAndroid ? 'dl-card-android' : 'dl-card-desktop');
-  var badgeId = isIOS ? 'dl-badge-iphone' : (isAndroid ? 'dl-badge-android' : 'dl-badge-desktop');
-  var card = document.getElementById(id);
-  var badge = document.getElementById(badgeId);
-  if(card) card.classList.add('recommended');
-  if(badge) badge.style.display = 'inline-block';
-}
-document.addEventListener('DOMContentLoaded', markRecommendedDlCard);
 /* Afficher / cacher le vérificateur de prix (section du bas) */
 function toggleVerifier(){
   var body = document.getElementById('verifier-body');

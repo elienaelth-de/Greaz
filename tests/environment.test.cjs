@@ -98,7 +98,7 @@ test('local server restricts connections, file access and service destinations',
   assert.doesNotMatch(csp.split('connect-src ')[1].split(';')[0], /googleapis|supabase|emailjs/);
   const homepage = await page.text();
   const simulator = await (await fetch(origin + '/greaz-entretien.html')).text();
-  for (const asset of ['greaz-contact.js?v=3', 'greaz-requests.js?v=3', 'greaz-session.js', 'greaz-vehicles.js?v=5', 'greaz-space.js?v=4', 'greaz-dashboard.js?v=17']) {
+  for (const asset of ['greaz-contact.js?v=3', 'greaz-requests.js?v=3', 'greaz-session.js', 'greaz-vehicles.js?v=5', 'greaz-space.js?v=5', 'greaz-dashboard.js?v=17']) {
     assert.ok(homepage.includes('src="' + asset + '"'));
     const response = await fetch(origin + '/' + asset);
     assert.equal(response.status, 200);
