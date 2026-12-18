@@ -33,12 +33,14 @@ async function run(){
       await page.evaluate(()=>Promise.all([...document.querySelectorAll('.gp-home img')].map(i=>i.decode())));
       const issues=await page.evaluate(()=>{
         const bad=[...document.querySelectorAll('.gp-nav,.gp-home,.gp-footer,.gp-shortcuts a,.gp-actions button,.dl-card,.gp-copy h1,.gp-links,.gp-tools>section')].filter(e=>e.clientWidth && e.scrollWidth>e.clientWidth+1).map(e=>e.className);
+        const photo=document.querySelector('.gp-hero img').getBoundingClientRect();
+        if(photo.left>1 || photo.right<document.documentElement.clientWidth-1) bad.push('hero coverage');
         if(document.documentElement.scrollWidth>innerWidth) bad.push('page');
         return bad;
       });
       assert.deepEqual(issues,[],width+' overflow '+issues);
       await page.screenshot({path:dir+'/guest-'+width+'.png',fullPage:true});
-      if([390,1440,768].includes(width)) await page.screenshot({path:dir+'/top-'+width+'.png'});
+      if([390,1440,768,1920,2560].includes(width)) await page.screenshot({path:dir+'/top-'+width+'.png'});
       console.log(width,'OK');
     }
     assert.equal(await prices.innerText(),initial);

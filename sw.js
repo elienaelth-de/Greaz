@@ -2,12 +2,12 @@
    sans réseau affichent une page de secours autonome. */
 importScripts('./greaz-notification-links.js?v=1');
 
-var CACHE_NAME = 'greaz-shell-v61';
+var CACHE_NAME = 'greaz-shell-v62';
 var CORE_ASSETS = [
   './offline.html',
   './greaz-public.js?v=1',
   './greaz-energy.js?v=1',
-  './greaz-public.css?v=1',
+  './greaz-public.css?v=2',
   './greaz-install.js?v=1',
   './greaz-notification-links.js?v=1',
   './greaz-environment.js?v=2',
