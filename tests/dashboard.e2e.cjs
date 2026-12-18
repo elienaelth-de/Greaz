@@ -126,6 +126,16 @@ async function run(){
       const stopped = await slide();
       await page.waitForTimeout(6200);
       assert.equal(await slide(),stopped);
+      // A separate browser context must receive the reading without navigation.
+      const observer = await browser.newPage({locale:'fr-CA'});
+      observer.setDefaultTimeout(12000);
+      observer.on('pageerror',e=>errors.push(e.message));
+      await observer.goto(new URL('/#mon-espace',page.url()).href);
+      await observer.fill('#au-email','demo.'+type+'@greaz.example');
+      await observer.fill('#au-pass',process.env.GREAZ_DEMO_PASSWORD);
+      await observer.click('#auth-btn');
+      await observer.waitForSelector('#space-km');
+      await observer.selectOption('#space-value select','3');
       await page.click('#space-km');
       await page.waitForSelector('.vehicle-mileage[open] input[name=km]');
       const mileage = page.locator('.vehicle-mileage[open] input[name=km]');
@@ -136,7 +146,12 @@ async function run(){
         await page.click('.vehicle-mileage[open] button[type=submit]');
         await page.waitForSelector('.vehicle-mileage[open]',{state:'hidden'});
         if(km !== initial) await page.click('.vehicle-mileage summary');
+        await observer.waitForFunction(expected =>
+          document.querySelector('#space-km')?.textContent.replace(/\D/g,'') === expected,km);
+        assert.equal(await observer.inputValue('#space-value select'),'3');
       }
+      await observer.close();
+      console.log(type,'live mileage across sessions OK');
       await page.click('#account-link-mon-espace');
       await page.click('#space-recent button');
       const pdf = Buffer.from('%PDF-1.4\n% Greaz attachment test\n%%EOF');

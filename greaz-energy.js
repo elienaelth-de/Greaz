@@ -115,6 +115,7 @@
   }
   new MutationObserver(load).observe(document.body,{attributes:true,attributeFilter:['class','data-space']});
   document.addEventListener('visibilitychange',()=>{if(!document.hidden) load();});
+  setInterval(()=>{ if(!document.hidden) load(); },60000);
   load();
 
   const pickers=document.querySelectorAll('.gp-categories');

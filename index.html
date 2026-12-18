@@ -1998,10 +1998,10 @@ a.account-preview-row:hover{color:var(--blue2);text-decoration:underline}
 .profile-login-email{max-width:44rem;margin:1.25rem auto 0}.profile-login-email form{margin-top:1rem}.profile-login-email [hidden],.profile-edit-page [hidden],#booking-contact-fields[hidden],#booking-contact-recap[hidden]{display:none}
 </style>
 <link rel="stylesheet" href="greaz-space.css?v=9">
-<script defer src="greaz-space.js?v=5"></script>
+<script defer src="greaz-space.js?v=6"></script>
 <link rel="stylesheet" href="greaz-public.css?v=2">
 <script defer src="greaz-public.js?v=1"></script>
-<script defer src="greaz-energy.js?v=1"></script>
+<script defer src="greaz-energy.js?v=2"></script>
 </head>
 <body class="auth-pending">
 
@@ -6825,20 +6825,67 @@ function nextTier(pts){
 
 /* ── Auth ── */
 var clientProfileLoadVersion = 0;
-var stopClientPointsWatch = null;
-var pointsWatchUid = null;
-function watchClientPoints(user){
-  if(pointsWatchUid === (user?.uid || null)) return;
-  stopClientPointsWatch?.();
-  stopClientPointsWatch = null;
-  pointsWatchUid = user?.uid || null;
+function vehicleListHtml(vehicles){
+  return vehicles.length
+    ? vehicles.map(renderVehicleCard).join('')
+    : '<div class="acc-empty">'
+        +'<div class="acc-empty-ic">🚗</div>'
+        +'<div class="acc-empty-t">Aucun véhicule enregistré</div>'
+        +'<div class="acc-empty-d">Ajoute ton char pour remplir tes demandes en 2 clics la prochaine fois.</div>'
+        +'<button class="acc-empty-btn" onclick="openVehicleForm()">+ Ajouter mon véhicule</button>'
+        +'</div>';
+}
+
+function syncProfileVehicles(vehicles){
+  const previous = clientData.vehicles || [];
+  if(JSON.stringify(previous) === JSON.stringify(vehicles)) return;
+  const list = document.querySelector('.dashboard-vehicles');
+  // Keep the original reading for the transaction's conflict check while typing.
+  const editors = list?.querySelectorAll('.vehicle-mileage[open]') || [];
+  for(const editor of editors){
+    const form = editor.querySelector('form');
+    form.originalReading ??= GreazVehicles.find(previous,editor.id.slice('vehicle-mileage-'.length));
+    editor.ontoggle = () => {
+      if(list.isConnected && !list.querySelector('.vehicle-mileage[open]')) list.innerHTML = vehicleListHtml(clientData.vehicles);
+    };
+  }
+  clientData.vehicles = vehicles;
+  setAccountTabCount('vehicles',vehicles.length);
+  if(list && !editors.length) list.innerHTML = vehicleListHtml(vehicles);
+  GreazSpace.refreshVehicle(clientData);
+  renderVehicleValueCard();
+  renderTopAlertFromKm();
+  updateMaintenanceAlertBadge();
+}
+
+var stopClientProfileWatch = null;
+var profileWatchUid = null;
+function watchClientProfile(user){
+  if(profileWatchUid === (user?.uid || null)) return;
+  stopClientProfileWatch?.();
+  stopClientProfileWatch = null;
+  profileWatchUid = user?.uid || null;
   if(!user) return;
   const session = captureClientSession();
-  stopClientPointsWatch = db.collection('clients').doc(user.uid).onSnapshot({ includeMetadataChanges:true }, function(snapshot){
-    if(snapshot.metadata.fromCache || !snapshot.exists || !isClientSession(session) || !clientData) return;
+  const stops = [];
+  stopClientProfileWatch = () => stops.forEach(stop => stop());
+  // Watch recent records only. Keep pagination and period totals in the existing readers.
+  for(const [collection,field,kind] of [['expenses','date','expenses'],['leads','created_at','requests']]){
+    let initial = true;
+    stops.push(db.collection(collection).where('client_uid','==',user.uid).orderBy(field,'desc').limit(20)
+      .onSnapshot({includeMetadataChanges:true}, snapshot => {
+        if(!isClientSession(session) || snapshot.metadata.fromCache) return;
+        if(!initial && snapshot.docChanges().length) refreshVisibleAccountReads(kind);
+        initial = false;
+      }, () => { if(isClientSession(session)) refreshVisibleAccountReads(kind); }));
+  }
+  stops.push(db.collection('clients').doc(user.uid).onSnapshot({ includeMetadataChanges:true }, function(snapshot){
+    if(snapshot.metadata.fromCache || snapshot.metadata.hasPendingWrites || !snapshot.exists || !isClientSession(session) || !clientData) return;
     const profile = snapshot.data();
     clientData.last_service_address = profile.last_service_address;
     clientData.vehicle_plan = profile.vehicle_plan;
+    if(!GreazEnvironment.local) clientData.membre = profile.membre === true;
+    syncProfileVehicles(Array.isArray(profile.vehicles) ? profile.vehicles : []);
     if(document.getElementById('space-plan')) GreazSpace.subscription(clientData);
     var points = profile.points ?? 0;
     if(!Number.isSafeInteger(points) || points < 0 || clientData.points === points) return;
@@ -6851,7 +6898,9 @@ function watchClientPoints(user){
     if(loyalty) loyalty.innerHTML = renderLoyaltyBalance(points);
     if(settingsLoyalty) settingsLoyalty.innerHTML = renderLoyaltyBalance(points);
     if(rewards) rewards.innerHTML = renderRewards(points);
-  }, function(){ if(isClientSession(session) && pointsWatchUid === user.uid) pointsWatchUid = null; });
+  }, function(){
+    if(isClientSession(session) && profileWatchUid === user.uid) watchClientProfile(null);
+  }));
 }
 function setClientIdentity(user){
   var uid = user?.uid ?? null;
@@ -6874,7 +6923,7 @@ function setClientIdentity(user){
 function clearClientAccountState(uid){
   GreazAccess.dismissConfirmation?.();
   for(const key of ['requests','bookings','vehicles']) setAccountTabCount(key,null);
-  watchClientPoints(null);
+  watchClientProfile(null);
   stopClientChatWatch();
   stopClientRdvWatch();
   stopClientHistoryWatch();
@@ -7040,8 +7089,8 @@ async function loadClientProfile(user){
     if(GreazEnvironment.local){
       await refreshMemberStatus(GreazContact.profileReady(clientData, user.email) ? 'profile' : undefined);
       if(!current()) return false;
-      watchClientPoints(user);
     }
+    watchClientProfile(user);
     clientProfileState = 'ready';
     setAccountTabCount('vehicles',clientData.vehicles?.length || 0);
     updateNavAccount();
@@ -7665,7 +7714,7 @@ async function saveVehicleMileage(event,id){
     updateMaintenanceAlertBadge();
   }
   try {
-    const update = await GreazVehicles.updateMileage(db,session.user.uid,id,km.value,date.value,today,vehicle);
+    const update = await GreazVehicles.updateMileage(db,session.user.uid,id,km.value,date.value,today,form.originalReading || vehicle);
     if(!isClientSession(session)) return;
     const saved = GreazVehicles.find(update.vehicles,id);
     if(!saved) return;
@@ -7704,14 +7753,7 @@ function renderAccount(){
   var vehicles = clientData.vehicles||[];
   setAccountTabCount('vehicles',vehicles.length);
 
-  var vehHtml = vehicles.length
-    ? vehicles.map(renderVehicleCard).join('')
-    : '<div class="acc-empty">'
-        +'<div class="acc-empty-ic">🚗</div>'
-        +'<div class="acc-empty-t">Aucun véhicule enregistré</div>'
-        +'<div class="acc-empty-d">Ajoute ton char pour remplir tes demandes en 2 clics la prochaine fois.</div>'
-        +'<button class="acc-empty-btn" onclick="openVehicleForm()">+ Ajouter mon véhicule</button>'
-        +'</div>';
+  var vehHtml = vehicleListHtml(vehicles);
   var vehClaimLinkHtml = '<button type="button" class="acc-claim-link" onclick="openClaimTransferForm()">🔑 T\'as reçu un véhicule ? Entrer un code de transfert →</button>';
 
   document.getElementById('account-body').innerHTML =
@@ -8838,16 +8880,16 @@ function markAccountSectionStale(kind){
 function refreshVisibleAccountReads(kind){
   if(!clientData || document.getElementById('account-page').hidden || document.getElementById('account-body').hidden) return;
   const visible = id => document.getElementById(id)?.getClientRects().length;
-  const activityList = document.getElementById('account-activity-list');
+  const preserveList = el => el.querySelector('form, details[open], [data-expanded-pages], :focus-within');
   if((!kind || kind === 'requests') && visible('acc-demandes')){
-    if(!activityList) loadClientDemandes();
+    if(!preserveList(document.getElementById('acc-demandes'))) loadClientDemandes();
     else if(kind) markAccountReadStale(document.getElementById('acc-demandes'),'Tes demandes ont pu changer. Actualise la liste pour voir les dernières mises à jour.');
   }
-  if((!kind || kind === 'appointments') && visible('acc-rdvs')){
+  if((!kind || kind === 'appointments') && (visible('acc-rdvs') || visible('dashboard-next-booking'))){
     const appointments = document.getElementById('acc-rdvs');
     if(appointments.querySelector('form')){
       markAccountReadStale(appointments,'Les rendez-vous ont pu changer. Termine ta modification avant d’actualiser la liste.');
-    } else if(activityList){
+    } else if(preserveList(appointments)){
       if(kind) markAccountReadStale(appointments,'Tes rendez-vous ont pu changer. Actualise la liste pour voir les dernières mises à jour.');
     } else loadClientRdvs();
   }
@@ -8858,7 +8900,14 @@ function refreshVisibleAccountReads(kind){
       if(panel.getClientRects().length) loadClientServiceHistory(panel.id,panel.dataset.historyVehicle);
     }
   }
-  if(!kind && visible('exp-list')) loadClientExpenses();
+  if(!kind || kind === 'expenses'){
+    if(visible('space-expenses')) GreazSpace.refreshExpenses();
+    if(visible('exp-list')){
+      const list = document.getElementById('exp-list');
+      if(list.hasAttribute('data-expanded-pages') || preserveList(list)) markAccountReadStale(list,'Tes dépenses ont changé. Actualise la liste pour voir les dernières mises à jour.');
+      else loadClientExpenses();
+    }
+  }
 }
 
 window.addEventListener('offline',() => {
@@ -8871,13 +8920,14 @@ window.addEventListener('offline',() => {
 });
 window.addEventListener('online',() => {
   if(!clientData) return;
+  watchClientProfile(clientUser);
   watchClientRdvBadge();
   watchClientHistoryBadge();
   refreshVisibleAccountReads();
 });
 document.addEventListener('visibilitychange',() => {
   if(document.visibilityState !== 'visible' || !navigator.onLine || !clientData) return;
-  if(greazRoute() === 'mes-demandes') refreshVisibleAccountReads('requests');
+  if(['mon-espace','mes-demandes'].includes(greazRoute())) refreshVisibleAccountReads('requests');
   if(greazRoute() === 'mes-rendez-vous') refreshVisibleAccountReads('appointments');
 });
 
@@ -8893,7 +8943,9 @@ function watchClientRdvBadge(){
   _rdvBadgeFirstSnap = true;
   let cached = false;
   const today = GreazCivilDate.today();
-  _clientRdvUnsub = db.collection('appointments').where('client_uid','==',session.user.uid)
+  const owner = GreazEnvironment.local ? session.user.uid : clientData?.email;
+  if(!owner) return;
+  _clientRdvUnsub = db.collection('appointments').where(GreazEnvironment.local ? 'client_uid' : 'client_email','==',owner)
     .where('date','>=',today).orderBy('date').limit(40)
     .onSnapshot({ includeMetadataChanges:true },function(snap){
       if(!isClientSession(session) || snap.metadata?.hasPendingWrites) return;
@@ -9129,7 +9181,10 @@ function mountAccountPages({ container, session, sources, loadingLabel, failedLa
       addPageControl(controls,'Réessayer',() => load(failed));
     }
     const more = streams.filter(stream => stream.next && !stream.failed);
-    if(!preview && more.length) addPageControl(controls,moreLabel,() => load(more));
+    if(!preview && more.length) addPageControl(controls,moreLabel,() => {
+      content.dataset.expandedPages = '';
+      return load(more);
+    });
     if(!preview && !failed.length) addPageControl(controls,'Actualiser la liste',refresh);
   }
 
@@ -10577,6 +10632,7 @@ async function loadClientExpenses(categoryOnly = false){
   const state = { ..._expState };
   const query = expenseQuery(session.user.uid,state,true);
   _clientExpenses = [];
+  delete el.dataset.expandedPages;
   el.replaceChildren();
   accountReadNotice(el,'Chargement des dépenses…');
   const totalsActive = () => totals.isConnected && isClientSession(session) &&
@@ -10609,6 +10665,7 @@ async function loadClientExpenses(categoryOnly = false){
     _clientExpenses.push(...page.docs.map(doc => ({ ...doc.data(), id:doc.id })));
     renderExpenseList(_clientExpenses);
     if(page.next) addPageControl(el,'Afficher plus de dépenses',async () => {
+      el.dataset.expandedPages = '';
       const next = await accountFirestorePage(query,page.next);
       if(active()) append(next);
     });

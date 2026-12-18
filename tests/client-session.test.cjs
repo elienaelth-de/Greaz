@@ -21,7 +21,7 @@ function harness() {
     if (!nodes.has(id)) {
       const classes = new Set();
       nodes.set(id, {
-        textContent: '', value: '', style: {}, isConnected: true,
+        textContent: '', value: '', style: {}, dataset: {}, isConnected: true,
         replaceChildren() { this.textContent = ''; },
         classList: { add: k => classes.add(k), remove: k => classes.delete(k), contains: k => classes.has(k),
           toggle: (k, on) => on ? classes.add(k) : classes.delete(k) }
@@ -50,7 +50,7 @@ function harness() {
     GreazAccess: { close() {} },
     localStorage: { removeItem() {} }, signupDraft: { clear() {} },
     clearClientMapContext() {}, clearClientPriceCheck() {}, clearClientPushSubscription: () => stops.push('push'),
-    watchClientPoints: () => stops.push('points'), stopClientChatWatch: () => stops.push('chat'),
+    watchClientProfile: () => stops.push('points'), stopClientChatWatch: () => stops.push('chat'),
     stopClientRdvWatch: () => stops.push('rdv'), stopClientHistoryWatch: () => stops.push('history'),
     closeChatDrawer() {}, stopGasSlideshow: () => stops.push('gas'), stopEvSlideshow: () => stops.push('ev'),
     clearClientNotifBadge() {}, ccStopMic() {}, resetLegacyRequestForm() {}, bindLegacyDraftScope() {},
@@ -189,4 +189,40 @@ test('an expired session preserves the notification and a different account open
   h.observer(h.B);
   for (let i = 0; i < 40 && !h.navigation.length; i++) await new Promise(resolve => setTimeout(resolve,5));
   assert.deepEqual(h.navigation,['mon-espace']);
+});
+
+test('profile and recent record listeners refresh the active account and unsubscribe together', () => {
+  const watches = new Map(), changes = [];
+  const user = {uid:'owner'};
+  let current = true, stops = 0;
+  const scope = vm.createContext({
+    GreazEnvironment:{local:false}, clientData:{points:1},
+    captureClientSession:()=>({user}), isClientSession:()=>current,
+    document:{getElementById:()=>null},
+    syncProfileVehicles:rows=>changes.push(rows[0].km),
+    refreshVisibleAccountReads:kind=>changes.push(kind),
+    db:{collection(name){ return {
+      doc(uid){assert.equal(uid,user.uid);return this;},
+      where(key,op,uid){assert.deepEqual([key,op,uid],['client_uid','==',user.uid]);return this;},
+      orderBy(){return this;},limit(n){assert.equal(n,20);return this;},
+      onSnapshot(options,send){assert.ok(!watches.has(name));watches.set(name,send);return ()=>stops++;}
+    };}}
+  });
+  vm.runInContext(section('var stopClientProfileWatch','function setClientIdentity'),scope);
+  scope.watchClientProfile(user);
+  scope.watchClientProfile(user);
+  const snapshot = {metadata:{},exists:true,data:()=>({vehicles:[{km:123}],points:1}),docChanges:()=>[{}]};
+  const profile = watches.get('clients');
+  profile({...snapshot,metadata:{hasPendingWrites:true}});
+  profile({...snapshot,metadata:{fromCache:true}});
+  for(const name of ['leads','expenses']){
+    watches.get(name)(snapshot);
+    watches.get(name)(snapshot);
+  }
+  profile(snapshot);
+  current = false;
+  scope.watchClientProfile(null);
+  for(const send of watches.values()) send(snapshot);
+  assert.equal(stops,3);
+  assert.deepEqual(changes,['requests','expenses',123]);
 });

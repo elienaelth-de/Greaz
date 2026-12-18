@@ -331,6 +331,7 @@
       }).join('') || '<p>Aucune facture pour cette période.</p>');
       recent.insertAdjacentHTML('beforeend',`<div class="space-actions">${link('factures','Voir tout →')}<button onclick="openReceiptCapture('expenses')" aria-label="Ajouter une facture" title="Ajouter une facture">${icon('plus')}</button></div>`);
     }
+    $('space-expenses').updateRecords = rows => { records = rows; update(); };
     box.onchange = update;
     update();
   }
@@ -348,7 +349,7 @@
     const box = $('space-car');
     if(!box) return;
     car(profile,v);
-    value(v);
+    value(v,Number($('space-value')?.querySelector('select')?.value) || 12);
     const session = captureClientSession();
     const active = () => box.isConnected && isClientSession(session) && profile.vehicles?.[0] === v;
     if(!v || !GreazVehicles.hasId(v)) return service(null,[]);
@@ -364,6 +365,21 @@
       +'<small>'+(profile.vehicles?.length || 0)+' / '+GreazVehicles.vehicleLimit(profile)+' véhicule(s)</small>'
       +(GreazVehicles.vehicleLimit(profile) === 1 ? '<div class="plan-offer"><b>Un véhicule par compte</b><small>Besoin de gérer plus d’une auto ?</small>'+link('abonnement','Voir les plans')+'</div>' : ''));
   }
+  let expenseVersion = 0;
+  function refreshExpenses(){
+    const panel = $('space-expenses');
+    const session = captureClientSession();
+    if(!panel || !session.user) return;
+    const version = ++expenseVersion;
+    const active = () => panel.isConnected && version === expenseVersion && isClientSession(session);
+    const year = Number(GreazCivilDate.today().slice(0,4));
+    const query = db.collection('expenses').where('client_uid','==',session.user.uid).where('date','>=',(year-1)+'-01-01').orderBy('date','desc');
+    readFirestorePages(query,active).then(rows => { if(!active()) return;
+      if(panel.updateRecords) panel.updateRecords(rows);
+      else invoices(rows,year); }).catch(() => {
+      if(active() && !panel.updateRecords){ content('breakdown','Répartition indisponible.'); content('expenses','Dépenses indisponibles. '+link('factures','Réessayer')); content('recent',link('factures','Ouvrir mes factures')); }
+    });
+  }
   function mount(profile){
     syncCheckin(greazRoute());
     const session = captureClientSession();
@@ -378,11 +394,7 @@
     $('dashboard-next-booking').insertAdjacentHTML('beforebegin','<div class="space-greeting"><h2>Bonjour '+esc(profile.prenom)+' 👋</h2>Voici l’état de ton véhicule et les prochaines étapes.'+(demo ? '<span class="demo-label">Démo</span>' : '')+'</div>');
     refreshVehicle(profile);
     subscription(profile);
-    const year = Number(GreazCivilDate.today().slice(0,4));
-    const query = db.collection('expenses').where('client_uid','==',session.user.uid).where('date','>=',(year-1)+'-01-01').orderBy('date','desc');
-    readFirestorePages(query,active).then(rows => { if(active()) invoices(rows,year); }).catch(() => {
-      if(active()){ content('breakdown','Répartition indisponible.'); content('expenses','Dépenses indisponibles. '+link('factures','Réessayer')); content('recent',link('factures','Ouvrir mes factures')); }
-    });
+    refreshExpenses();
     $('space-expenses').querySelector('h2').insertAdjacentHTML('beforeend',link('factures','Voir tout '+icon('chevron')));
     const provider = demo ? async () => profile.demo_energy : async () => (await db.collection('settings').doc('market_prices').get()).data();
     provider().then(data => { if(active()) carousel(D.energySlides(data || {},profile.vehicles?.[0]?.fuel),demo); })
@@ -429,6 +441,6 @@
     } catch { if(isClientSession(session)) toast('Pièce jointe indisponible.','err'); }
   });
 
-  window.GreazSpace = { notify, subscription, uploadLocal, mount, refreshVehicle, ledger, route };
+  window.GreazSpace = { notify, subscription, uploadLocal, mount, refreshVehicle, refreshExpenses, ledger, route };
   route(greazRoute());
 })();
