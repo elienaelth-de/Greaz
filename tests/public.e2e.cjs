@@ -28,7 +28,8 @@ async function run(){
     assert.equal(await page.locator('.dl-card.recommended').getAttribute('data-device'),'desktop');
     await page.waitForTimeout(800);
     console.log('local Chrome',await page.evaluate(()=>({...window.vitals,resources:performance.getEntriesByType('resource').length,bytes:performance.getEntriesByType('resource').reduce((n,r)=>n+r.transferSize,0)})));
-    for(const width of [1440,390,360,430,768,1024,1280,1920,2560]){
+    const login = page.locator('.gp-nav').getByRole('link',{name:'Se connecter'});
+    for(const width of [1440,390,320,360,430,481,768,1024,1280,1920,2560]){
       await page.setViewportSize({width,height:width<=430?844:1000});
       await page.evaluate(()=>Promise.all([...document.querySelectorAll('.gp-home img')].map(i=>i.decode())));
       const issues=await page.evaluate(()=>{
@@ -39,6 +40,8 @@ async function run(){
         return bad;
       });
       assert.deepEqual(issues,[],width+' overflow '+issues);
+      const bounds = await login.boundingBox();
+      assert.ok(bounds && bounds.x >= 0 && bounds.x + bounds.width <= width && bounds.height >= 44,'visible login at '+width);
       await page.screenshot({path:dir+'/guest-'+width+'.png',fullPage:true});
       if([390,1440,768,1920,2560].includes(width)) await page.screenshot({path:dir+'/top-'+width+'.png'});
       console.log(width,'OK');
@@ -77,6 +80,9 @@ async function run(){
     await page.waitForSelector('#terms-overlay.open');
     await page.keyboard.press('Escape');
     await page.setViewportSize({width:390,height:844});
+    await login.click();
+    await page.waitForSelector('#auth-login-form');
+    await page.click('nav .logo');
     await page.click('#gp-toggle');
     await page.waitForSelector('#gp-menu[open]');
     await page.keyboard.press('Escape');

@@ -127,7 +127,7 @@ body[data-space=carte] #home-page>#annuaire{padding-top:95px}
 .gp-footer p,.gp-footer :is(button,a):not(.logo){color:#465775;font-size:.85rem;text-align:left}
 .gp-footer a:hover,.gp-footer button:hover{text-decoration:underline}
 @media(max-width:1150px){
-  .gp-links,.gp-nav .gp-auth{display:none}
+  .gp-links,.gp-nav .gp-auth [data-signup]{display:none}
   .gp-nav{justify-content:flex-end;font-size:15px}
   .gp #gp-toggle{display:grid;place-items:center;width:44px;height:44px;font-size:21px}
   .gp-shortcuts a{flex-direction:column;text-align:center}
@@ -158,6 +158,7 @@ body[data-space=carte] #home-page>#annuaire{padding-top:95px}
   body:not(.auth-signed-in)>nav:first-of-type{height:60px;padding:0 14px}
   body:not(.auth-signed-in) .logo{font-size:29px}
   .gp-nav{gap:5px;font-size:13px}
+  .gp-nav .gp-auth .gp-outline{gap:5px;padding-inline:10px}
   .gp-home{padding-top:60px}
   .gp-wrap{width:92%}
   .gp-hero{background:#052858}
@@ -271,3 +272,11 @@ body:not(.auth-signed-in):not(.greaz-account-route) .firebase-emulator-warning{p
 .gp-nav .gp-install svg{flex:none}
 #dl-app p[hidden]{display:none}
 .gp-nav #gp-toggle{flex:none}
+
+@media(max-width:480px){
+  .gp-nav .gp-install{width:44px;flex:none;font-size:16px}
+  .gp-nav .gp-install span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+}
+@media(max-width:359px){
+  .gp-nav .gp-install{display:none}
+}
