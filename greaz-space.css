@@ -340,7 +340,6 @@ body:not([data-space=mon-espace]) .space-intro{display:none}
   .car-meta button{height:23px;width:28px}
   .car-meta small{font-size:11px}
   .space-card h2{font-size:1.04em}
-  #space-maintenance .space-content>.space-row,#space-maintenance progress{display:none}
   .service-tasks{background:none;padding:0 4px}
   #space-maintenance .space-content{gap:4px}
   #space-maintenance h2{margin-bottom:6px}

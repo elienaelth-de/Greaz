@@ -33,6 +33,12 @@ async function run(){
         await page.setViewportSize({width,height:width<500?844:width===1672?941:1000});
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth-innerWidth);
         assert.equal(overflow,0,type+' overflow at '+width);
+        const maintenance = page.locator('#space-maintenance');
+        assert.ok(await maintenance.getByRole('progressbar').isVisible(), 'maintenance progress at '+width);
+        const labels = maintenance.locator('.space-row b');
+        for(const label of [labels.first(),labels.last()]) assert.ok(await label.isVisible());
+        assert.deepEqual((await labels.allTextContents()).map(s=>s.replace(/\s/g,'')),
+          electric ? ['126413km','130000km'] : ['84250km','90000km']);
         if(width <= 430){
           const reminder = page.locator('#dashboard-next-booking');
           await reminder.waitFor({state:'visible'});
