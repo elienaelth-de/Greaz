@@ -25,7 +25,7 @@
 <script defer src="greaz-short-request.js?v=23"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Greaz — La mécanique, réinventée</title>
+<title>Greaz — Ton compagnon automobile au Québec</title>
 
 <!-- ═══ FAVICON GREAZ (icône d'onglet) ═══
      SVG intégré : le "G" blanc sur une pastille bleue arrondie.
@@ -44,11 +44,17 @@
 <meta name="apple-mobile-web-app-title" content="Greaz">
 
 <!-- ═══ APERÇU AU PARTAGE (SMS, Messenger, Facebook) ═══ -->
-<meta property="og:title" content="Greaz — La mécanique, sans mauvaise surprise">
-<meta property="og:description" content="Décris ton besoin et suis ta demande de soumission avec Greaz.">
+<meta name="description" content="Gère ton auto avec Greaz : entretien, rendez-vous, factures, dépenses, valeur du véhicule, prix de l’essence et bornes de recharge.">
+<link rel="canonical" href="https://greaz.inno-iot.ca/">
+<meta property="og:title" content="Greaz — Ton compagnon automobile au Québec">
+<meta property="og:description" content="Gère ton auto, tes entretiens et tes dépenses. Trouve un garage et explore les prix de l’énergie au Québec.">
 <meta property="og:type" content="website">
-<meta name="description" content="Greaz — L'Uber de la mécanique express au Québec. Trouve un mécanicien ou un garage certifié, prix transparents, réservation en ligne.">
-
+<meta property="og:locale" content="fr_CA">
+<meta property="og:url" content="https://greaz.inno-iot.ca/">
+<meta property="og:image" content="https://greaz.inno-iot.ca/greaz-share.jpg">
+<meta property="og:image:alt" content="Auto électrique sur la route devant le Vieux-Québec">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Greaz","url":"https://greaz.inno-iot.ca/","inLanguage":"fr-CA","applicationCategory":"LifestyleApplication","operatingSystem":"Web"}</script>
+<script>if(location.hostname!=='greaz.inno-iot.ca'){const tag=document.createElement('meta');tag.name='robots';tag.content='noindex,nofollow';document.head.append(tag);}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Instrument+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
@@ -1993,11 +1999,18 @@ a.account-preview-row:hover{color:var(--blue2);text-decoration:underline}
 </style>
 <link rel="stylesheet" href="greaz-space.css?v=9">
 <script defer src="greaz-space.js?v=5"></script>
+<link rel="stylesheet" href="greaz-public.css?v=1">
+<script defer src="greaz-public.js?v=1"></script>
 </head>
 <body class="auth-pending">
 
 <nav aria-label="Navigation principale">
   <a class="logo" href="#accueil" data-greaz-route="accueil" aria-label="Greaz, accueil" style="text-decoration:none">Gre<span>az</span></a>
+  <div class="gp gp-nav">
+    <div class="gp-links"><a class="" href="#accueil" data-greaz-route="accueil">Accueil</a><a class="" href="#fonctionnalites" data-jump="fonctionnalites">Fonctionnalités</a><a class="" href="#carte" data-greaz-route="carte">Carte</a><a class="" href="#abonnements" data-jump="abonnements">Abonnements</a><a class="" href="#entreprises" data-jump="entreprises">Entreprises</a><details id="gp-resources"><summary>Ressources<i data-glyph="chevron" aria-hidden="true"></i></summary><div><a class="" href="#soumission" data-greaz-route="soumission">Demander une soumission</a><a href="greaz-entretien.html">Plan d’entretien</a><a class="" href="#prix" data-greaz-route="prix">Vérifier un prix</a><button id="home-quick-estimate" onclick="lpTryShow()">Estimation rapide</button><a class="" href="#questions" data-jump="questions">Questions fréquentes</a><a href="mailto:contact@greaz.ca">Contact</a></div></details></div>
+    <a class="gp-install" href="#dl-app" data-jump="dl-app"><i data-glyph="download" aria-hidden="true"></i><span>Installer Greaz</span></a><div class="gp-auth"><a class="gp-outline" href="#mon-espace" data-greaz-route="mon-espace"><i data-glyph="user" aria-hidden="true"></i>Se connecter</a><button class="gp-primary" data-signup>Créer un compte</button></div>
+    <button id="gp-toggle" aria-label="Menu" aria-haspopup="dialog" aria-controls="gp-menu"><i data-glyph="menu" aria-hidden="true"></i></button>
+  </div>
   <div class="nav-links">
     <a class="nav-link" href="#carte" data-greaz-route="carte">Carte</a>
     <a class="nav-link" href="#soumission" data-greaz-route="soumission" id="nav-request" aria-controls="short-request" aria-expanded="false" hidden>Demander une soumission</a>
@@ -2069,7 +2082,7 @@ a.account-preview-row:hover{color:var(--blue2);text-decoration:underline}
 </dialog>
 <span id="chat-announcement" class="chat-announcement" role="status"></span>
 <main class="auth-startup" aria-labelledby="auth-startup-title">
-  <h1 id="auth-startup-title">Greaz</h1>
+  <h2 id="auth-startup-title">Greaz</h2>
   <p id="auth-startup-message" role="status">Vérification de ta session…</p>
   <button type="button" class="signup-link" id="auth-startup-retry" onclick="location.reload()" hidden>Réessayer</button>
 </main>
@@ -2080,40 +2093,105 @@ a.account-preview-row:hover{color:var(--blue2);text-decoration:underline}
     document.getElementById('auth-startup-retry').hidden = false;
   }, 6500);
 </script>
+<dialog id="gp-menu" class="gp" aria-label="Navigation">
+  <form method="dialog"><b>Menu</b><button aria-label="Fermer">×</button></form>
+  <a class="" href="#accueil" data-greaz-route="accueil">Accueil</a><a class="" href="#fonctionnalites" data-jump="fonctionnalites">Fonctionnalités</a><a class="" href="#carte" data-greaz-route="carte">Carte</a><a class="" href="#abonnements" data-jump="abonnements">Abonnements</a><a class="" href="#entreprises" data-jump="entreprises">Entreprises</a><a class="gp-install" href="#dl-app" data-jump="dl-app"><i data-glyph="download" aria-hidden="true"></i><span>Installer Greaz</span></a><details><summary>Ressources <i data-glyph="chevron" aria-hidden="true"></i></summary><a class="" href="#soumission" data-greaz-route="soumission">Demander une soumission</a><a href="greaz-entretien.html">Plan d’entretien</a><a class="" href="#prix" data-greaz-route="prix">Vérifier un prix</a><button onclick="lpTryShow()">Estimation rapide</button><a class="" href="#questions" data-jump="questions">Questions fréquentes</a><a href="mailto:contact@greaz.ca">Contact</a></details><a class="gp-outline" href="#mon-espace" data-greaz-route="mon-espace"><i data-glyph="user" aria-hidden="true"></i>Se connecter</a><button class="gp-primary" data-signup>Créer un compte</button>
+</dialog>
 <main id="home-page">
+<div class="gp gp-home" id="hero-marketing">
+<section class="gp-hero">
+  <picture><source media="(max-width:740px)" srcset="greaz-quebec-mobile.webp"><img fetchpriority="high" width="2172" height="724" src="greaz-quebec.webp" alt="Auto électrique devant le château Frontenac à Québec"></picture>
+  <div class="gp-wrap">
+    <div class="gp-copy">
+      <p class="gp-kicker">Ton compagnon automobile au Québec</p>
+      <h1>Ton auto. Moins de soucis.<br><span>Plus d’économies.</span></h1>
+      <p>Entretien, rendez-vous, suivi des dépenses, valeur de ton véhicule, prix de l’essence et bornes de recharge — tout au même endroit.</p>
+      <div class="gp-actions"><button class="gp-primary" data-signup><i data-glyph="user" aria-hidden="true"></i>Créer mon compte<i data-glyph="arrow" aria-hidden="true"></i></button><a class="gp-light" href="#fonctionnalites" data-jump="fonctionnalites"><i data-glyph="compass" aria-hidden="true"></i>Découvrir Greaz</a></div>
+      <ul class="gp-benefits"><li><i data-glyph="check" aria-hidden="true"></i>Simple et rapide</li><li><i data-glyph="check" aria-hidden="true"></i>Pensé pour le Québec</li><li><i data-glyph="check" aria-hidden="true"></i>Essence et électrique</li></ul>
+    </div>
+    <section id="gp-energy" aria-label="Prix de l’énergie au Québec" aria-roledescription="carrousel">
+      <div id="gp-rates"><a class="" href="#carte" data-greaz-route="carte"><i data-glyph="bolt" aria-hidden="true"></i>Recharge</a><a class="" href="#carte" data-greaz-route="carte"><i data-glyph="fuel" aria-hidden="true"></i>Essence</a></div>
+      <div id="gp-controls" hidden><button aria-label="Prix précédents"><i data-glyph="chevron" aria-hidden="true"></i></button><div></div><button aria-label="Prix suivants"><i data-glyph="chevron" aria-hidden="true"></i></button><button aria-label="Pause"><i data-glyph="pause" aria-hidden="true"></i></button></div>
+    </section>
+  </div>
+</section>
+<div class="gp-wrap">
+  <div class="gp-shortcuts"><a class="" href="#soumission" data-greaz-route="soumission"><i data-glyph="calendar" aria-hidden="true"></i><span>Rendez-vous en ligne</span></a><a href="greaz-entretien.html"><i data-glyph="tool" aria-hidden="true"></i><span>Entretien et suivi</span></a><a class="" href="#evaluation" data-greaz-route="evaluation"><i data-glyph="bars" aria-hidden="true"></i><span>Valeur de ton auto</span></a><a class="" href="#mon-espace" data-greaz-route="mon-espace"><i data-glyph="wallet" aria-hidden="true"></i><span>Factures et dépenses</span></a><a class="" href="#recompenses" data-greaz-route="recompenses"><i data-glyph="coins" aria-hidden="true"></i><span>Points et récompenses</span></a><a class="" href="#carte" data-greaz-route="carte"><i data-glyph="pin" aria-hidden="true"></i><span>Carte interactive</span></a><a class="" href="#dl-app" data-jump="dl-app"><i data-glyph="phone" aria-hidden="true"></i><span>Installer Greaz</span></a></div>
+  <section id="fonctionnalites" class="gp-product">
+    <div><span class="gp-tag">Une solution complète</span><h2>Tout pour gérer ton auto.</h2>
+      <p>Retrouve les informations de ton véhicule, anticipe tes entretiens et garde le contrôle de tes dépenses.</p>
+      <ul><li><i data-glyph="check" aria-hidden="true"></i>Suivi d’entretien selon ton kilométrage</li><li><i data-glyph="check" aria-hidden="true"></i>Prise de rendez-vous chez les garages</li><li><i data-glyph="check" aria-hidden="true"></i>Prix de l’essence et bornes de recharge</li><li><i data-glyph="check" aria-hidden="true"></i>Suivi des factures et des dépenses</li><li><i data-glyph="check" aria-hidden="true"></i>Estimation de la valeur de ton auto</li><li><i data-glyph="check" aria-hidden="true"></i>Points pour les rendez-vous admissibles confirmés</li></ul>
+      <a class="gp-link" href="#comment" data-jump="comment">Découvrir les fonctionnalités <i data-glyph="arrow" aria-hidden="true"></i></a>
+    </div>
+    <figure>
+      <div class="gp-laptop"><img src="greaz-preview.webp" width="1672" height="941" alt="Tableau de bord Greaz avec entretien, valeur, points, factures et dépenses de la Mustang Mach-E de démonstration"></div>
+      <div class="gp-phone"><img loading="lazy" src="greaz-preview-mobile.webp" width="390" height="844" alt="Sur téléphone, kilométrage, énergie, rendez-vous et navigation Greaz"></div>
+      <figcaption>Compte de démonstration · Données illustratives</figcaption>
+    </figure>
+  </section>
+  <div class="gp-tools">
+    <section class="gp-map">
+      <h2><i data-glyph="pin" aria-hidden="true"></i>Trouve ce dont ton auto a besoin, près de chez toi.</h2>
+      <p>Explore les garages, consulte les prix de l’essence et repère les bornes de recharge autour de toi.</p>
+      <div class="gp-categories"><button data-kind="garage" aria-pressed="true"><i data-glyph="tool" aria-hidden="true"></i>Garages</button><button data-kind="gas" aria-pressed="false"><i data-glyph="fuel" aria-hidden="true"></i>Stations-service</button><button data-kind="ev" aria-pressed="false"><i data-glyph="bolt" aria-hidden="true"></i>Bornes de recharge</button></div>
+      <form id="gp-location"><input type="search" aria-label="Ville ou code postal" placeholder="Ville ou code postal" list="gp-cities"><datalist id="gp-cities"><option>Laval</option><option>Québec</option><option>Montréal</option><option>Lévis</option></datalist><button type="button" aria-label="Ma position" id="gp-gps"><i data-glyph="compass" aria-hidden="true"></i></button><button class="gp-primary">Ouvrir la carte <i data-glyph="arrow" aria-hidden="true"></i></button></form>
+      <p id="gp-location-status" role="status"></p>
+    </section>
+    <section class="dl-app-section" id="dl-app" aria-labelledby="install-heading">
+  <h2 id="install-heading">Installe Greaz sur ton appareil</h2>
+  <p>Accède à Greaz en un tap depuis ton écran d’accueil. Choisis ton appareil ci-dessous.</p>
+  <p id="install-state" role="status"></p>
+  <div class="dl-grid">
+    <button class="dl-card" data-device="android" id="dl-card-android">
+      <span class="dl-badge" hidden>Ton appareil</span>
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M7 2h10q2 0 2 2v16q0 2-2 2H7q-2 0-2-2V4q0-2 2-2M10 19h4"/></svg>
+      <b>Android</b><span class="dl-s">Installer l’application</span>
+    </button>
+    <button class="dl-card" data-device="iphone" id="dl-card-iphone">
+      <span class="dl-badge" hidden>Ton appareil</span>
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2h8q3 0 3 3v14q0 3-3 3H8q-3 0-3-3V5q0-3 3-3M10 4h4M11 19h2"/></svg>
+      <b>iPhone</b><span class="dl-s">Ajouter à l’écran d’accueil</span>
+    </button>
+    <button class="dl-card" data-device="desktop" id="dl-card-desktop">
+      <span class="dl-badge" hidden>Ton appareil</span>
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v12H4zM2 20h20"/></svg>
+      <b>Ordinateur</b><span class="dl-s">Installer l’application</span>
+    </button>
+  </div>
+</section>
+  </div>
+  <section id="comment"><h2>Comment ça marche ?</h2><div class="gp-steps">
+    <div><i data-glyph="user" aria-hidden="true"></i><h3>Crée ton compte</h3><p>Inscris-toi et découvre ton espace Greaz.</p></div>
+    <div><i data-glyph="car" aria-hidden="true"></i><h3>Ajoute ton auto</h3><p>Indique sa marque, son modèle, son année et son kilométrage.</p></div>
+    <div><i data-glyph="tool" aria-hidden="true"></i><h3>Prends soin de ton auto</h3><p>Suis tes entretiens, prends rendez-vous et garde le contrôle de tes dépenses.</p></div>
+  </div></section>
+  <section id="abonnements" class="gp-band"><i data-glyph="crown" aria-hidden="true"></i><div><h2>Un abonnement adapté à ton auto.</h2>
+    <p>Greaz Collection · <b id="gp-price"></b> par mois. Conciergerie, aide à la prise de rendez-vous et rappels d’entretien.</p>
+    <p>Une auto active avec le forfait standard. Pour en ajouter, il te faut un forfait supérieur admissible. Les travaux sont à ta charge.</p></div>
+    <button class="gp-primary" onclick="goToSubscribe()">Voir les abonnements <i data-glyph="arrow" aria-hidden="true"></i></button></section>
+  <section id="entreprises" class="gp-band"><i data-glyph="tool" aria-hidden="true"></i><div><h2>Tu gères un garage ?</h2><p>Découvre comment Greaz peut t’aider à rejoindre de nouveaux automobilistes et à gérer tes rendez-vous.</p></div><a class="gp-outline" href="mailto:contact@greaz.ca?subject=Devenir%20partenaire">Devenir partenaire <i data-glyph="arrow" aria-hidden="true"></i></a></section>
+  <section id="questions"><h2>Questions fréquentes</h2>
+    <details><summary>C’est quoi Greaz ?</summary><p>Un compagnon automobile pour gérer tes entretiens, tes rendez-vous et tes dépenses au Québec.</p></details>
+    <details><summary>Comment installer Greaz sur mon téléphone ?</summary><p><a class="" href="#dl-app" data-jump="dl-app">Choisis ton appareil</a> et suis les étapes. Greaz est une application web installable, sans boutique d’applications.</p></details>
+    <details><summary>Est-ce que Greaz fonctionne sur iPhone et iPad ?</summary><p>Oui. Dans Safari, touche Partager, puis « Sur l’écran d’accueil » et Ajouter.</p></details>
+    <details><summary>Et sur Android ?</summary><p>Oui. Dans Chrome, ouvre le menu et choisis « Installer l’application » ou « Ajouter à l’écran d’accueil ».</p></details>
+    <details><summary>Puis-je utiliser Greaz sur mon ordinateur ?</summary><p>Oui, directement dans ton navigateur. Certains navigateurs permettent aussi l’installation.</p></details>
+    <details><summary>Puis-je ajouter plusieurs véhicules ?</summary><p>Le forfait standard permet une auto active. Les véhicules supplémentaires nécessitent un forfait supérieur admissible.</p></details>
+    <details><summary>Comment fonctionnent les points Greaz ?</summary><p>Tu reçois des points uniquement pour les rendez-vous admissibles confirmés. En cas d’annulation, ces points sont retirés.</p></details>
+    <details><summary>Puis-je ajouter une facture d’un autre garage ?</summary><p>Oui, dans Factures et dépenses, tu peux saisir le nom du garage, la date et le montant, puis joindre ton reçu.</p></details>
+    <details><summary>Et pour mon auto électrique ?</summary><p>Le suivi tient compte de la motorisation. Tu peux aussi repérer des bornes de recharge.</p></details>
+    <details><summary>Puis-je consulter la carte sans créer de compte ?</summary><p>Oui. <a class="" href="#carte" data-greaz-route="carte">Ouvre la carte</a> et cherche ta ville. Le partage de ta position est facultatif.</p></details>
+  </section>
+  <section class="gp-end"><h2>Prêt à prendre soin de ton auto autrement ?</h2><p>Découvre une façon plus simple de gérer ton véhicule, tes entretiens et tes dépenses.</p><div class="gp-actions"><button class="gp-primary" data-signup><i data-glyph="user" aria-hidden="true"></i>Créer mon compte<i data-glyph="arrow" aria-hidden="true"></i></button><a class="gp-install" href="#dl-app" data-jump="dl-app"><i data-glyph="download" aria-hidden="true"></i><span>Installer Greaz</span></a></div></section>
+</div>
+</div>
+
 <section class="hero">
   <div class="hero-bg"></div>
   <div class="hero-overlay"></div>
   <div class="hero-content">
 
-    <div id="hero-marketing">
-    <div class="hero-eyebrow" id="hero-eyebrow">
-      <span class="hero-dot"></span>
-      <span>Québec</span>
-      <span id="hero-directory-count" hidden>· <span class="data" id="hero-count"></span> pros au répertoire</span>
-    </div>
-
-    <h1>
-      <span class="h1-l" style="--d:.08s">Ton auto a un problème&nbsp;?</span>
-      <span class="h1-l" style="--d:.16s">On s'occupe <span class="hl">de tout.</span></span>
-    </h1>
-
-    <p class="hero-sub">Décris-nous ce qui se passe. On trouve le bon garage proche de chez toi, on compare, pis on organise ton rendez-vous.</p>
-    </div>
-
-    <!-- Bouton d'ouverture du formulaire -->
-    <div class="cc-open-wrap" id="cc-open-wrap">
-      <button class="cc-open-btn" aria-controls="cc-form" aria-expanded="false" onclick="ccOpenForm('home', null, null, this)">Décris ton problème <span class="cc-open-arrow">→</span></button>
-      <div class="cc-open-note">Demande une soumission. Un rendez-vous se confirme ensuite.</div>
-    </div>
-    <div class="greaz-quick-links" aria-label="Accès rapides">
-      <a href="#carte" data-greaz-route="carte">Trouver un garage</a>
-      <a href="#carte" data-greaz-route="carte">Demander un rendez-vous</a>
-      <a href="#prix" data-greaz-route="prix">Vérifier un prix</a>
-      <a href="greaz-entretien.html">Plan d’entretien</a>
-      <button type="button" id="home-quick-estimate" onclick="lpTryShow()">Estimation rapide</button>
-    </div>
-
+    <div id="cc-open-wrap" hidden></div>
     <!-- FORMULAIRE CONCIERGERIE (caché au départ) -->
     <div class="cc-form cc-form-hidden" id="cc-form">
       <div style="display:flex;align-items:center;justify-content:flex-end;margin-bottom:-.25rem">
@@ -2338,6 +2416,7 @@ a.account-preview-row:hover{color:var(--blue2);text-decoration:underline}
      remplace la place que prenait la page marketing (voir renderHomeDashboard()). -->
 <section class="annuaire-section cc-map-hidden" id="annuaire">
   <div class="annuaire-header">
+    <div id="hero-directory-count" hidden><span id="hero-count"></span> pros au répertoire</div>
     <div class="section-label">Annuaire Greaz</div>
     <div class="section-title">Trouve ton pro</div>
     <p class="section-sub">Entre ton adresse, choisis ton rayon.<br>Les pros les plus proches apparaissent en premier.</p>
@@ -2419,15 +2498,6 @@ a.account-preview-row:hover{color:var(--blue2);text-decoration:underline}
   </div>
 </section>
 
-<div class="stats-band">
-  <div class="stats-inner reveal">
-    <div class="stat-item"><div class="stat-num blue">Devis</div><div class="stat-label">Décris ton besoin</div></div>
-    <div class="stat-item"><div class="stat-num green">100%</div><div class="stat-label">Mécaniciens certifiés</div></div>
-    <div class="stat-item"><div class="stat-num orange">Suivi</div><div class="stat-label">Consulte l’état de ta demande</div></div>
-  </div>
-</div>
-
-<!-- ═══════════ VÉRIFICATEUR DE PRIX (déplacé en bas) ═══════════ -->
 <section class="verifier-sec" id="verifier">
   <div class="verifier-card">
     <div class="verifier-in">
@@ -2483,28 +2553,7 @@ a.account-preview-row:hover{color:var(--blue2);text-decoration:underline}
   </div>
 </section>
 
-<section class="dl-app-section" id="dl-app" aria-labelledby="install-heading">
-  <h2 id="install-heading">Installe Greaz sur ton appareil</h2>
-  <p>Accède à Greaz en un tap depuis ton écran d’accueil. Choisis ton appareil ci-dessous.</p>
-  <p id="install-state" role="status"></p>
-  <div class="dl-grid">
-    <button class="dl-card" data-device="android" id="dl-card-android">
-      <span class="dl-badge" hidden>Ton appareil</span>
-      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M7 2h10q2 0 2 2v16q0 2-2 2H7q-2 0-2-2V4q0-2 2-2M10 19h4"/></svg>
-      <b>Android</b><span class="dl-s">Installer l’application</span>
-    </button>
-    <button class="dl-card" data-device="iphone" id="dl-card-iphone">
-      <span class="dl-badge" hidden>Ton appareil</span>
-      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2h8q3 0 3 3v14q0 3-3 3H8q-3 0-3-3V5q0-3 3-3M10 4h4M11 19h2"/></svg>
-      <b>iPhone</b><span class="dl-s">Ajouter à l’écran d’accueil</span>
-    </button>
-    <button class="dl-card" data-device="desktop" id="dl-card-desktop">
-      <span class="dl-badge" hidden>Ton appareil</span>
-      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v12H4zM2 20h20"/></svg>
-      <b>Ordinateur</b><span class="dl-s">Installer l’application</span>
-    </button>
-  </div>
-</section>
+
 
 </main>
 <main class="account-page" id="account-page" aria-labelledby="account-title" hidden>
@@ -2546,16 +2595,13 @@ a.account-preview-row:hover{color:var(--blue2);text-decoration:underline}
   <div id="account-body"></div>
   <div id="account-workspace" class="dashboard-workspace" hidden></div>
 </main>
-<footer>
-  <div class="footer-logo">Gre<span>az</span></div>
-  <p style="margin-bottom:.6rem">La plateforme automobile au Québec</p>
-  <p>© 2026 Greaz — Tous droits réservés</p>
-  <p class="footer-legal" style="margin-top:.5rem;font-size:11px">
-    <button type="button" class="signup-link" onclick="openLegalPage('terms')">Conditions d'utilisation</button>
-    <span style="opacity:.5"> · </span>
-    <button type="button" class="signup-link" onclick="openLegalPage('privacy')">Politique de confidentialité</button>
-  </p>
-</footer>
+<footer class="gp gp-footer"><div class="gp-wrap">
+  <div><a class="logo" href="#accueil" data-greaz-route="accueil">Gre<span>az</span></a><p>Ton compagnon automobile au Québec.</p><p>© <span id="gp-year"></span> Greaz</p></div>
+  <div><b>Découvrir</b><a class="" href="#fonctionnalites" data-jump="fonctionnalites">Fonctionnalités</a><a class="" href="#carte" data-greaz-route="carte">Carte interactive</a><a class="" href="#abonnements" data-jump="abonnements">Abonnements</a><a class="" href="#dl-app" data-jump="dl-app">Installer Greaz</a></div>
+  <div><b>Entreprises</b><a class="" href="#entreprises" data-jump="entreprises">Infos pour les garages</a><a href="mailto:contact@greaz.ca?subject=Devenir%20partenaire">Devenir partenaire</a></div>
+  <div><b>Assistance</b><a class="" href="#questions" data-jump="questions">Questions fréquentes</a><a href="mailto:contact@greaz.ca">Contact</a><a class="" href="#soumission" data-greaz-route="soumission">Demander une soumission</a></div>
+  <div><b>Informations légales</b><a class="" href="#confidentialite" data-greaz-route="confidentialite">Politique de confidentialité</a><a class="" href="#conditions" data-greaz-route="conditions">Conditions d’utilisation</a><button onclick="showPolicy()">Conditions d’abonnement</button></div>
+</div></footer>
 
 <!-- FAB : retour rapide à l'annuaire quand on a défilé loin -->
 
