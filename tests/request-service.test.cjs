@@ -189,8 +189,8 @@ test('eligibility uses private server entitlement and atomic free-use ledger', a
   const record = store.get('requests_v1/' + receipt.request.request_id);
   assert.equal(record.eligibility.basis, 'member');
   assert.equal(record.ownership.client_uid, 'member-A');
-  assert.equal(store.get('request_outbox/' + record.request_id).reward.state, 'credited');
-  assert.deepEqual(receipt.request.reward, { points: 10 });
+  assert.equal(store.get('request_outbox/' + record.request_id).reward.state, 'not_applicable');
+  assert.deepEqual(receipt.request.reward, undefined);
   const corrupt = { uid: null, scope: service.scopeFor('guest', 'corrupt-ledger') };
   store.seed(`request_ledgers/${corrupt.scope}`, { free_used: 'not-a-boolean' });
   body.submission_id = randomUUID();
@@ -198,7 +198,7 @@ test('eligibility uses private server entitlement and atomic free-use ledger', a
   assert.equal(store.get(`request_ledgers/${corrupt.scope}`).free_used, 'not-a-boolean');
 });
 
-test('earned submission points preserve the existing balance and cannot be credited twice', async () => {
+test('submissions and retries preserve the existing balance', async () => {
   const { service, store, body, actor } = setup();
   const owner = { uid: 'loyal-member', scope: service.scopeFor('uid', 'loyal-member') };
   store.seed(`request_entitlements/${owner.scope}`, { verified: true, active: true, active_until: '2099-01-01T00:00:00.000Z' });
@@ -206,13 +206,13 @@ test('earned submission points preserve the existing balance and cannot be credi
   const next = { ...body, submission_id: randomUUID() };
   const [first, retried, second] = await Promise.all([service.submit(body, owner), service.submit(body, owner), service.submit(next, owner)]);
   assert.deepEqual(first.request, retried.request);
-  assert.equal(second.request.reward.points, 10);
-  assert.deepEqual(store.get('clients/loyal-member'), { points: 165, prenom: 'Camille' });
-  assert.equal((await service.status(first.request.request_id, owner)).reward.points, 10);
+  assert.equal(second.request.reward, undefined);
+  assert.deepEqual(store.get('clients/loyal-member'), { points: 145, prenom: 'Camille' });
+  assert.equal((await service.status(first.request.request_id, owner)).reward, undefined);
   const guest = await service.submit(body, actor);
   assert.equal(guest.request.reward, undefined);
   assert.equal((await service.claim({ proof: guest.claim.proof }, owner.uid)).request.reward, undefined);
-  assert.equal(store.get('clients/loyal-member').points, 165);
+  assert.equal(store.get('clients/loyal-member').points, 145);
 
   const free = { uid: 'loyal-free', scope: service.scopeFor('uid', 'loyal-free') };
   store.seed(`request_entitlements/${free.scope}`, { verified: true, active: false });
@@ -223,7 +223,7 @@ test('earned submission points preserve the existing balance and cannot be credi
   assert.equal(blocked.reward, undefined);
 });
 
-test('previously queued rewards settle once when the account lists, refreshes or retries the request', async () => {
+test('unconfirmed requests never settle on listing, refresh or retry', async () => {
   const { service, store, body } = setup();
   const owner = { uid: 'pending-member', scope: service.scopeFor('uid', 'pending-member') };
   store.seed(`request_entitlements/${owner.scope}`, { verified: true, active: true, active_until: '2099-01-01T00:00:00.000Z' });
@@ -235,10 +235,10 @@ test('previously queued rewards settle once when the account lists, refreshes or
   const [, refreshed, retried] = await Promise.all([
     service.settleListedRewards(owner.uid, records), service.status(request.request_id, owner), service.submit(body, owner)
   ]);
-  assert.equal(records[0].reward.points, 10);
-  assert.equal(refreshed.reward.points, 10);
-  assert.equal(retried.request.reward.points, 10);
-  assert.equal(store.get('clients/pending-member').points, 30);
+  assert.equal(records[0].reward, undefined);
+  assert.equal(refreshed.reward, undefined);
+  assert.equal(retried.request.reward, undefined);
+  assert.equal(store.get('clients/pending-member').points, 20);
 });
 
 test('notifications can fail after commit without losing the request or duplicating jobs', async () => {

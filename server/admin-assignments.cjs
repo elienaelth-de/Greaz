@@ -95,6 +95,14 @@ async function confirmLegacyAppointment(store,actor,{ id, details }) {
     }
     if (!['en_attente','assigne','confirme'].includes(record.status)) bad('ASSIGNMENT_UNAVAILABLE',409);
     if (!validBookingDate(record.date,new Date().toISOString())) bad('APPOINTMENT_INVALID');
+    if (record.client_uid && record.status !== 'confirme') {
+      const { createRequestService } = require('./request-service.cjs');
+      const { loadLocalSecret } = require('./local-request-api.cjs');
+      const scope = createRequestService({ store,secret:loadLocalSecret() }).scopeFor('uid',record.client_uid);
+      const rights = await tx.get('request_entitlements/'+scope);
+      const { active } = require('./membership-state.cjs').entitlementStatus(rights,Date.now());
+      await require('./reward-ledger.cjs').bookingReward(tx,record.client_uid,'appointment:'+id,'confirmed',active,new Date().toISOString());
+    }
     const update = { ...details,status:'confirme',updated_at:FieldValue.serverTimestamp() };
     tx.update(path,update);
     if (!notification) tx.create('request_outbox/' + job,{
@@ -113,4 +121,22 @@ function marker(record,job,id) {
   };
 }
 
-module.exports = { assignLegacyRecord,confirmLegacyAppointment };
+async function cancelLegacyAppointment(store,actor,{ id }) {
+  if (!validId(id)) bad('APPOINTMENT_INVALID');
+  return store.run(async tx => {
+    const path = 'appointments/'+id;
+    checkAdmin(actor,await tx.get('admins/'+actor.uid),'gestionnaire');
+    const record = await tx.get(path);
+    if (!record) bad('ASSIGNMENT_SOURCE_MISSING',404);
+    if (record.status === 'annule') return { replayed:true };
+    if (!['en_attente','assigne','confirme'].includes(record.status)) bad('ASSIGNMENT_UNAVAILABLE',409);
+    const jobPath = 'request_outbox/appointment-'+createHash('sha256').update(id).digest('hex');
+    const job = await tx.get(jobPath);
+    await require('./reward-ledger.cjs').bookingReward(tx,record.client_uid,'appointment:'+id,'cancelled',false,new Date().toISOString());
+    tx.update(path,{ status:'annule',updated_at:FieldValue.serverTimestamp() });
+    if (job && job.admin_notification?.state !== 'sent') tx.update(jobPath,{ admin_notification:{ ...job.admin_notification,state:'cancelled' } });
+    return { replayed:false };
+  });
+}
+
+module.exports = { assignLegacyRecord,confirmLegacyAppointment,cancelLegacyAppointment };

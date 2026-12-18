@@ -128,7 +128,8 @@ test('GZ-31 separates local admin roles and resumes invitations and source assig
   assert.deepEqual([first.replayed,second.replayed].sort(),[false,true]);
   assert.equal((await db.doc('appointments/'+appointment).get()).get('status'),'confirme');
   const notices = await db.collection('request_outbox').where('kind','==','appointment_confirmation').get();
-  assert.equal(notices.size,1);
+  const noticeId = 'appointment-'+require('node:crypto').createHash('sha256').update(appointment).digest('hex');
+  assert.equal(notices.docs.filter(doc => doc.id === noticeId).length,1);
 
   await db.doc('jobs/conflict-'+tag).set({ source:'leads',source_id:lead,mechanic_id:garage });
   assert.equal((await post(manager,assignment,409)).error,'ASSIGNMENT_REVIEW');

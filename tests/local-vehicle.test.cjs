@@ -74,3 +74,35 @@ test('kilometres accept zero and whole numbers, and dates must be valid civil da
     assert.equal(mileageDateIsValid(date,'2026-12-03'),false);
   }
 });
+
+test('full vehicle form preserves concurrent changes and rejects stale mileage edits',async () => {
+  const {readFileSync} = require('node:fs');
+  const {runInNewContext} = require('node:vm');
+  const html = readFileSync(require.resolve('../index.html'),'utf8');
+  const original = {vehicle_id:'target',make:'Toyota',model:'RAV4',km:'84000',color:'Bleu',plate:'ABC'};
+  const profile = {vehicles:[original]};
+  const nodes = {'account-body':{},'account-title':{},'veh-btn':{},'veh-err':{style:{}},'veh-usage':{dataset:{}}};
+  for(const key of ['make','model','year','plate','km','color','fuel','vin']) nodes['v-'+key]={value:original[key] || ''};
+  const context = {
+    document:{getElementById:id=>nodes[id]},clientData:profile,db:store(profile),
+    GreazVehicles:require('../greaz-vehicles.js'),GreazEnvironment:{local:false},
+    GreazCivilDate:{today:()=>'2026-12-18'},wizChips:()=>'',escHtml:String,
+    captureClientSession:()=>({user:{uid:'test-user'}}),isClientSession:()=>true,
+    isChauffeurUsage:()=>false,renderAccount(){},renderHomeDashboard(){},updateMaintenanceAlertBadge(){},toast(){}
+  };
+  runInNewContext(html.slice(html.indexOf('function openVehicleForm('),html.indexOf('function profilePhotoSource(')),context);
+  context.openVehicleForm('target');
+  profile.vehicles=[{...original,km:'85000',plate:'DEF'}];
+  nodes['v-color'].value='Gris';
+  await nodes['veh-btn'].onclick();
+  assert.equal(profile.vehicles[0].color,'Gris');
+  assert.equal(profile.vehicles[0].km,'85000');
+  assert.equal(profile.vehicles[0].plate,'DEF');
+  nodes['v-km'].value='85000';
+  context.openVehicleForm('target');
+  profile.vehicles=[{...profile.vehicles[0],km:'86000'}];
+  nodes['v-km'].value='85100';
+  await nodes['veh-btn'].onclick();
+  assert.match(nodes['veh-err'].textContent,/kilométrage a changé/);
+  assert.equal(profile.vehicles[0].km,'86000');
+});

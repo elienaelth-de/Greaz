@@ -2,11 +2,9 @@
 
 ## Points et soldes existants
 
-Le serveur attribue 10 points à une demande structurée admissible pour un membre et 10 points à la première complétion du profil admissible. Le programme de complétion vérifie l’adresse, la naissance, l’assureur, l’ancienneté de l’assurance et le financement déclaré d’au moins un véhicule. Le navigateur affiche le crédit confirmé par le serveur.
+Le serveur local conserve le montant historique de 10 points. Seule la confirmation d’un rendez-vous admissible déclenche le crédit. Une demande, une soumission, une préférence de rendez-vous et un profil complété ne donnent aucun point. Pour une demande structurée, l’admissibilité repose sur la décision membre vérifiée du dossier. Pour un rendez-vous historique, elle repose sur les droits vérifiés au moment de la confirmation.
 
-Le document privé `reward_opening_balances/{uid}` enregistre le solde d’ouverture au premier accès au service ou à la première attribution. Il n’écrase aucun solde existant. Un profil déjà complet à cette première lecture est considéré comme historique. Les demandes déjà créditées gardent leur crédit. Les dossiers historiques insuffisamment documentés ne sont pas reconstruits en écritures de récompense. Chaque nouvelle écriture `reward_entries` enregistre son événement et augmente le solde dans la même transaction. Le rejeu renvoie la confirmation existante et les demandes validées en parallèle cumulent leurs crédits.
-
-L’ancien navigateur ne crédite plus directement les points, y compris sur les parcours historiques et à la création du compte. La remise en service de récompenses historiques pour les rendez-vous et les anciennes soumissions dépend d’une preuve d’action côté serveur.
+La transaction écrit le solde et l’entrée de journal ensemble. Les demandes conservent leur identifiant historique pour éviter un second crédit. Les rendez-vous historiques utilisent le préfixe `appointment:`. L’annulation inscrit une seule écriture inverse du montant d’origine. Les anciens soldes et crédits restent en place. Sans preuve d’un crédit, aucune annulation ne débite le compte. Les droits de lecture du journal sont limités à son propriétaire.
 
 ## Tester l’adhésion dans les émulateurs
 

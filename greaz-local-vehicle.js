@@ -58,6 +58,7 @@
           const current = GreazVehicles.find(currentVehicles(), failure.current.vehicle_id);
           if (current) Object.assign(current, failure.current);
         }
+        if (failure.code === 'VEHICLE_LIMIT') return element('space-limit').showModal();
         error.textContent = failure.code === 'MILEAGE_CHANGED'
           ? 'Le kilométrage a changé. Ferme puis rouvre le formulaire pour afficher le dernier relevé.'
           : 'L’enregistrement a échoué. Tes renseignements sont toujours là. Réessaie.';
@@ -82,7 +83,7 @@
     if (!vehicle) return renderAccount();
     const uid = session.user.uid;
     const vehicleId = vehicle.vehicle_id || GreazVehicles.newId();
-    const fuels = ['Essence', 'Hybride', 'Diesel', 'Électrique'];
+    const fuels = ['Essence', 'Hybride', 'Hybride rechargeable', 'Diesel', 'Électrique'];
     if (vehicle.fuel && !fuels.includes(vehicle.fuel)) fuels.push(vehicle.fuel);
     const uses = ['Usage personnel', 'Livraison', 'Taxi / VTC (Uber...)', 'Autre usage commercial'];
     if (vehicle.usage && !uses.includes(vehicle.usage)) uses.push(vehicle.usage);

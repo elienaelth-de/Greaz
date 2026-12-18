@@ -30,10 +30,26 @@ service cloud.firestore {
       return request.resource.data.get('test_deny', false) != true;
     }
     function profileAuthorityFields() {
-      return ['points', 'membre', 'role', 'is_admin'];
+      return ['points', 'membre', 'role', 'is_admin', 'vehicle_plan'];
     }
 
+    match /reward_entries/{key} {
+      allow read: if owner(resource.data.uid);
+    }
+    match /clients/{uid}/demo_receipts/{path=**} {
+      allow read, write: if owner(uid);
+    }
+    match /clients/{uid}/archived_vehicles/{vehicle} {
+      allow read: if owner(uid);
+      allow create: if owner(uid) && request.resource.data.vehicle_id == vehicle;
+    }
     match /clients/{uid} {
+      function validFleet() {
+        let plan = resource.data.get('vehicle_plan', {});
+        let limit = plan.get('expires_ms', 0) > request.time.toMillis() ? plan.limit : 1;
+        let fleet = request.resource.data.get('vehicles', []);
+        return fleet is list && (fleet.size() <= limit || fleet.size() <= resource.data.get('vehicles', []).size());
+      }
       function validContactDefaults() {
         let data = request.resource.data;
         let email = data.get('contact_email', null);
@@ -44,9 +60,10 @@ service cloud.firestore {
       allow read: if owner(uid) || staff();
       allow create: if fixtureWriteAllowed() && (staff() || owner(uid)) &&
         request.resource.data.get('points', 0) == 0 && validContactDefaults() &&
-        !request.resource.data.keys().hasAny(['membre', 'role', 'is_admin']);
+        request.resource.data.get('vehicles', []) is list && request.resource.data.get('vehicles', []).size() <= 1 &&
+        !request.resource.data.keys().hasAny(['membre', 'role', 'is_admin', 'vehicle_plan']);
       allow update: if fixtureWriteAllowed() && (staff() || owner(uid)) &&
-        !request.resource.data.diff(resource.data).affectedKeys().hasAny(profileAuthorityFields()) &&
+        validFleet() && !request.resource.data.diff(resource.data).affectedKeys().hasAny(profileAuthorityFields()) &&
         (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['contact_email', 'contact_preference']) || validContactDefaults());
       allow delete: if staff() || (owner(uid) && resource.data.get('points', 0) == 0 &&
         !resource.data.keys().hasAny(['membre', 'role', 'is_admin']));
@@ -108,7 +125,8 @@ service cloud.firestore {
       allow create: if fixtureWriteAllowed() && (owner(request.resource.data.get('client_uid', null)) ||
         request.resource.data.get('client_uid', '') == '') && validPreference();
       allow update: if (pendingOwnedAppointment() && validChanges()) ||
-        (manager() && !request.resource.data.diff(resource.data).affectedKeys().hasAny(assignmentFields()) &&
+        (manager() && (resource.data.status != 'confirme' || request.resource.data.status in ['confirme','termine']) &&
+          !request.resource.data.diff(resource.data).affectedKeys().hasAny(assignmentFields()) &&
           !request.resource.data.diff(resource.data).affectedKeys().hasAny(['confirmation_sent','confirmation_sent_at']) &&
           (!(request.resource.data.status in ['confirme','assigne']) || request.resource.data.status == resource.data.status));
       allow delete: if pendingOwnedAppointment();

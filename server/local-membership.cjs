@@ -2,7 +2,7 @@
 
 const { createHash, randomUUID } = require('node:crypto');
 const { membershipView } = require('./membership-state.cjs');
-const { validBalance, profileComplete, legacyProfileComplete, openingPath, recordOpeningBalance, prepareRewards, rewardAmounts } = require('./reward-ledger.cjs');
+const { validBalance, openingPath, recordOpeningBalance } = require('./reward-ledger.cjs');
 const { requireAdmin } = require('./local-admin-access.cjs');
 const { ServiceError, createRequestService } = require('./request-service.cjs');
 const { readBody, loadLocalSecret } = require('./local-request-api.cjs');
@@ -26,17 +26,7 @@ function createMembershipService({ store, secret = loadLocalSecret(), now = Date
       const date = new Date(instant).toISOString();
       const state = membershipView(entitlement,checkout,instant);
       let next = checkout;
-      let earned = 0;
-      const eligible = opening?.profile_bonus_eligible ?? !legacyProfileComplete(profile);
-      const profileReward = action === 'profile' && eligible && profileComplete(profile) && validBalance(profile) !== null;
-      if (profileReward) {
-        const credit = await prepareRewards(tx,uid,profile,[{ kind:'profile', source:'completion' }],date,opening);
-        credit.write();
-        if (credit.points !== null) {
-          tx.update('clients/' + uid,{ points:credit.points });
-          earned = rewardAmounts.profile;
-        }
-      }
+      const earned = 0;
       if (action === 'open' && !state.active && !['open','pending'].includes(state.state)) {
         next = { id:randomUUID(), state:'open', created_at:date, expires_at:instant + 86400000 };
       }
@@ -48,7 +38,7 @@ function createMembershipService({ store, secret = loadLocalSecret(), now = Date
           next = { ...checkout, state:action === 'abandon' ? 'abandoned' : 'pending', updated_at:date };
         }
       }
-      if (!opening && !profileReward) recordOpeningBalance(tx,uid,profile,date);
+      if (!opening) recordOpeningBalance(tx,uid,profile,date);
       if (next !== checkout) tx.set(checkoutPath(uid),next);
       return { membership:membershipView(entitlement,next,instant), earned, points:validBalance(profile) === null ? null : validBalance(profile) + earned };
     });
@@ -79,6 +69,7 @@ function createMembershipService({ store, secret = loadLocalSecret(), now = Date
         : { verified:true, active:false, cancelled_at:date };
       tx.create(eventPath,{ uid, action, reference, active_until:expiry, operator_uid:operator, reviewed_at:date, source:'local_manual_review' });
       tx.set(rightsPath(uid),next);
+      if (profile.vehicle_plan && !active) tx.update('clients/'+uid,{ vehicle_plan:{ ...profile.vehicle_plan,expires_ms:0 } });
       if (checkout) tx.set(checkoutPath(uid),{ ...checkout, state:'reviewed', reviewed_at:date });
       return { membership:membershipView(next,null,instant), replayed:false };
     });

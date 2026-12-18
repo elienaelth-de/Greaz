@@ -95,8 +95,8 @@ test('transactional HTTP submission, verified identity and protected collections
   const savedProfile = (await profile.get()).data();
   assert.equal(savedProfile.address, 'Adresse du profil');
   assert.equal(savedProfile.last_service_address, memberBody.location.service_address);
-  assert.equal((await store.db.doc('request_outbox/' + memberId).get()).data().reward.state, 'credited');
-  assert.deepEqual(memberReceipt.reward, { points: 10 });
+  assert.equal((await store.db.doc('request_outbox/' + memberId).get()).data().reward.state, 'not_applicable');
+  assert.deepEqual(memberReceipt.reward, undefined);
   const replay = await post(memberBody, authorization);
   assert.equal(replay.status, 200);
   assert.deepEqual((await replay.json()).request, memberReceipt);
@@ -105,7 +105,7 @@ test('transactional HTTP submission, verified identity and protected collections
     body: JSON.stringify({ fields: { points: { integerValue: '9999' } } })
   });
   assert.equal(forgedPoints.status, 403);
-  assert.equal((await profile.get()).data().points, 35);
+  assert.equal((await profile.get()).data().points, 25);
   const manageUrl = base + '/__test/requests/manage/' + memberId;
   assert.equal((await fetch(manageUrl, { headers: { Cookie: cookie } })).status, 404);
   const editable = await (await fetch(manageUrl, { headers: authorization })).json();
@@ -117,7 +117,7 @@ test('transactional HTTP submission, verified identity and protected collections
   assert.equal((await change('DELETE', { revision: editable.request.revision })).status, 409);
   assert.equal((await change('DELETE', { revision: editable.request.revision + 1 })).status, 200);
   assert.equal((await fetch(manageUrl, { headers: authorization })).status, 404);
-  assert.equal((await profile.get()).data().points, 35);
+  assert.equal((await profile.get()).data().points, 25);
   assert.equal((await post(body, { Authorization: 'Bearer invalid' })).status, 401);
 
   const claimUrl = base + '/__test/requests/claim';

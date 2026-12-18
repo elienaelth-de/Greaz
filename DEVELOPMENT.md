@@ -1,5 +1,7 @@
 # Développement et validation locale — GZ-02
 
+Voir aussi [l’accueil public et les tests d’installation](PUBLIC-HOMEPAGE.md) et [Mon espace, comptes de démonstration et migration](DASHBOARD.md).
+
 ## Démarrer
 
 Prérequis : Node.js 22 ou supérieur (version 24 indiquée dans `.nvmrc`), npm et

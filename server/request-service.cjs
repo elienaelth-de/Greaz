@@ -29,7 +29,7 @@ function createRequestService({ store, secret, now = Date.now, scopeLimit = 5, g
   const digest = value => createHmac('sha256', secret).update(value).digest('hex');
   const proofFor = (id, scope) => digest(`claim-proof:${id}:${scope}`);
   const claimKey = proof => `request_claims/${digest(`claim-lookup:${proof}`)}`;
-  const earnsPoints = (record, uid) => Boolean(!record.deleted_at && uid && record.ownership?.client_uid === uid
+  const earnsPoints = (record, uid) => Boolean(record.appointment?.state === 'confirmed' && !record.deleted_at && uid && record.ownership?.client_uid === uid
     && record.eligibility?.decision === 'allowed' && record.eligibility.basis === 'member');
   const unavailable = () => new ServiceError('REQUEST_UNAVAILABLE', 404);
   async function ownedRequest(tx, id, actor) {
@@ -131,18 +131,11 @@ function createRequestService({ store, secret, now = Date.now, scopeLimit = 5, g
             eligibility: { decision, basis, policy_version: 'demo-session-v1-not-for-production' }, now: date
           });
           if (record.appointment.state === 'requested') record.appointment.appointment_id = randomUUID();
-          const eligible = earnsPoints(record, actor.uid);
           const profilePath = `clients/${actor.uid}`;
           const address = record.location.service_address;
-          if (actor.uid && (eligible || address) && profile === undefined) profile = await tx.get(profilePath);
-          const credits = eligible && await prepareRewards(tx, actor.uid, profile, [{ kind:'request', source:requestId }], date);
+          if (actor.uid && address && profile === undefined) profile = await tx.get(profilePath);
           const profileChanges = {};
           if (profile && address && profile.last_service_address !== address) profileChanges.last_service_address = address;
-          if (credits) credits.write();
-          if (credits && credits.points !== null) {
-            profileChanges.points = credits.points;
-            record.reward = { points: POINTS_PER_REQUEST };
-          }
           if (Object.keys(profileChanges).length) tx.update(profilePath, profileChanges);
           const response = toClientSummary(record);
           const claim = actor.uid ? undefined : {
@@ -156,7 +149,7 @@ function createRequestService({ store, secret, now = Date.now, scopeLimit = 5, g
           tx.create(`request_outbox/${requestId}`, {
             kind:'request', public_reference:reference, request_id: requestId, created_at: date,
             admin_notification: { state: 'pending', idempotency_key: requestId + '/admin' },
-            reward: { state: record.reward ? 'credited' : eligible ? 'pending' : 'not_applicable', idempotency_key: requestId + '/reward', ...record.reward }
+            reward: { state: 'not_applicable', idempotency_key: requestId + '/reward', ...record.reward }
           });
           if (known) tx.set(`request_ledgers/${actor.scope}`, { free_used: used || basis === 'first_free', updated_at: date });
           tx.set(`request_limits/${actor.scope}`, { window, count: scopeCount + 1 });

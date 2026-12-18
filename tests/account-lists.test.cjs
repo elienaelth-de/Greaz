@@ -149,7 +149,13 @@ test('the dashboard shows at most three requests and the dedicated page can load
   await context.loadClientDemandes();
   let [rows,controls] = surface.children;
   assert.equal(rows.children[0].children.length,3);
-  assert.equal(rows.children[0].children[0].children[0].children[0].textContent,'GZ-6');
+  const first = rows.children[0].children[0].children[0];
+  assert.equal(first.dataset.state,'received');
+  assert.equal(first.children[0].className,'request-symbol');
+  assert.match(first.children[0].innerHTML,/<svg/);
+  assert.equal(first.children.at(-2).textContent,'GZ-6');
+  assert.equal(first.children.at(-1).textContent,'Demande reçue');
+  assert.equal(context.requestPreviewItem({record:{need:{category:'engine'}},title:'Moteur',summary:{state:'processing'}}).symbol,'engine');
   assert.equal(controls.children.length,0);
   delete surface.dataset.preview;
   await context.loadClientDemandes();
@@ -158,6 +164,11 @@ test('the dashboard shows at most three requests and the dedicated page can load
   await controls.children.find(child => child.textContent === 'Afficher plus de demandes').onclick();
   assert.equal(rows.children.length,6);
   assert.deepEqual(reads.map(read => [read.size,read.after]),[[20,null],[8,null],[8,'cursor']]);
+  requests[5] = {...requests[5],public_reference:'GZ-updated'};
+  await surface.refreshStructured();
+  await surface.refreshStructured();
+  assert.equal(rows.children.length,6);
+  assert.equal(rows.children.at(-1).textContent,'GZ-updated');
 });
 
 test('history keeps a successful date section when the other section fails', async () => {
@@ -197,4 +208,45 @@ test('an unavailable expense list never publishes a zero total and can be retrie
   fail = false;
   await content.get('exp-list').children.find(child => child.textContent === 'Réessayer').onclick();
   assert.deepEqual(totals,[0]);
+});
+
+test('structured refresh updates dashboard cards and reminder without rereading legacy lists',async () => {
+  let state='pending', editing=false, current=true;
+  const reminders=[];
+  const {context,content,queries}=app({
+    isClientSession:()=>current,
+    updateDashboardNextBooking:(_,booking)=>reminders.push(booking?.state),
+    GreazClaim:{ requestPage:async (_,options)=>({requests:[options.appointments
+      ? {appointment_state:state,appointment_details:{date:'2026-12-22',garage:'Garage',time:'10:00'}}
+      : {public_reference:'GZ-test',state:state==='pending'?'received':'processing'}],next:null}) }
+  });
+  content.set('dashboard-next-booking',element());
+  const requests=content.get('acc-demandes'), appointments=content.get('acc-rdvs');
+  requests.dataset.preview=appointments.dataset.preview='';
+  await context.loadClientDemandes();
+  await context.loadClientRdvs();
+  const reads=queries.length;
+  const row=surface=>surface.children[0].children[0].children[0].children[0];
+  const original=row(requests);
+  await requests.refreshStructured();
+  assert.equal(row(requests),original);
+  state='confirmed';
+  await requests.refreshStructured();
+  assert.equal(row(requests).dataset.state,'processing');
+  appointments.querySelector=()=>editing ? {} : null;
+  editing=true;
+  await appointments.refreshStructured();
+  assert.equal(reminders.at(-1),'pending');
+  editing=false;
+  await appointments.refreshStructured();
+  assert.equal(reminders.at(-1),'confirmed');
+  assert.equal(row(appointments).dataset.state,'confirmed');
+  state='cancelled';
+  await appointments.refreshStructured();
+  assert.equal(reminders.at(-1),undefined);
+  current=false;
+  state='confirmed';
+  await appointments.refreshStructured();
+  assert.equal(reminders.at(-1),undefined);
+  assert.equal(queries.length,reads);
 });

@@ -6,7 +6,7 @@ const { createServer } = require('../../scripts/dev-server.cjs');
 const { createMembershipService } = require('../../server/local-membership.cjs');
 const fixture = require('../../test-support/request-examples.json')[0].submission;
 
-test('GZ-27 separates checkout from rights and journals server-verified rewards exactly once', async t => {
+test('GZ-27 separates checkout from rights and does not reward unconfirmed requests or profile completion', async t => {
   assert.equal(process.env.FIRESTORE_EMULATOR_HOST, '127.0.0.1:18080');
   assert.equal(process.env.FIREBASE_AUTH_EMULATOR_HOST, '127.0.0.1:19099');
   const store = createLocalStore();
@@ -97,13 +97,13 @@ test('GZ-27 separates checkout from rights and journals server-verified rewards 
   ]);
   assert.deepEqual(concurrent.map(response => response.status).sort(),[200,200,200,201,201]);
   const outcomes = await Promise.all(concurrent.map(response => response.json()));
-  assert.equal(outcomes[0].earned + outcomes[1].earned,10);
+  assert.equal(outcomes[0].earned + outcomes[1].earned,0);
   assert.equal(outcomes[2].request.request_id,outcomes[3].request.request_id);
-  assert.deepEqual(outcomes[4].request.reward,{ points:10 });
-  assert.equal((await profile.get()).get('points'),75);
+  assert.deepEqual(outcomes[4].request.reward,undefined);
+  assert.equal((await profile.get()).get('points'),45);
   assert.equal((await db.doc('reward_opening_balances/'+client.uid).get()).get('opening_points'),45);
   const entries = await db.collection('reward_entries').where('uid','==',client.uid).get();
-  assert.deepEqual(entries.docs.map(doc => doc.get('kind')).sort(),['profile','request','request']);
+  assert.deepEqual(entries.docs.map(doc => doc.get('kind')).sort(),[]);
   assert.equal((await (await checkout(other,'profile')).json()).earned,0); // Existing completed profile.
   assert.equal((await otherProfile.get()).get('points'),35);
 
@@ -118,14 +118,14 @@ test('GZ-27 separates checkout from rights and journals server-verified rewards 
   assert.equal(blocked.request.state,'received'); // The original free allowance is still available.
   const later = await (await send(requestPath,client,{ ...fixture, submission_id:randomUUID() })).json();
   assert.equal(later.request.state,'awaiting_membership');
-  assert.equal((await profile.get()).get('points'),75);
+  assert.equal((await profile.get()).get('points'),45);
   const newClient = await identity('new-ready');
   const newProfile = db.doc('clients/' + newClient.uid);
   await newProfile.set({ prenom:'Camille',email:'contact@example.test',points:0 });
   const firstProfileAwards = await Promise.all([checkout(newClient,'profile'),checkout(newClient,'profile')]
     .map(async response => (await (await response).json()).earned));
-  assert.deepEqual(firstProfileAwards.sort((a,b) => a-b),[0,10]);
-  assert.equal((await newProfile.get()).get('points'),10);
+  assert.deepEqual(firstProfileAwards.sort((a,b) => a-b),[0,0]);
+  assert.equal((await newProfile.get()).get('points'),0);
   const audits = await db.collection('membership_reviews').where('uid','==',client.uid).get();
   assert.deepEqual(audits.docs.map(doc => doc.get('action')).sort(),['activate','cancel']);
   assert.ok(audits.docs.every(doc => doc.get('operator_uid') === admin.uid));

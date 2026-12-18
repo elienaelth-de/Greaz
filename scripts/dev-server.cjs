@@ -6,7 +6,10 @@ const { listLiveDirectory, readLiveProfessional } = require('../server/live-dire
 const { createLocalSecurity, drainSimulation, uploadEnvelopeLimit, simulatedJsonLimit } = require('./local-security.cjs');
 const { localQuotes, renderLocalAdmin } = require('../server/local-admin.cjs');
 const ROOT = path.resolve(__dirname, '..');
-const PUBLIC = new Set(['index.html', 'greaz-entretien.html', 'greaz-environment.js', 'greaz-supabase-config.js', 'greaz-metrics.js', 'greaz-short-request.js', 'greaz-local-signup.js', 'greaz-local-vehicle.js', 'greaz-local-transfer.js', 'greaz-claim.js', 'greaz-request-progress.js', 'greaz-civil-date.js', 'greaz-drafts.js', 'greaz-delivery-ui.js', 'greaz-contact.js', 'greaz-requests.js', 'greaz-session.js', 'greaz-vehicles.js', 'greaz-dashboard.js', 'greaz-app-update.js', 'greaz-notification-links.js', 'greaz-accessibility.js', 'manifest.json', 'icon-192.png', 'icon-512.png', 'icon-512-maskable.png']);
+const PUBLIC = new Set([
+  'greaz-public.js','greaz-public.css','greaz-energy.js','greaz-quebec.webp','greaz-quebec-mobile.webp',
+  'greaz-preview.webp','greaz-preview-mobile.webp','greaz-share.jpg','sitemap.xml','robots.txt',
+  'index.html', 'greaz-install.js', 'greaz-entretien.html', 'greaz-environment.js', 'greaz-supabase-config.js', 'greaz-metrics.js', 'greaz-short-request.js', 'greaz-local-signup.js', 'greaz-local-vehicle.js', 'greaz-local-transfer.js', 'greaz-claim.js', 'greaz-request-progress.js', 'greaz-civil-date.js', 'greaz-drafts.js', 'greaz-delivery-ui.js', 'greaz-contact.js', 'greaz-requests.js', 'greaz-session.js', 'greaz-vehicles.js', 'greaz-dashboard.js', 'greaz-space.js', 'greaz-space.css', 'greaz-motors.jpg', 'greaz-app-update.js', 'greaz-notification-links.js', 'greaz-accessibility.js', 'manifest.json', 'icon-192.png', 'icon-512.png', 'icon-512-maskable.png']);
 const CSP = "default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' http://127.0.0.1:8080 http://127.0.0.1:9099 ws://127.0.0.1:8080; frame-src 'none'; frame-ancestors 'none'; form-action 'self'; worker-src 'none'; object-src 'none'; base-uri 'self'";
 const NEARBY_SERVICES = new Map([
   ['nearby-gas-prices', 3],
@@ -134,6 +137,12 @@ function createServer({ requestApi: suppliedApi, readDirectory = listLiveDirecto
       }
       return;
     }
+    if (url.pathname === '/__test/public-energy' && req.method === 'GET') {
+      const { fixture } = require('./seed-dashboard.cjs');
+      const stations = [false,true].flatMap(electric => fixture(electric).profile.demo_energy.stations);
+      res.writeHead(200,{'Content-Type':'application/json'}).end(JSON.stringify({stations}));
+      return;
+    }
     if (url.pathname === '/__test/price-samples') {
       const repair = url.searchParams.get('repair') || '';
       res.setHeader('Content-Type','application/json');
@@ -246,7 +255,7 @@ function createServer({ requestApi: suppliedApi, readDirectory = listLiveDirecto
     }
     try {
       const content = await fs.readFile(path.join(ROOT, file));
-      const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png' };
+      const types = { '.webp':'image/webp','.xml':'application/xml','.txt':'text/plain', '.jpg':'image/jpeg', '.css':'text/css', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png' };
       res.setHeader('Content-Type', types[path.extname(file)]);
       if (req.method === 'HEAD') return res.end();
       if (pwa && file === 'manifest.json') {

@@ -4,7 +4,7 @@ const { today } = require('../greaz-civil-date.js');
 
 const { createHash, randomInt, randomUUID } = require('node:crypto');
 const { FieldPath, FieldValue } = require('firebase-admin/firestore');
-const { find, hasId, label } = require('../greaz-vehicles.js');
+const { find, hasId, label, vehicleLimit } = require('../greaz-vehicles.js');
 const { ServiceError } = require('./request-service.cjs');
 const { readBody } = require('./local-request-api.cjs');
 
@@ -163,6 +163,7 @@ function createVehicleTransferService(db, { now = Date.now, pageSize = 50 } = {}
       const vehicle = findOwned(seller, record.vehicle_id);
       if (!vehicle || active.get('id') !== id || !buyer.exists) throw conflict('TRANSFER_OWNERSHIP_CHANGED');
       const buyerVehicles = buyer.data().vehicles || [];
+      if (buyerVehicles.length >= vehicleLimit(buyer.data())) throw conflict('VEHICLE_LIMIT');
       if (buyerVehicles.some(item => item.vehicle_id === record.vehicle_id)) throw conflict('TRANSFER_OWNERSHIP_CHANGED');
       const details = vehicleDetails(vehicle);
       const changes = { state: 'transferring', vehicle_label: label(details), copied: 0, cursor: null };
