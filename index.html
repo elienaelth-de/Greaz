@@ -9,9 +9,9 @@
 <script src="greaz-delivery-ui.js?v=2"></script>
 <script src="greaz-contact.js?v=3"></script>
 <script src="greaz-session.js"></script>
-<script src="greaz-vehicles.js?v=5"></script>
+<script src="greaz-vehicles.js?v=6"></script>
 <script src="greaz-requests.js?v=3"></script>
-<script src="greaz-dashboard.js?v=17"></script>
+<script src="greaz-dashboard.js?v=18"></script>
 <script src="greaz-notification-links.js?v=1"></script>
 <script defer src="greaz-app-update.js?v=3"></script>
 <script async src="https://cdn.jsdelivr.net/npm/sweetalert2@11.26.26/dist/sweetalert2.all.min.js" integrity="sha384-YSynQEAHJheMtXcWX0UbcX9moVoO5lqUapIunmQ0nJIYuYW3CdpHh4ckF/Loiasx" crossorigin="anonymous"></script>
@@ -1998,7 +1998,7 @@ a.account-preview-row:hover{color:var(--blue2);text-decoration:underline}
 .profile-login-email{max-width:44rem;margin:1.25rem auto 0}.profile-login-email form{margin-top:1rem}.profile-login-email [hidden],.profile-edit-page [hidden],#booking-contact-fields[hidden],#booking-contact-recap[hidden]{display:none}
 </style>
 <link rel="stylesheet" href="greaz-space.css?v=10">
-<script defer src="greaz-space.js?v=6"></script>
+<script defer src="greaz-space.js?v=7"></script>
 <link rel="stylesheet" href="greaz-public.css?v=2">
 <script defer src="greaz-public.js?v=1"></script>
 <script defer src="greaz-energy.js?v=2"></script>
@@ -8925,11 +8925,18 @@ window.addEventListener('online',() => {
   watchClientHistoryBadge();
   refreshVisibleAccountReads();
 });
-document.addEventListener('visibilitychange',() => {
-  if(document.visibilityState !== 'visible' || !navigator.onLine || !clientData) return;
-  if(['mon-espace','mes-demandes'].includes(greazRoute())) refreshVisibleAccountReads('requests');
-  if(greazRoute() === 'mes-rendez-vous') refreshVisibleAccountReads('appointments');
-});
+// Structured requests are exposed by the authenticated API, not direct Firestore reads.
+function refreshStructuredActivity(){
+  if(!clientData || document.hidden || !navigator.onLine) return;
+  for(const panel of document.querySelectorAll('#acc-demandes, #acc-rdvs, .request-detail-content')){
+    if(panel.getClientRects().length) panel.refreshStructured?.();
+  }
+}
+if(GreazEnvironment.local){
+  setInterval(refreshStructuredActivity,30000);
+  document.addEventListener('visibilitychange',refreshStructuredActivity);
+  window.addEventListener('online',refreshStructuredActivity);
+}
 
 /* ── RDV confirmé (temps réel) — même logique : on ignore l'état déjà en
    place au moment où on se connecte, on avise seulement sur un VRAI
@@ -9137,7 +9144,11 @@ function accountReadCount(metric,count,incomplete){
   else if(metric.id === 'dashboard-bookings') setAccountTabCount('bookings',count,incomplete);
 }
 
-function mountAccountPages({ container, session, sources, loadingLabel, failedLabel, moreLabel, refresh, render }){
+function canRefreshActivity(container){
+  return !container.querySelector('form, details[open], [aria-expanded="true"], :focus-within, [aria-busy="true"]');
+}
+
+function mountAccountPages({ container, session, sources, structuredSource, loadingLabel, failedLabel, moreLabel, refresh, render }){
   const content = document.createElement('div');
   const controls = document.createElement('div');
   controls.className = 'account-list-controls';
@@ -9145,11 +9156,50 @@ function mountAccountPages({ container, session, sources, loadingLabel, failedLa
   container.replaceChildren(content,controls);
   const active = () => content.isConnected && isClientSession(session);
   const streams = sources.map(fetch => ({ fetch, items:[], next:null, failed:false }));
-  let busy = false;
+  const linked = { fetch:structuredSource, items:[], next:null, failed:false };
+  streams.push(linked);
+  let busy = false, polling = false;
+  // Rotate through loaded API pages, one read per tick regardless of list length.
+  const linkedPages = [];
+  let revision = 0, pollIndex = 0;
+  if(GreazEnvironment.local) container.refreshStructured = async () => {
+    if(busy || polling || !active() || !canRefreshActivity(container)) return;
+    const started = revision;
+    polling = true;
+    try {
+      const index = pollIndex;
+      const cursor = index ? linkedPages[index-1].next : null;
+      const page = await linked.fetch(cursor);
+      if(!active() || revision !== started || !canRefreshActivity(container)) return;
+      const old = linkedPages[index];
+      pollIndex = (index+1) % Math.max(1,linkedPages.length);
+      if(!linked.failed && old && old.next === page.next && JSON.stringify(old.items) === JSON.stringify(page.items)) return;
+      if(index+1 < linkedPages.length && old.next !== page.next){
+        markAccountReadStale(container,'La liste a changé. Actualise-la pour retrouver les dernières demandes et les rendez-vous.');
+        return;
+      }
+      linkedPages[index] = page;
+      linked.items = linkedPages.flatMap(part => part.items);
+      linked.next = linkedPages.at(-1).next;
+      linked.failed = false;
+      paint();
+    } catch(error){
+      if(!active() || revision !== started) return;
+      // Keep the last successful page during temporary outages, but clear revoked data.
+      if(['permission-denied','unauthenticated'].includes(error?.code)){
+        linkedPages.length = pollIndex = 0;
+        linked.items = [];
+        linked.next = null;
+        linked.failed = true;
+        paint();
+      }
+    } finally { polling = false; }
+  };
 
   async function load(selected){
     if(busy || !active()) return;
     busy = true;
+    revision++;
     controls.replaceChildren();
     accountReadNotice(controls,loadingLabel);
     const result = await Promise.allSettled(selected.map(stream => Promise.resolve().then(() => stream.fetch(stream.next))));
@@ -9160,14 +9210,20 @@ function mountAccountPages({ container, session, sources, loadingLabel, failedLa
       stream.failed = page.status === 'rejected';
       if(stream.failed){
         if(['permission-denied','unauthenticated'].includes(page.reason?.code)){
+          if(stream === linked) linkedPages.length = pollIndex = 0;
           stream.items = [];
           stream.next = null;
         }
         return;
       }
+      if(stream === linked) linkedPages.push(page.value);
       stream.items = stream.items.concat(page.value.items);
       stream.next = page.value.next;
     });
+    paint();
+  }
+
+  function paint(){
     controls.replaceChildren();
     try { render(content,streams,active); }
     catch {
@@ -9519,9 +9575,7 @@ async function renderRequestDetail(route){
     if(summary?.request_id !== id) throw new Error('Demande indisponible');
     return summary;
   };
-  try {
-    const summary = await load();
-    if(!summary) return;
+  function display(summary){
     const { title, description } = requestDisplay(summary);
     const card = requestProgressCard(title, summary.public_reference, summary, load, description, summary.vehicle_label, session.user, () => {
       if(!active()) return;
@@ -9529,6 +9583,24 @@ async function renderRequestDetail(route){
       toast('Demande supprimée.', 'ok');
     }, false, true);
     content.replaceChildren(card);
+  }
+  try {
+    let summary = await load();
+    if(!summary) return;
+    display(summary);
+    let polling = false;
+    content.refreshStructured = async () => {
+      if(polling || !active() || !canRefreshActivity(content)) return;
+      polling = true;
+      try {
+        const next = await load();
+        if(next && active() && canRefreshActivity(content) && JSON.stringify(summary) !== JSON.stringify(next)){
+          summary = next;
+          display(next);
+        }
+      } catch { /* Retry on the next visible refresh. */ }
+      finally { polling = false; }
+    };
   } catch {
     if(!active()) return;
     content.textContent = 'Cette demande est indisponible pour le moment.';
@@ -9573,7 +9645,8 @@ function loadClientDemandes(targetId){
 
   return mountAccountPages({
     container:el, session,
-    sources:[cursor => accountDocumentPage(legacy,cursor,size), cursor => accountRequestPage(user,cursor,false,size)],
+    sources:[cursor => accountDocumentPage(legacy,cursor,size)],
+    structuredSource:cursor => accountRequestPage(user,cursor,false,size),
     loadingLabel:'Chargement des demandes…', failedLabel:'Impossible de charger toutes les demandes pour le moment.',
     moreLabel:'Afficher plus de demandes', refresh:() => loadClientDemandes(targetId),
     render(content, [older,recent]){
@@ -9839,8 +9912,8 @@ function loadClientRdvs(targetId){
 
   return mountAccountPages({
     container:el, session,
-    sources:[cursor => accountDocumentPage(upcoming,cursor,size), preview ? emptyPast : cursor => accountDocumentPage(past,cursor,size),
-      cursor => accountRequestPage(session.user,cursor,true,size)],
+    sources:[cursor => accountDocumentPage(upcoming,cursor,size), preview ? emptyPast : cursor => accountDocumentPage(past,cursor,size)],
+    structuredSource:cursor => accountRequestPage(session.user,cursor,true,size),
     loadingLabel:'Chargement des rendez-vous…', failedLabel:'Impossible de charger tous les rendez-vous pour le moment.',
     moreLabel:'Afficher plus de rendez-vous', refresh:() => loadClientRdvs(targetId),
     render(cards,[future,older,linked],active){
@@ -9961,53 +10034,47 @@ function openVehicleForm(id){
   document.getElementById('account-title').textContent = editing ? 'Modifier le véhicule' : 'Ajouter un véhicule';
   document.getElementById('account-body').innerHTML =
     '<div class="alert-err" id="veh-err"></div>'
-    +'<div class="ff2"><div class="ff"><label>Marque *</label><input type="text" id="v-make" placeholder="Toyota" value="'+(v.make||'')+'"></div>'
+    +'<div class="ff2"><div class="ff"><label>Marque *</label><input type="text" id="v-make" placeholder="Toyota" value="'+escHtml(v.make ?? '')+'"></div>'
     +'<div class="ff"><label>Année</label><select id="v-year"><option value="">Année</option>'+yearsOpts+'</select></div></div>'
-    +'<div class="ff"><label>Modèle *</label><input type="text" id="v-model" placeholder="Corolla" value="'+(v.model||'')+'"></div>'
-    +'<div class="ff2"><div class="ff"><label>Plaque</label><input type="text" id="v-plate" placeholder="ABC 123" style="text-transform:uppercase" value="'+(v.plate||'')+'"></div>'
-    +'<div class="ff"><label>Kilométrage</label><input type="number" id="v-km" inputmode="numeric" min="0" max="2000000" placeholder="85000" value="'+(v.km||'')+'"></div></div>'
-    +'<div class="ff2"><div class="ff"><label>Couleur</label><input type="text" id="v-color" placeholder="Noir" value="'+(v.color||'')+'"></div>'
+    +'<div class="ff"><label>Modèle *</label><input type="text" id="v-model" placeholder="Corolla" value="'+escHtml(v.model ?? '')+'"></div>'
+    +'<div class="ff2"><div class="ff"><label>Plaque</label><input type="text" id="v-plate" placeholder="ABC 123" style="text-transform:uppercase" value="'+escHtml(v.plate ?? '')+'"></div>'
+    +'<div class="ff"><label>Kilométrage</label><input type="number" id="v-km" inputmode="numeric" min="0" max="2000000" placeholder="85000" value="'+escHtml(v.km ?? '')+'"></div></div>'
+    +'<div class="ff2"><div class="ff"><label>Couleur</label><input type="text" id="v-color" placeholder="Noir" value="'+escHtml(v.color ?? '')+'"></div>'
     +'<div class="ff"><label>Carburant</label><select id="v-fuel">'+fuelOpts+'</select></div></div>'
     +'<div class="ff"><label>Tu t\'en sers pour...</label>'+wizChips('veh-usage', ['Usage personnel','Livraison','Taxi / VTC (Uber...)','Autre usage commercial'], v.usage, {'Usage personnel':'🏠','Livraison':'📦','Taxi / VTC (Uber...)':'🚕','Autre usage commercial':'💼'})+'</div>'
-    +'<div class="ff"><label>NIV / VIN <span style="color:var(--faint);font-weight:400">(optionnel)</span></label><input type="text" id="v-vin" placeholder="Numéro d\'identification" style="text-transform:uppercase" value="'+(v.vin||'')+'"></div>'
-    +'<button class="btn-submit blue" id="veh-btn" onclick="saveVehicle('+(editing?"'"+id+"'":'')+')">✓ Enregistrer</button>'
+    +'<div class="ff"><label>NIV / VIN <span style="color:var(--faint);font-weight:400">(optionnel)</span></label><input type="text" id="v-vin" placeholder="Numéro d\'identification" style="text-transform:uppercase" value="'+escHtml(v.vin ?? '')+'"></div>'
+    +'<button class="btn-submit blue" id="veh-btn">✓ Enregistrer</button>'
     +'<button class="btn-book" style="margin-top:.75rem;background:#F4F4F4;border:1px solid var(--line);color:#5C5E62" onclick="renderAccount()">Annuler</button>';
+  // Capture both the displayed defaults and the original reading before live updates arrive.
+  const button = document.getElementById('veh-btn');
+  const initial = vehicleFormValues();
+  const original = { ...v };
+  button.onclick = () => saveVehicle(id,initial,original);
 }
 
-async function saveVehicle(id){
+function vehicleFormValues(){
+  const field = key => document.getElementById('v-'+key).value.trim();
+  return {
+    make:field('make'), model:field('model'), year:field('year'), plate:field('plate').toUpperCase(),
+    km:field('km'), color:field('color'), fuel:field('fuel'), vin:field('vin').toUpperCase(),
+    usage:document.getElementById('veh-usage')?.dataset.value || ''
+  };
+}
+
+async function saveVehicle(id,initial,original){
   const session = captureClientSession();
   if(!session.user || !isClientSession(session)) return;
-  var editing = typeof id === 'string';
-  // Véhicule existant (si on modifie) — sert à garder son photo_url intact,
-  // vu que cette photo est gérée seulement par l'admin, jamais depuis ce
-  // formulaire client.
-  var existing = editing ? GreazVehicles.find(clientData.vehicles,id) : {};
-  if(!existing) return renderAccount();
-  var make = (document.getElementById('v-make').value||'').trim();
-  var model = (document.getElementById('v-model').value||'').trim();
-  var errEl = document.getElementById('veh-err');
-  var btn = document.getElementById('veh-btn');
-  if(!make || !model){ errEl.textContent='La marque et le modèle sont obligatoires.'; errEl.style.display='block'; return; }
+  const editing = typeof id === 'string';
+  const values = vehicleFormValues();
+  const errEl = document.getElementById('veh-err');
+  const btn = document.getElementById('veh-btn');
+  if(!values.make || !values.model){ errEl.textContent='La marque et le modèle sont obligatoires.'; errEl.style.display='block'; return; }
   btn.disabled=true; btn.innerHTML='<span class="spinner"></span> Enregistrement...';
-  var usageEl = document.getElementById('veh-usage');
-  var usage = usageEl ? (usageEl.dataset.value||'') : '';
-  var entry = {
-    vehicle_id: existing.vehicle_id || GreazVehicles.newId(),
-    make: make, model: model,
-    year: document.getElementById('v-year').value||'',
-    plate: (document.getElementById('v-plate').value||'').trim().toUpperCase(),
-    km: (document.getElementById('v-km').value||'').trim(),
-    color: (document.getElementById('v-color').value||'').trim(),
-    fuel: document.getElementById('v-fuel').value||'',
-    usage: usage,
-    vin: (document.getElementById('v-vin').value||'').trim().toUpperCase(),
-  };
-  const mileage = entry.km !== String(existing.km ?? '');
-  if(!mileage) delete entry.km;
+  const changes = Object.fromEntries(Object.entries(values).filter(([key,value]) => !editing || value !== initial[key]));
   try {
-    const update = await GreazVehicles.updateProfile(db,session.user.uid,entry.vehicle_id,entry,{
-      create:!editing,profileChanges:isChauffeurUsage(usage) ? {is_chauffeur:true} : {},
-      ...(mileage ? { mileageDate:GreazCivilDate.today(), expectedMileage:editing ? existing : undefined } : {})
+    const update = await GreazVehicles.updateProfile(db,session.user.uid,editing ? id : GreazVehicles.newId(),changes,{
+      create:!editing,profileChanges:isChauffeurUsage(changes.usage) ? {is_chauffeur:true} : {},
+      ...(Object.hasOwn(changes,'km') ? { mileageDate:GreazCivilDate.today(), expectedMileage:editing ? original : undefined } : {})
     });
     if(!isClientSession(session)) return;
     Object.assign(clientData,update);
@@ -11183,36 +11250,9 @@ async function claimVehicleTransfer(){
   if(!code){ errEl.textContent = 'Entre le code de transfert.'; errEl.style.display='block'; return; }
   btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Vérification...';
   try {
-    var doc = await db.collection('vehicle_transfers').doc(code).get();
+    const t = await GreazVehicles.claimTransfer(db,session.user.uid,code,firebase.firestore.FieldValue.serverTimestamp());
     if(!isClientSession(session)) return;
-    if(!doc.exists){ throw new Error('Code introuvable — vérifie qu\'il est bien écrit.'); }
-    var t = doc.data();
-    if(t.status !== 'pending'){ throw new Error('Ce code a déjà été utilisé ou annulé.'); }
-    if(t.from_uid === session.user.uid){ throw new Error('Tu peux pas réclamer ton propre véhicule.'); }
-    if(!GreazVehicles.hasId(t.vehicle) || (t.vehicle_id && t.vehicle_id !== t.vehicle.vehicle_id)) {
-      throw new Error('Demande à l’ancien propriétaire de générer un nouveau code pour ce véhicule.');
-    }
-    if((clientData.vehicles || []).some(vehicle => vehicle.vehicle_id === t.vehicle.vehicle_id)) {
-      throw new Error('Ce véhicule figure déjà dans ton espace.');
-    }
-    var myName = ((clientData.prenom||'') + (clientData.nom ? ' '+clientData.nom : '')).trim() || 'Un membre Greaz';
-    await db.collection('vehicle_transfers').doc(code).update({
-      status: 'claimed',
-      claimed_by_uid: session.user.uid,
-      claimed_by_name: myName,
-      claimed_at: firebase.firestore.FieldValue.serverTimestamp()
-    });
-    // Ajoute le véhicule à mon compte tout de suite — l'historique
-    // (service_history) va apparaître dès que l'ancien propriétaire confirme
-    // de son côté (bannière automatique dans son espace, voir
-    // checkPendingTransferConfirmations / confirmVehicleTransfer).
-    if(!isClientSession(session)) return;
-    var vehicles = (clientData.vehicles||[]).slice();
-    var newVeh = Object.assign({}, t.vehicle, { photo_url: '' }); // pas de photo dupliquée sans repasser par l'admin
-    vehicles.push(newVeh);
-    await db.collection('clients').doc(session.user.uid).update({ vehicles: vehicles });
-    if(!isClientSession(session)) return;
-    clientData.vehicles = vehicles;
+    clientData.vehicles = t.vehicles;
     document.getElementById('account-body').innerHTML =
       '<div class="acc-empty" style="padding:2rem 1rem">'
       +'<div class="acc-empty-ic">✅</div>'

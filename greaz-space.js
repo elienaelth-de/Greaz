@@ -174,9 +174,9 @@
       return content('condition','Non renseigné');
     }
     const plan = D.maintenance(v,records,GreazCivilDate.today());
-    const distance = plan.remaining == null ? 'Kilométrage à préciser' : (plan.remaining < 0 ? 'Dépassé de ' : 'Dans ')+number(Math.abs(plan.remaining))+' km';
+    const distance = plan.remaining == null ? (plan.due == null ? 'Échéance à préciser' : 'Kilométrage à préciser') : (plan.remaining < 0 ? 'Dépassé de ' : 'Dans ')+number(Math.abs(plan.remaining))+' km';
     content('maintenance',`<strong class="distance">${distance}</strong>
-      ${plan.remaining == null ? '' : '<div class="space-row"><b>'+number(Number(v.km))+' km</b><b>'+number(plan.due)+' km</b></div><progress aria-label="Progression vers l’entretien" max="'+plan.interval+'" value="'+Math.max(0,plan.interval-plan.remaining)+'"></progress>'}
+      ${plan.remaining == null ? '' : '<div class="space-row"><b>'+number(Number(v.km))+' km</b><b>'+number(plan.due)+' km</b></div><progress aria-label="Progression vers l’entretien" max="'+plan.interval+'" value="'+Math.min(plan.interval,Math.max(0,plan.interval-plan.remaining))+'"></progress>'}
       <div class="service-tasks"><b>${plan.status}</b><ul>${plan.tasks.map(t => '<li>'+esc(t)+'</li>').join('')}</ul>${icon('calendar')}</div>
       <small title="${esc(plan.source || 'Vérifie le manuel de ton auto.')}">Repère indicatif${plan.date ? ' · '+esc(fmtExpDate(plan.date))+' ('+plan.days+' jours)' : ''}</small>
       ${link('carte',icon('calendar')+'Prendre rendez-vous')}`);

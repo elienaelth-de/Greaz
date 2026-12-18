@@ -52,6 +52,35 @@
     return plan?.expires_ms > now && Number.isSafeInteger(plan.limit) && plan.limit > 0 ? plan.limit : 1;
   }
 
+  // The legacy claim and the buyer's fleet must commit together, even on a retry.
+  async function claimTransfer(database, uid, code, timestamp) {
+    const transfer = database.collection('vehicle_transfers').doc(code);
+    const buyer = database.collection('clients').doc(uid);
+    return database.runTransaction(async tx => {
+      const [offer, account] = await Promise.all([tx.get(transfer), tx.get(buyer)]);
+      if (!offer.exists) throw new Error('Code introuvable — vérifie le code et réessaie.');
+      if (!account.exists) throw new Error('Profil introuvable.');
+      const t = offer.data(), profile = account.data();
+      if (t.status !== 'pending') throw new Error('Ce code a déjà été utilisé ou annulé.');
+      if (t.from_uid === uid) throw new Error('Tu ne peux pas réclamer ton propre véhicule.');
+      if (!hasId(t.vehicle) || (t.vehicle_id && t.vehicle_id !== t.vehicle.vehicle_id)) {
+        throw new Error('Demande à l’ancien propriétaire de générer un nouveau code pour ce véhicule.');
+      }
+      const vehicles = profile.vehicles || [];
+      if (vehicles.some(v => v.vehicle_id === t.vehicle.vehicle_id)) throw new Error('Ce véhicule figure déjà dans ton espace.');
+      if (vehicles.length >= vehicleLimit(profile)) throw fleetLimitError();
+      const name = [profile.prenom, profile.nom].filter(Boolean).join(' ').trim();
+      const next = [...vehicles, { ...t.vehicle, photo_url:'' }];
+      tx.update(transfer, { status:'claimed', claimed_by_uid:uid, claimed_by_name:name || 'Un membre Greaz', claimed_at:timestamp });
+      tx.update(buyer, { vehicles:next });
+      return { vehicles:next, vehicle_label:t.vehicle_label, from_name:t.from_name };
+    });
+  }
+
+  function fleetLimitError() {
+    return Object.assign(new Error('Tu as atteint la limite de véhicules de ton abonnement.'), { code:'VEHICLE_LIMIT' });
+  }
+
   const maxMileage = 2000000;
 
   function mileageValue(value) {
@@ -88,7 +117,7 @@
         throw new Error('Ce véhicule ne figure plus dans le profil.');
       }
       if (create && vehicles.length >= vehicleLimit(snapshot.data())) {
-        throw Object.assign(new Error('Tu as atteint la limite de véhicules de ton abonnement.'), { code:'VEHICLE_LIMIT' });
+        throw fleetLimitError();
       }
       const index = vehicles.findIndex(vehicle => vehicle.vehicle_id === id);
       const current = create ? {} : vehicles[index];
@@ -147,7 +176,7 @@
     }
   }
 
-  const api = { vehicleLimit, label, newId, hasId, find, selectable, optionLabel, reference, ensureProfileIds, updateProfile, updateMileage, mileageValue, mileageDateIsValid, maxMileage, addRecord };
+  const api = { vehicleLimit, claimTransfer, label, newId, hasId, find, selectable, optionLabel, reference, ensureProfileIds, updateProfile, updateMileage, mileageValue, mileageDateIsValid, maxMileage, addRecord };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.GreazVehicles = api;
 })(globalThis);

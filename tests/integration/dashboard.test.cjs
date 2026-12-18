@@ -69,3 +69,28 @@ test('dashboard seed converges and legacy member confirmations and cancellations
   await Promise.all([1,2].map(() => cancelLegacyAppointment(store,actor,{id})));
   assert.equal(await balance(),20);
 });
+
+test('concurrent legacy claims cannot exceed the fleet limit or consume a rejected code',async () => {
+  assert.equal(process.env.FIRESTORE_EMULATOR_HOST,'127.0.0.1:18080');
+  store ||= createLocalStore();
+  const {db} = store;
+  const uid = randomUUID(), buyer = db.doc('clients/'+uid);
+  await buyer.set({vehicles:[], vehicle_plan:{limit:3,expires_ms:0}});
+  const offers = [randomUUID(),randomUUID()].map(id=>db.doc('vehicle_transfers/'+id));
+  for(const offer of offers) await offer.set({
+    status:'pending', from_uid:'seller', vehicle:{vehicle_id:offer.id,photo_url:'private'}
+  });
+  const claim = offer=>V.claimTransfer(db,uid,offer.id,new Date());
+  const attempts = await Promise.allSettled(offers.map(claim));
+  const rejected = attempts.findIndex(result=>result.status==='rejected');
+  assert.equal(attempts.filter(result=>result.status==='fulfilled').length,1);
+  assert.equal(attempts[rejected].reason.code,'VEHICLE_LIMIT');
+  const pending = offers[rejected], claimed = offers[1-rejected];
+  assert.equal((await pending.get()).get('status'),'pending');
+  assert.equal((await claimed.get()).get('claimed_by_uid'),uid);
+  assert.deepEqual((await buyer.get()).get('vehicles'),[{vehicle_id:claimed.id,photo_url:''}]);
+  await buyer.update({vehicle_plan:{limit:2,expires_ms:Date.now()+60000}});
+  await claim(pending);
+  assert.equal((await buyer.get()).get('vehicles').length,2);
+  await assert.rejects(claim(pending),/utilisé/);
+});

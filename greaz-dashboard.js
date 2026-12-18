@@ -115,9 +115,11 @@
     const schedule = vehicle.schedule;
     const matched = schedule && [vehicle.make,vehicle.model,vehicle.year,vehicle.fuel].join('|') === schedule.vehicle;
     const interval = matched && Number.isInteger(schedule.interval) && schedule.interval > 0 ? schedule.interval : 10000;
-    const base = last?.km ?? vehicle.last_service_km;
-    const due = Number(last?.next_due_km) || (base != null ? Number(base)+interval : known ? (Math.floor(km/interval)+1)*interval : null);
-    const remaining = known && due ? due-km : null;
+    // Crossing an odometer milestone does not establish that service took place.
+    const reading = value => /^\d+$/.test(String(value ?? '').trim()) && Number.isSafeInteger(Number(value)) ? Number(value) : null;
+    const base = last ? reading(last.km) : reading(vehicle.last_service_km);
+    const due = reading(last?.next_due_km) || (base === null ? null : base+interval);
+    const remaining = known && due !== null ? due-km : null;
     const lastDate = last?.date || vehicle.last_service_date;
     const months = matched && Number.isInteger(schedule.months) ? schedule.months : 12;
     const anniversary = new Date(lastDate+'T12:00:00Z');

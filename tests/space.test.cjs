@@ -57,3 +57,23 @@ test('eligible booking credits once and reverses once through the workflow',asyn
   assert.equal(store.get('clients/'+uid).points,45);
   assert.deepEqual(store.entries('reward_entries/').map(([,e]) => e.points),[10,-10]);
 });
+
+test('crossing an odometer milestone never implies a completed service',()=>{
+  const car = {vehicle_id:'test',fuel:'Essence'};
+  const plan = (km,rows=[],fields={})=>D.maintenance({...car,km,...fields},rows,'2026-12-18');
+  for(const km of [89999,90000,90001]){
+    const unknown = plan(km);
+    assert.equal(unknown.due,null);
+    assert.equal(unknown.remaining,null);
+    assert.equal(unknown.status,'À vérifier');
+  }
+  const last = {...car,date:'2026-10-01',scheduled_service:true,km:'80000'};
+  assert.equal(plan(89999,[last]).remaining,1);
+  assert.equal(plan(90000,[last]).remaining,0);
+  assert.equal(plan(90001,[last]).status,'En retard');
+  assert.equal(plan(90001,[{...last,next_due_km:91000}]).remaining,999);
+  assert.equal(plan(90001,[last,{...last,date:'2026-12-17',km:90000}]).remaining,9999);
+  assert.equal(plan(90001,[],{last_service_km:''}).due,null);
+  assert.equal(plan(90001,[],{last_service_km:80000}).remaining,-1);
+  assert.equal(plan(90001,[{...last,km:null,next_due_date:'2026-12-10'}]).status,'En retard');
+});
