@@ -10,7 +10,7 @@
 
 2. Ouvre [Greaz Test](http://127.0.0.1:4189/?pwa-test=1) dans Chrome. Attends **Cache PWA prêt**. Le manifeste utilise le nom **Greaz Test** et ouvre la version locale en mode autonome.
 3. Dans le même onglet, ouvre [la simulation hors connexion](http://127.0.0.1:4189/?pwa-test=offline#notification/mon-espace). L’écran **Greaz est hors connexion** doit s’afficher. **Réessayer** rétablit la navigation de test et conserve le fragment de la notification.
-4. Entre un texte fictif dans une demande ou dans le clavardage sans soumettre. Si une mise à jour est proposée, clique sur **Appliquer la mise à jour**. Vérifie le brouillon dans le même onglet et le même compte. Un autre compte ne doit pas le retrouver.
+4. Lance `node tests/silent-update.e2e.cjs` avec Chrome et Playwright. Le test simule deux versions sur un port local temporaire. Il vérifie que la mise à jour attend la fermeture des deux onglets, sans bouton ni rechargement du formulaire, puis que la nouvelle version est active à la réouverture.
 
 ## Notifications et confidentialité
 

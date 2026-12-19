@@ -729,7 +729,6 @@
   form.addEventListener('input', rememberInput);
   form.addEventListener('change', rememberInput);
   window.addEventListener('pagehide', () => persistDraft());
-  window.addEventListener('greaz:before-reload', () => persistDraft());
   forgetAttempt.onclick = () => {
     pending = null;
     clearDraft();

@@ -3,7 +3,7 @@ const { readFileSync } = require('node:fs');
 const { test } = require('node:test');
 const vm = require('node:vm');
 
-test('worker activation waits for an explicit message and keeps other caches', async () => {
+test('worker waits for normal activation and keeps other caches', async () => {
   const handlers = new Map();
   let skip = 0;
   let installedCache;
@@ -28,9 +28,7 @@ test('worker activation waits for an explicit message and keeps other caches', a
   handlers.get('install')(event);
   await work;
   assert.equal(skip, 0);
-  handlers.get('message')({ ...event, data: { type: 'SKIP_WAITING' } });
-  await work;
-  assert.equal(skip, 1);
+  assert.equal(handlers.has('message'), false);
   handlers.get('activate')(event);
   await work;
   assert.deepEqual(removed, ['greaz-shell-v1']);
@@ -38,13 +36,13 @@ test('worker activation waits for an explicit message and keeps other caches', a
     respondWith() { assert.fail('Private API responses must bypass the service worker cache'); } });
 });
 
-test('an update from another tab never reloads the current tab before user consent', async () => {
+test('updates stay silent while offline and reconnection notices remain functional', async () => {
   const actions = [];
   const serviceWorker = new EventTarget();
   serviceWorker.controller = {};
   const registration = new EventTarget();
   registration.waiting = { postMessage: message => actions.push(message.type) };
-  registration.update = async () => {};
+  registration.update = async () => actions.push('check');
   serviceWorker.register = async () => registration;
   const window = new EventTarget();
   window.location = { reload: () => actions.push('reload') };
@@ -58,15 +56,28 @@ test('an update from another tab never reloads the current tab before user conse
   };
   document.body = { append() {} };
   document.getElementById = () => null;
+  const navigator = { serviceWorker, onLine:true };
   vm.runInNewContext(readFileSync('greaz-app-update.js', 'utf8'), {
-    document, window, navigator: { serviceWorker, onLine: true }, Event
+    document, window, navigator, Event
   });
   await new Promise(resolve => setImmediate(resolve));
-  const button = nodes.find(node => node.tag === 'button');
-  assert.equal(button.hidden, false);
+  const notice = nodes.find(node => node.tag === 'aside');
+  assert.equal(nodes.some(node => node.tag === 'button'), false);
+  assert.equal(notice.hidden, true);
   serviceWorker.controller = {};
   serviceWorker.dispatchEvent(new Event('controllerchange'));
   assert.deepEqual(actions, []);
-  button.onclick();
-  assert.deepEqual(actions, ['store', 'reload']);
+  registration.waiting = null;
+  navigator.onLine = false;
+  window.dispatchEvent(new Event('offline'));
+  assert.equal(notice.hidden, false);
+  assert.match(nodes.find(node => node.tag === 'p').textContent,/Hors connexion/);
+  document.hidden = true;
+  navigator.onLine = true;
+  window.dispatchEvent(new Event('online'));
+  assert.equal(notice.hidden, true);
+  assert.deepEqual(actions, []);
+  document.hidden = false;
+  document.dispatchEvent(new Event('visibilitychange'));
+  assert.deepEqual(actions, ['check']);
 });

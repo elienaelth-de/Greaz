@@ -13,7 +13,7 @@
 <script src="greaz-requests.js?v=3"></script>
 <script src="greaz-dashboard.js?v=21"></script>
 <script src="greaz-notification-links.js?v=1"></script>
-<script defer src="greaz-app-update.js?v=3"></script>
+<script defer src="greaz-app-update.js?v=4"></script>
 <script async src="https://cdn.jsdelivr.net/npm/sweetalert2@11.26.26/dist/sweetalert2.all.min.js" integrity="sha384-YSynQEAHJheMtXcWX0UbcX9moVoO5lqUapIunmQ0nJIYuYW3CdpHh4ckF/Loiasx" crossorigin="anonymous"></script>
 <script defer src="greaz-accessibility.js?v=2"></script>
 <script src="greaz-local-signup.js?v=5"></script>
@@ -22,7 +22,7 @@
 <script src="greaz-claim.js?v=9"></script>
 <script src="greaz-civil-date.js"></script>
 <script src="greaz-request-progress.js?v=10"></script>
-<script defer src="greaz-short-request.js?v=23"></script>
+<script defer src="greaz-short-request.js?v=24"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Greaz — Ton compagnon automobile au Québec</title>
@@ -3271,10 +3271,6 @@ if(!GreazEnvironment.local){
     saveLegacyDraft();
   });
   window.addEventListener('pagehide', saveLegacyDraft);
-  window.addEventListener('greaz:before-reload', function(event){
-    saveLegacyDraft();
-    if(document.getElementById('cc-cta')?.disabled || document.getElementById('wiz-btn')?.disabled) event.preventDefault();
-  });
 }
 function restoreLegacyDraft(){
   var saved = legacyDraftStore?.load();
@@ -6461,7 +6457,6 @@ function setPopupPending(message){
 }
 function initLeadPopup(){
   window.addEventListener('pagehide', savePopupDraft);
-  window.addEventListener('greaz:before-reload', savePopupDraft);
   firebase.auth().onAuthStateChanged(function(user){
     if(!user) return;
     popupDraft.clear();

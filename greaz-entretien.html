@@ -6,7 +6,7 @@
 <script src="greaz-drafts.js?v=2"></script>
 <script src="greaz-contact.js?v=3"></script>
 <script src="greaz-requests.js?v=3"></script>
-<script defer src="greaz-app-update.js?v=3"></script>
+<script defer src="greaz-app-update.js?v=4"></script>
 <script defer src="greaz-accessibility.js?v=2"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
@@ -1470,7 +1470,6 @@ document.addEventListener('input', recordCalculatorChange);
 document.addEventListener('change', recordCalculatorChange);
 document.getElementById('form-card').addEventListener('click', recordCalculatorChange);
 window.addEventListener('pagehide', persistCalculator);
-window.addEventListener('greaz:before-reload', persistCalculator);
 window.addEventListener('online', () => {
   if (leadState === 'pending') sendCalculatorLead();
 });

@@ -11,17 +11,9 @@
   const connection = document.createElement('p');
   connection.style.margin = '0';
   connection.setAttribute('role', 'status');
-  const update = document.createElement('button');
-  update.type = 'button';
-  update.textContent = 'Appliquer la mise à jour';
-  update.style.cssText = 'font:inherit;cursor:pointer;margin:4px 0;color:#182865;background:#fff;border:0;padding:8px 12px;border-radius:7px';
-  update.hidden = true;
-  notice.append(connection, update);
+  notice.append(connection);
   document.body.append(notice);
 
-  let waiting = null;
-  let changed = false;
-  let applying = false;
   const refreshNotice = () => {
     connection.textContent = !navigator.onLine
       ? 'Hors connexion. Les données ne sont pas actualisées. Reconnecte-toi pour envoyer.'
@@ -29,34 +21,7 @@
       (typeof window.firebase?.firestore !== 'function' || typeof window.firebase?.auth !== 'function')
       ? 'Certains services n’ont pas chargé. Reconnecte-toi pour utiliser les demandes.'
       : localPwaTest ? testStatus : '';
-    connection.hidden = !connection.textContent;
-    notice.hidden = connection.hidden && update.hidden;
-  };
-  const offerUpdate = () => {
-    update.hidden = !waiting && !changed;
-    refreshNotice();
-  };
-  const reload = () => {
-    if (!window.dispatchEvent(new Event('greaz:before-reload', { cancelable: true }))) {
-      changed = true;
-      applying = false;
-      update.disabled = false;
-      update.textContent = 'Appliquer après l’envoi';
-      offerUpdate();
-      return;
-    }
-    window.location.reload();
-  };
-  update.onclick = () => {
-    if (changed) return reload();
-    if (!waiting || applying) return;
-    applying = true;
-    update.disabled = true;
-    try { waiting.postMessage({ type: 'SKIP_WAITING' }); }
-    catch {
-      applying = false;
-      update.disabled = false;
-    }
+    notice.hidden = !connection.textContent;
   };
   window.addEventListener('online', refreshNotice);
   window.addEventListener('offline', refreshNotice);
@@ -64,36 +29,25 @@
   refreshNotice();
 
   if (!serviceWorker || (window.GreazEnvironment?.local && !localPwaTest)) return;
-  let controller = serviceWorker.controller;
-  serviceWorker.addEventListener('controllerchange', () => {
-    const next = serviceWorker.controller;
-    if (next) {
+  // The browser keeps the new worker waiting until the last controlled tab closes.
+  // Never reload an open page, even if another window changes the controller.
+  const showReady = () => {
+    if(serviceWorker.controller && localPwaTest){
       testStatus = 'Cache PWA prêt.';
       refreshNotice();
     }
-    if (controller && next && controller !== next) {
-      waiting = null;
-      if (applying) return reload();
-      changed = true;
-      offerUpdate();
-    }
-    controller = next;
-  });
+  };
+  serviceWorker.addEventListener('controllerchange', showReady);
   serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(registration => {
-    if(serviceWorker.controller) testStatus = 'Cache PWA prêt.';
-    function checkWaiting() {
-      waiting = serviceWorker.controller ? registration.waiting : null;
-      offerUpdate();
-    }
-    checkWaiting();
-    registration.addEventListener('updatefound', () => {
-      const worker = registration.installing;
-      worker?.addEventListener('statechange', checkWaiting);
-    });
-    document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible') registration.update().catch(() => {});
-    });
-    return registration.update();
+    showReady();
+    const checkForUpdate = () => {
+      if(!document.hidden && navigator.onLine && !registration.waiting && !registration.installing){
+        registration.update().catch(() => {});
+      }
+    };
+    document.addEventListener('visibilitychange', checkForUpdate);
+    window.addEventListener('online', checkForUpdate);
+    checkForUpdate();
   }).catch(() => {
     testStatus = 'Le cache PWA est indisponible.';
     refreshNotice();

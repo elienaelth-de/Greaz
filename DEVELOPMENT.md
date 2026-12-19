@@ -222,9 +222,10 @@ attente. Elle conserve une trace technique et le droit gratuit déjà utilisé.
 - Le formulaire court conserve la tentative dans le même onglet. La reprise
   d’un envoi visiteur requiert sa session initiale. En l’absence de réseau ou du
   SDK Firebase, la page indique la limite et conserve le brouillon disponible.
-- **Appliquer la mise à jour** active le service worker en attente. Les autres
-  onglets gardent leur page jusqu’à ce qu’on y applique l’actualisation. Le shell
-  met seulement en cache les pages et les fichiers statiques déclarés.
+- Greaz télécharge les mises à jour en arrière-plan. Le navigateur active
+  la nouvelle version après la fermeture de tous les onglets et fenêtres
+  Greaz, y compris l’application installée. Une page ouverte ne se recharge
+  jamais automatiquement. Le cache conserve uniquement les ressources publiques.
   Les tests couvrent le cycle du service worker sans le servir dans
   l’environnement local standard. Les autorisations de production restent à
   valider avec GZ-16.

@@ -2,7 +2,7 @@
    sans réseau affichent une page de secours autonome. */
 importScripts('./greaz-notification-links.js?v=1');
 
-var CACHE_NAME = 'greaz-shell-v70';
+var CACHE_NAME = 'greaz-shell-v71';
 var CORE_ASSETS = [
   './offline.html',
   './greaz-public.js?v=1',
@@ -23,7 +23,7 @@ var CORE_ASSETS = [
   './greaz-space.js?v=9',
   './greaz-space.css?v=12',
   './greaz-motors.jpg',
-  './greaz-app-update.js?v=3',
+  './greaz-app-update.js?v=4',
   './greaz-accessibility.js?v=2',
   './greaz-local-signup.js?v=5',
   './greaz-local-vehicle.js?v=9',
@@ -31,7 +31,7 @@ var CORE_ASSETS = [
   './greaz-claim.js?v=9',
   './greaz-civil-date.js',
   './greaz-request-progress.js?v=10',
-  './greaz-short-request.js?v=23',
+  './greaz-short-request.js?v=24',
   './manifest.json',
   './icon-192.png',
   './icon-512.png',
@@ -40,10 +40,6 @@ var CORE_ASSETS = [
 
 self.addEventListener('install', function(event){
   event.waitUntil(caches.open(CACHE_NAME).then(function(cache){ return cache.addAll(CORE_ASSETS); }));
-});
-
-self.addEventListener('message', function(event){
-  if(event.data?.type === 'SKIP_WAITING') event.waitUntil(self.skipWaiting());
 });
 
 self.addEventListener('activate', function(event){
