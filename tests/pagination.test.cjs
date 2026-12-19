@@ -61,7 +61,8 @@ test('bounded document listeners start once, unsubscribe, and ignore stale data 
       };
     }}
   });
-  vm.runInContext(source.slice(source.indexOf('var _clientRdvUnsub'),source.indexOf('function renderChatMsgs(')),scope);
+  vm.runInContext(source.slice(source.indexOf('var _clientRdvUnsub'),source.indexOf('function renderChatMsgs('))
+    + source.slice(source.indexOf('function missingActivityIndex('),source.indexOf('function accountActivitySources(')),scope);
   scope.watchClientRdvBadge();
   scope.watchClientHistoryBadge();
   scope.watchClientHistoryBadge();
@@ -72,19 +73,19 @@ test('bounded document listeners start once, unsubscribe, and ignore stale data 
   const change = (id, value, type = 'added') => ({type,doc:{id,data:() => value}});
   const snap = (...changes) => ({docs:changes.map(change => change.doc),docChanges:() => changes});
   const timestamp = n => ({toMillis:() => n});
-  appointments.send(snap(change('r',{status:'en_attente'})));
+  appointments.send(snap(change('r',{status:'en_attente',date:'2099-01-01'})));
   history.send(snap(change('old',{created_at:timestamp(5)})));
   assert.equal(alerts.length,0);
-  appointments.send(snap(change('r',{status:'confirme'},'modified')));
+  appointments.send(snap(change('r',{status:'confirme',date:'2099-01-01'},'modified')));
   history.send(snap(change('older',{created_at:timestamp(4)}),change('new',{created_at:timestamp(6)})));
   assert.equal(alerts.length,2);
-  assert.deepEqual(refreshes,['appointments','history']);
+  assert.deepEqual(refreshes,['appointments','requests','history']);
   appointments.send({ ...snap(change('r',{status:'en_attente'},'modified')), metadata:{ fromCache:true } });
   history.send({ ...snap(change('draft',{created_at:timestamp(7)})), metadata:{ hasPendingWrites:true } });
-  assert.deepEqual(refreshes,['appointments','history']);
+  assert.deepEqual(refreshes,['appointments','requests','history']);
   assert.deepEqual(stale,['appointments']);
   appointments.send(snap());
-  assert.deepEqual(refreshes,['appointments','history','appointments']);
+  assert.deepEqual(refreshes,['appointments','requests','history','appointments','requests']);
   scope.stopClientRdvWatch();
   scope.stopClientHistoryWatch();
   currentSession++;

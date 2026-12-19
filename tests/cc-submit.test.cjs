@@ -10,6 +10,53 @@ const end = html.indexOf('function ccShowSuccess(', start);
 assert.ok(start >= 0 && end > start);
 const addressHelper = html.slice(html.indexOf('async function rememberRequestAddress('), html.indexOf('function savedVehicleOptions('));
 
+test('direct bookings accept one contact and associate hosted bookings with the login email', async () => {
+  const user = {uid:'client',email:'login@example.test'};
+  let session = {user};
+  const fields = {
+    b_date:{value:'2099-01-01',validity:{}}, b_prenom:{value:'Camille'}, b_nom:{value:''},
+    b_phone:{value:''}, b_email:{value:'contact@example.test'}, b_vtype:{value:''},
+    b_make:{value:''}, b_model:{value:''}, b_year:{value:''}, b_desc:{value:''},
+    'booking-err':{style:{}}, 'booking-submit-btn':{disabled:false}, 'booking-drawer-body':{},
+  };
+  const writes = [], refreshed = [], validation = [];
+  const ctx = vm.createContext({
+    document:{getElementById:id=>fields[id],querySelector:()=>null},
+    captureClientSession:()=>session, isClientSession:()=>true, greazMeasure(){},
+    GreazEnvironment:{local:false}, GreazContact:require('../greaz-contact.js'),
+    GreazVehicles:require('../greaz-vehicles.js'), selectedProfileVehicle:()=>null,
+    GreazRequests:{addLegacyRecord:async (_db,collection,record)=>writes.push({collection,record})},
+    db:{}, currentProfile:{id:'garage',name:'Garage Test',type:'garage'},
+    selSlot:'matin', _bookingProblem:'', clientUser:user,
+    firebase:{firestore:{FieldValue:{serverTimestamp:()=>null}}},
+    rememberRequestAddress:async ()=>{}, notifyAdminsPush(){}, spawnConfetti(){}, escHtml:String,
+    reportRequestFieldError:(...args)=>validation.push(args),
+    loadClientDemandes:()=>refreshed.push('requests'),loadClientRdvs:()=>refreshed.push('appointments'),
+  });
+  vm.runInContext(html.slice(html.indexOf('async function submitBooking('),html.indexOf('function openDrawer(')),ctx);
+  fields['acc-demandes'] = {};
+  fields['acc-rdvs'] = {};
+  await ctx.submitBooking();
+  assert.equal(writes[0].collection,'appointments');
+  assert.equal(writes[0].record.client_email,user.email);
+  assert.equal(writes[0].record.client_phone,'');
+  assert.equal(writes[0].record.client_uid,user.uid);
+  assert.equal(writes[0].record.status,'en_attente');
+  assert.deepEqual(refreshed,['appointments','requests']);
+
+  session = {user:null};
+  ctx.clientUser = null;
+  fields['booking-submit-btn'].disabled = false;
+  fields.b_email.value = '';
+  await ctx.submitBooking();
+  assert.equal(writes.length,1);
+  assert.equal(validation[0][0],'b_phone');
+  fields.b_phone.value = '514-555-0100';
+  await ctx.submitBooking();
+  assert.equal(writes[1].record.client_phone,'+15145550100');
+  assert.equal(writes[1].record.client_email,'');
+});
+
 // Execute the actual submission, counter and paywall functions, with no SDK or network.
 function setup({ member = false, count = 0, signedIn = false, route = 'soumission' } = {}) {
   const values = {

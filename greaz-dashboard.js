@@ -67,6 +67,11 @@
     const card = (id,title,symbol) => '<section class="space-card" id="space-'+id+'"><h2>'+icon(symbol)+title+'</h2><div class="space-content" aria-busy="true">Chargement…</div></section>';
     return '<div class="dashboard-overview space-grid">'
       +'<div class="space-feature">'+card('car','Mon auto','car')+card('energy','Prix de l’énergie','fuel')+'</div>'
+      +'<section class="space-card space-rental" aria-labelledby="space-rental-title">'
+      +'<div class="space-rental-copy"><span class="space-rental-icon">'+icon('car')+'</span>'
+      +'<div><h2 id="space-rental-title">Proposer mon auto à la location</h2><p>Ton auto est payée comptant ? Propose-la à Greaz. Notre équipe vérifie son admissibilité et te contacte pour la suite.</p></div></div>'
+      +'<div class="space-rental-photo" aria-hidden="true"></div>'
+      +'<a id="dashboard-rental" href="#location-auto" data-greaz-route="location-auto">Vérifier l’admissibilité '+icon('arrow')+'</a></section>'
       +card('maintenance','Prochain entretien','tool')+card('value','Valeur estimée','bars')
       +card('condition','État de ton auto','car')
       +'<div class="space-side"><a class="space-card" id="space-points" href="#recompenses" data-greaz-route="recompenses"><h2>'+icon('coins')+'Mes points</h2><strong id="dashboard-points">'+Number(profile.points || 0).toLocaleString('fr-CA')+'</strong> pts<small>Réservations confirmées</small></a>'
@@ -110,16 +115,17 @@
     const history = records.filter(row => row.vehicle_id === vehicle.vehicle_id && row.date <= today)
       .sort((a,b) => b.date.localeCompare(a.date));
     const last = history.find(row => row.next_due_date || row.next_due_km || row.scheduled_service);
-    const km = Number(vehicle.km);
-    const known = vehicle.km !== '' && vehicle.km != null && Number.isFinite(km);
     const schedule = vehicle.schedule;
     const matched = schedule && [vehicle.make,vehicle.model,vehicle.year,vehicle.fuel].join('|') === schedule.vehicle;
     const interval = matched && Number.isInteger(schedule.interval) && schedule.interval > 0 ? schedule.interval : 10000;
     // Crossing an odometer milestone does not establish that service took place.
     const reading = value => /^\d+$/.test(String(value ?? '').trim()) && Number.isSafeInteger(Number(value)) ? Number(value) : null;
-    const base = last ? reading(last.km) : reading(vehicle.last_service_km);
-    const due = reading(last?.next_due_km) || (base === null ? null : base+interval);
-    const remaining = known && due !== null ? due-km : null;
+    const km = reading(vehicle.km);
+    const base = reading(last?.km) ?? reading(vehicle.last_service_km);
+    const recordedDue = reading(last?.next_due_km) || (base === null ? null : base+interval);
+    const estimated = recordedDue === null && km !== null;
+    const due = estimated ? (Math.floor(km/interval)+1)*interval : recordedDue;
+    const remaining = km !== null && due !== null ? due-km : null;
     const lastDate = last?.date || vehicle.last_service_date;
     const months = matched && Number.isInteger(schedule.months) ? schedule.months : 12;
     const anniversary = new Date(lastDate+'T12:00:00Z');
@@ -133,8 +139,8 @@
       !history.some(r => r.date.slice(0,7) === today.slice(0,7) && /pneus/i.test(r.title))) tasks.push('Vérifier le changement de pneus saisonnier');
     const status = last?.completed && last.date === today ? 'Terminé' : last?.planned ? 'Planifié' : remaining < 0 || days < 0 ? 'En retard'
       : (days != null && days <= 30) || (remaining != null && remaining <= 2500) ? 'Bientôt nécessaire'
-      : remaining == null && days == null ? 'À vérifier' : remaining > interval*0.75 ? 'À jour' : 'À prévoir';
-    return { due, remaining, date, days, status, interval, history, source:matched && schedule.source,
+      : (remaining == null || estimated) && days == null ? 'À vérifier' : remaining > interval*0.75 ? 'À jour' : 'À prévoir';
+    return { due, remaining, date, days, status, interval, history, estimated, source:matched && schedule.source,
       tasks:tasks.filter(t => typeof t === 'string' && !(electric && /huile|vidange|combustion/i.test(t))) };
   }
 

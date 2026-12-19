@@ -168,7 +168,7 @@
     $('space-km').onclick = () => { navigateGreaz('mes-vehicules'); openVehicleMileage(v.vehicle_id); };
     $('space-edit').onclick = () => openVehicleForm(v.vehicle_id);
   }
-  function service(v,records){
+  function service(v,records,historyUnavailable = false){
     if(!v || !v.fuel || !v.make || !v.model || !v.year){
       content('maintenance','<p>Tes prochaines recommandations apparaîtront ici. Complète la fiche de ton auto.</p>'+link('mes-vehicules','Mes véhicules'));
       return content('condition','Non renseigné');
@@ -178,7 +178,8 @@
     content('maintenance',`<strong class="distance">${distance}</strong>
       ${plan.remaining == null ? '' : '<div class="space-row"><b>'+number(Number(v.km))+' km</b><b>'+number(plan.due)+' km</b></div><progress aria-label="Progression vers l’entretien" max="'+plan.interval+'" value="'+Math.min(plan.interval,Math.max(0,plan.interval-plan.remaining))+'"></progress>'}
       <div class="service-tasks"><b>${plan.status}</b><ul>${plan.tasks.map(t => '<li>'+esc(t)+'</li>').join('')}</ul>${icon('calendar')}</div>
-      <small title="${esc(plan.source || 'Vérifie le manuel de ton auto.')}">Repère indicatif${plan.date ? ' · '+esc(fmtExpDate(plan.date))+' ('+plan.days+' jours)' : ''}</small>
+      <small title="${esc(plan.source || 'Vérifie le manuel de ton auto.')}">${plan.estimated ? 'Estimation selon le kilométrage' : 'Repère indicatif'}${plan.date ? ' · '+esc(fmtExpDate(plan.date))+' ('+plan.days+' jours)' : ''}</small>
+      ${historyUnavailable ? '<small>Historique temporairement indisponible.</small>' : ''}
       ${link('carte',icon('calendar')+'Prendre rendez-vous')}`);
     const items = [['Batterie','battery'],['Freins','brake'],['Pneus','wheel'],[/lectri/i.test(v.fuel) ? 'Systèmes électriques' : 'Moteur','chip']];
     content('condition','<div class="space-checks">'+items.map(([name,symbol]) => {
@@ -355,7 +356,7 @@
     if(!v || !GreazVehicles.hasId(v)) return service(null,[]);
     const query = db.collection('service_history').where('client_uid','==',session.user.uid).where('vehicle_id','==',v.vehicle_id);
     readFirestorePages(query,active).then(rows => { if(active()) service(v,rows); }).catch(() => {
-      if(active()){ content('maintenance','Historique temporairement indisponible.'); content('condition','À vérifier'); }
+      if(active()) service(v,[],true);
     });
   }
   function subscription(profile){

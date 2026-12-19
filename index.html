@@ -11,7 +11,7 @@
 <script src="greaz-session.js"></script>
 <script src="greaz-vehicles.js?v=6"></script>
 <script src="greaz-requests.js?v=3"></script>
-<script src="greaz-dashboard.js?v=18"></script>
+<script src="greaz-dashboard.js?v=21"></script>
 <script src="greaz-notification-links.js?v=1"></script>
 <script defer src="greaz-app-update.js?v=3"></script>
 <script async src="https://cdn.jsdelivr.net/npm/sweetalert2@11.26.26/dist/sweetalert2.all.min.js" integrity="sha384-YSynQEAHJheMtXcWX0UbcX9moVoO5lqUapIunmQ0nJIYuYW3CdpHh4ckF/Loiasx" crossorigin="anonymous"></script>
@@ -1260,11 +1260,19 @@ footer p{font-size:12.5px;color:var(--faint);line-height:1.7}
 .veh-quote-btn{display:inline-flex;align-items:center;gap:6px;min-height:36px;margin-top:7px;padding:6px 10px;border:1px solid var(--line2);border-radius:8px;background:#fff;color:var(--blue2);font:600 12px var(--body);text-align:left;cursor:pointer}
 .veh-quote-btn:hover{background:var(--bluelt);border-color:var(--blue)}
 .veh-quote-btn:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
-.rental-form{max-width:640px;margin:0 auto}
-.rental-intro{padding:.9rem 1rem;margin-bottom:1.1rem;border:1px solid #c7e8db;border-radius:12px;background:#edf8f2;color:#126249;line-height:1.55}
-.rental-intro strong{display:block;margin-bottom:.35rem;font-size:1.05rem}
+.rental-form{max-width:720px;margin:0 auto;padding:clamp(14px,3vw,28px);border-radius:20px}
+.rental-intro{display:flex;align-items:center;gap:12px;padding:1rem;margin:0 0 1.3rem;border-radius:14px;background:linear-gradient(120deg,#10264b,#214379);color:#f1f6ff;line-height:1.5}
+.rental-intro svg{width:1.75rem;height:1.75rem;flex:none}
+.rental-section{min-inline-size:0;margin:0 0 1.15rem;padding:.9rem 1rem 0;border:1px solid #dce5f6;border-radius:14px;background:#f8faff}
+.rental-section legend{padding:0 .4rem;color:#173563;font-weight:750}
+.rental-section .chip-grid{margin-bottom:0}
+#rent-financed-label{font-size:.84rem;font-weight:700;margin-bottom:6px}
 .rental-warning{margin:0 0 1rem;padding:.7rem .85rem;border-radius:10px;background:#fdeee9;color:#9b3924}
-.rental-cancel{margin-top:.75rem;background:#f4f4f4;border:1px solid var(--line);color:var(--muted)}
+.rental-actions{display:flex;flex-wrap:wrap;gap:.65rem}
+.rental-actions :is(.btn-submit,.btn-book){width:auto;min-height:44px;margin:0;border-radius:10px}
+.rental-actions .btn-submit{flex:1;min-width:min(100%,13rem)}
+.rental-actions .rental-cancel{background:#f1f5fd;border:1px solid var(--line);color:#173563}
+@media(max-width:480px){.rental-actions .rental-cancel{width:100%}}
 .veh-card:hover{border-color:var(--line2);background:#fff}
 
 /* Demandes conciergerie en cours */
@@ -1997,8 +2005,8 @@ a.account-preview-row:hover{color:var(--blue2);text-decoration:underline}
 .request-detail-page{max-width:760px;margin:0 auto}.request-detail-content{margin-top:1rem}
 .profile-login-email{max-width:44rem;margin:1.25rem auto 0}.profile-login-email form{margin-top:1rem}.profile-login-email [hidden],.profile-edit-page [hidden],#booking-contact-fields[hidden],#booking-contact-recap[hidden]{display:none}
 </style>
-<link rel="stylesheet" href="greaz-space.css?v=10">
-<script defer src="greaz-space.js?v=7"></script>
+<link rel="stylesheet" href="greaz-space.css?v=12">
+<script defer src="greaz-space.js?v=9"></script>
 <link rel="stylesheet" href="greaz-public.css?v=3">
 <script defer src="greaz-public.js?v=1"></script>
 <script defer src="greaz-energy.js?v=2"></script>
@@ -5786,7 +5794,7 @@ function openBooking(id){
     +'<p class="request-next" style="margin-bottom:14px"><strong>'+escHtml(p.name)+'</strong> · '+(isGarage ? 'Au garage' : 'Service sur place')+'</p>'
     +'<p class="request-contact" style="margin-bottom:14px">La date et la plage horaire sont des préférences. Attends la confirmation du prestataire.</p>'
     +'<div id="booking-vehicle-fields">'
-    +'<div class="ff"><label for="b_vtype">Type de véhicule'+(GreazEnvironment.local?' (facultatif)':' *')+'</label><select id="b_vtype"><option value="">— Choisir —</option><option>Voiture / VUS</option><option>Camionnette</option><option>Moto / Scooter</option><option>Van / Minivan</option><option>VR / Motorisé</option><option>Bateau</option><option>Autre</option></select></div>'
+    +'<div class="ff"><label for="b_vtype">Type de véhicule (facultatif)</label><select id="b_vtype"><option value="">— Choisir —</option><option>Voiture / VUS</option><option>Camionnette</option><option>Moto / Scooter</option><option>Van / Minivan</option><option>VR / Motorisé</option><option>Bateau</option><option>Autre</option></select></div>'
     +'<div class="ff2"><div class="ff"><label for="b_make">Marque</label><input type="text" id="b_make" placeholder="Toyota, Honda, BMW..."></div>'
     +'<div class="ff"><label for="b_year">Année</label><select id="b_year"><option value="">Année</option>'+yearsOpts+'</select></div></div>'
     +'<div class="ff"><label for="b_model">Modèle</label><input type="text" id="b_model" placeholder="ex. Corolla, F-150, Civic..."></div></div>'
@@ -5805,9 +5813,9 @@ function openBooking(id){
     +'<div class="ff2"><div class="ff"><label for="b_prenom">Prénom *</label><input type="text" id="b_prenom" autocomplete="given-name" placeholder="Jean"></div>'
     +'<div class="ff"><label for="b_nom">Nom</label><input type="text" id="b_nom" autocomplete="family-name" placeholder="Tremblay"></div></div>'
     +'<div class="ff2">'
-    +'<div class="ff"><label for="b_phone">Téléphone'+(GreazEnvironment.local?'':' *')+'</label><input type="tel" id="b_phone" autocomplete="tel" inputmode="tel" placeholder="514-555-0100"></div>'
-    +'<div class="ff"><label for="b_email">Courriel'+(GreazEnvironment.local?'':' *')+'</label><input type="email" id="b_email" autocomplete="email" inputmode="email" placeholder="jean@email.com"></div>'
-    +'</div>'+(GreazEnvironment.local?'<p class="request-contact">Indique un téléphone ou un courriel.</p>':'')+'</div>'
+    +'<div class="ff"><label for="b_phone">Téléphone</label><input type="tel" id="b_phone" autocomplete="tel" inputmode="tel" placeholder="514-555-0100"></div>'
+    +'<div class="ff"><label for="b_email">'+(!GreazEnvironment.local && clientUser ? 'Courriel du compte' : 'Courriel')+'</label><input type="email" id="b_email" autocomplete="email" inputmode="email" placeholder="jean@email.com"></div>'
+    +'</div><p class="request-contact">Indique un téléphone ou un courriel.</p></div>'
     +(isGarage?'':'<div class="ff"><label for="b_addr">Adresse du service sur place *</label><input type="text" id="b_addr" maxlength="240" autocomplete="street-address" placeholder="1234 Rue Principale, Montréal"></div>')
     +(GreazEnvironment.local ? '' : '<details class="ff"><summary>Code de référence (facultatif)</summary><input type="text" aria-label="Code de référence" id="b_referral" placeholder="Ex. MARIE10" maxlength="32" style="text-transform:uppercase"></details>')
     +'<button type="submit" class="btn-book" id="booking-submit-btn">Envoyer la demande de rendez-vous →</button></form>';
@@ -5822,8 +5830,7 @@ function updateBkProgress(){
   if(!fill || !currentProfile) return;
   var val = function(id){ var e=document.getElementById(id); return e ? (e.value||'').trim() : ''; };
   var need = [ !!val('b_date'), !!selSlot, !!val('b_prenom') ];
-  if(GreazEnvironment.local) need.push(!!(val('b_phone') || val('b_email')));
-  else need.push(!!val('b_vtype'), !!val('b_phone'), !!val('b_email'));
+  need.push(!!(val('b_phone') || val('b_email')));
   if(currentProfile.type !== 'garage') need.push(!!val('b_addr'));
   var done = need.filter(Boolean).length;
   fill.style.width = Math.round(done / need.length * 100) + '%';
@@ -5837,7 +5844,8 @@ function prefillBooking(){
   set('b_nom', clientData.nom);
   const contact = GreazContact.profileContact(clientData, clientUser?.email);
   set('b_phone', GreazEnvironment.local ? contact.phone : clientData.phone);
-  set('b_email', GreazEnvironment.local ? contact.email : clientData.email);
+  set('b_email', GreazEnvironment.local ? contact.email : clientUser?.email);
+  if(!GreazEnvironment.local && clientUser?.email) document.getElementById('b_email').readOnly = true;
   set('b_addr', GreazDashboard.requestDefaultAddress(clientData));
   if(GreazEnvironment.local && clientData.prenom?.trim() && contact.channel){
     const fields = document.getElementById('booking-contact-fields');
@@ -6036,25 +6044,25 @@ async function submitBooking(){
   if(!isClientSession(session)) return;
   greazMeasure('booking', 'submit_attempted', 'both');
   var errEl=document.getElementById('booking-err'), btn=document.getElementById('booking-submit-btn');
+  if(btn.disabled) return;
   errEl.style.display='none';
   var date=document.getElementById('b_date').value;
   var prenom=(document.getElementById('b_prenom').value||'').trim();
   var nom=(document.getElementById('b_nom').value||'').trim();
   var phone=(document.getElementById('b_phone').value||'').trim();
-  var email=(document.getElementById('b_email').value||'').trim();
+  const hostedAccount = !GreazEnvironment.local && Boolean(session.user);
+  const email = hostedAccount ? session.user.email || '' : document.getElementById('b_email').value.trim();
   var isGarage=currentProfile.type==='garage';
   var addr=isGarage?'':(document.getElementById('b_addr')?document.getElementById('b_addr').value.trim():'');
-  var vtype=document.getElementById('b_vtype').value||'';
-  var required = !GreazEnvironment.local && !vtype ? ['b_vtype','Choisis le type de véhicule.']
-    : !date ? ['b_date','Choisis une date.']
+  var required = !date ? ['b_date','Choisis une date.']
     : document.getElementById('b_date').validity.rangeUnderflow ? ['b_date','Choisis une date à partir d’aujourd’hui.']
     : !selSlot ? ['booking-slots','Choisis une plage horaire disponible.']
     : !prenom ? ['b_prenom','Entre ton prénom.']
-    : !phone && (!GreazEnvironment.local || !email) ? ['b_phone','Entre un numéro de téléphone ou un courriel.']
-    : !GreazEnvironment.local && !email ? ['b_email','Entre ton courriel.']
+    : hostedAccount && !email ? ['b_email','Ton compte doit avoir un courriel de connexion pour suivre ce rendez-vous.']
+    : !phone && !email ? ['b_phone','Entre un numéro de téléphone ou un courriel.']
     : !isGarage && !addr ? ['b_addr','Entre l’adresse du rendez-vous.'] : null;
   if(required){
-    greazMeasure('booking', 'validation_failed', 'both', !date||!selSlot ? 'availability' : !prenom ? 'identity' : !phone||!email ? 'contact' : !vtype ? 'vehicle' : 'location');
+    greazMeasure('booking', 'validation_failed', 'both', !date||!selSlot ? 'availability' : !prenom ? 'identity' : required[0] === 'b_addr' ? 'location' : 'contact');
     reportRequestFieldError(required[0], required[1]); return;
   }
   var eOk=GreazContact.email(email);
@@ -6071,7 +6079,7 @@ async function submitBooking(){
           phone, email, preference: clientData?.contact_preference === 'phone' ? 'phone' : 'email'
         }) === 'phone' ? 'sms' : 'email' } : {}),
       mechanic_id:currentProfile.id, mechanic_name:currentProfile.name, mechanic_type:currentProfile.type,
-      client_prenom:prenom, client_nom:nom, client_phone:phone, client_email:email, client_address:addr,
+      client_prenom:prenom, client_nom:nom, client_phone:pOk || '', client_email:email, client_address:addr,
       ...GreazVehicles.reference(selectedProfileVehicle('b_vehpick')),
       vehicle_type:document.getElementById('b_vtype').value||'',
       vehicle_make:document.getElementById('b_make').value||'',
@@ -6081,7 +6089,7 @@ async function submitBooking(){
       description:document.getElementById('b_desc').value.trim(),
       referral_code:(document.getElementById('b_referral')?.value||'').trim().toUpperCase(),
       status:'en_attente', booking_code:code,
-      client_uid: clientUser ? clientUser.uid : '',
+      client_uid: session.user?.uid || '',
       created_at:firebase.firestore.FieldValue.serverTimestamp(),
     });
     if(!isClientSession(session)) return;
@@ -6090,6 +6098,7 @@ async function submitBooking(){
     await rememberRequestAddress(session,addr);
     if(!isClientSession(session)) return;
     if(clientUser && document.getElementById('acc-rdvs')) loadClientRdvs();
+    if(clientUser && document.getElementById('acc-demandes')) loadClientDemandes();
     notifyAdminsPush('new_appointment', prenom+' '+nom, currentProfile.name);
 
     document.getElementById('booking-drawer-body').innerHTML=
@@ -8080,6 +8089,11 @@ function homeOpenVehicleForm(id){ homeOpenDrawerThen(function(){ openVehicleForm
    déjà connues quand elles existent, sinon le client complète. Le
    financement n'est pas accepté pour ce programme — on prévient tout de
    suite et on bloque l'envoi plutôt que de laisser une demande inéligible. ── */
+function leaveRentalForm(){
+  if(history.state?.greazReturn) history.back();
+  else navigateGreaz(rentalRouteVehicle(greazRoute()) ? 'mes-vehicules' : 'decouvrir', {replace:true});
+}
+
 function openRentalForm(vehicleId){
   if(!clientData) return;
   const vehicle = GreazVehicles.find(clientData.vehicles,vehicleId);
@@ -8089,8 +8103,9 @@ function openRentalForm(vehicleId){
   document.getElementById('account-title').textContent = 'Proposer mon auto à la location';
   document.getElementById('account-body').innerHTML =
     `<form class="dashboard-panel rental-form" id="rental-form" novalidate>
-      <p class="rental-intro"><strong>Propose ton auto au programme de location.</strong> L’équipe Greaz examine les véhicules payés comptant et te contacte pour discuter des conditions.</p>
+      <p class="rental-intro">${GreazDashboard.icon('car')}<span>Les autos payées comptant sont admissibles à l’évaluation. L’équipe Greaz te contacte ensuite pour discuter des conditions.</span></p>
       <div class="alert-err" id="rent-err" role="alert"></div>
+      <fieldset class="rental-section"><legend>Ton véhicule</legend>
       ${vehiclePickerMarkup('rent-vehicle',{label:'Véhicule à proposer',manual:true,selected:vehicle?.vehicle_id})}
       <div class="ff2">
         <div class="ff"><label for="rent-make">Marque *</label><input id="rent-make" placeholder="Toyota"></div>
@@ -8098,22 +8113,26 @@ function openRentalForm(vehicleId){
       </div>
       <div class="ff"><label for="rent-model">Modèle *</label><input id="rent-model" placeholder="Corolla"></div>
       <div class="ff">
-        <div id="rent-financed-label">Le véhicule est-il payé comptant ou financé ? *</div>
-        <p class="cc-field-note">Ce choix sert à vérifier l’admissibilité de cette demande de location.</p>
+        <div id="rent-financed-label">Mode de paiement du véhicule *</div>
         <div class="chip-grid" id="rent-financed" data-value="" role="group" aria-labelledby="rent-financed-label">
           <button type="button" class="chip-btn" data-val="Comptant" aria-pressed="false"><span class="chip-ic" aria-hidden="true">💵</span>Comptant</button>
           <button type="button" class="chip-btn" data-val="Financé / Crédit" aria-pressed="false"><span class="chip-ic" aria-hidden="true">🏦</span>Financé / Crédit</button>
         </div>
       </div>
       <p class="rental-warning" id="rent-financed-warn" hidden>Ce programme accepte seulement les autos payées comptant pour l’instant.</p>
+      </fieldset>
+      <fieldset class="rental-section"><legend>Tes coordonnées</legend>
       <div class="ff2">
         <div class="ff"><label for="rent-prenom">Prénom *</label><input id="rent-prenom" autocomplete="given-name" value="${escHtml(clientData.prenom)}"></div>
         <div class="ff"><label for="rent-nom">Nom</label><input id="rent-nom" autocomplete="family-name" value="${escHtml(clientData.nom)}"></div>
       </div>
       <div class="ff"><label for="rent-phone">Téléphone (facultatif si tu as un courriel)</label><input type="tel" id="rent-phone" autocomplete="tel" value="${escHtml(clientData.phone)}"></div>
       <div class="ff"><label for="rent-sector">Ville ou code postal *</label><input id="rent-sector" maxlength="120" value="${escHtml(GreazDashboard.profileSector(clientData))}"></div>
-      <button type="submit" class="btn-submit blue" id="rent-btn">✓ Proposer mon véhicule</button>
-      <button type="button" class="btn-book rental-cancel" onclick="navigateGreaz(rentalRouteVehicle(greazRoute()) ? 'mes-vehicules' : 'decouvrir')">Annuler</button>
+      </fieldset>
+      <div class="rental-actions">
+        <button type="submit" class="btn-submit blue" id="rent-btn">Proposer mon véhicule</button>
+        <button type="button" class="btn-book rental-cancel" onclick="leaveRentalForm()">Annuler</button>
+      </div>
     </form>`;
   const form = document.getElementById('rental-form');
   const group = document.getElementById('rent-financed');
@@ -8186,13 +8205,13 @@ async function saveRentalLead(){
       +'<div class="acc-empty-ic">✅</div>'
       +'<div class="acc-empty-t">Demande envoyée !</div>'
       +'<div class="acc-empty-d">On vérifie si ton véhicule est admissible et on te contacte pour la suite.</div>'
-      +'<button class="btn-book" style="margin-top:1.25rem" onclick="navigateGreaz(rentalRouteVehicle(greazRoute()) ? \'mes-vehicules\' : \'decouvrir\')">Retour</button>'
+      +'<button class="btn-book" style="margin-top:1.25rem" onclick="leaveRentalForm()">Retour</button>'
       +'</div>';
     toast('💰 Demande envoyée ✓', 'ok', 2800);
   } catch(e){
     if(!isClientSession(session) || !form.isConnected) return;
     errEl.textContent = 'Erreur : '+(e.message||e); errEl.style.display = 'block';
-    btn.disabled = false; btn.textContent = '✓ Proposer mon véhicule';
+    btn.disabled = false; btn.textContent = 'Proposer mon véhicule';
   }
 }
 
@@ -8950,11 +8969,11 @@ function watchClientRdvBadge(){
   _rdvBadgeFirstSnap = true;
   let cached = false;
   const today = GreazCivilDate.today();
-  const owner = GreazEnvironment.local ? session.user.uid : clientData?.email;
+  const owner = GreazEnvironment.local ? session.user.uid : session.user.email;
   if(!owner) return;
-  _clientRdvUnsub = db.collection('appointments').where(GreazEnvironment.local ? 'client_uid' : 'client_email','==',owner)
-    .where('date','>=',today).orderBy('date').limit(40)
-    .onSnapshot({ includeMetadataChanges:true },function(snap){
+  const base = accountAppointmentQuery(session.user);
+  function subscribe(query, withoutIndex = false){
+    return query.onSnapshot({ includeMetadataChanges:true },function(snap){
       if(!isClientSession(session) || snap.metadata?.hasPendingWrites) return;
       if(snap.metadata?.fromCache){
         if(!_rdvBadgeFirstSnap && !cached) markAccountSectionStale('appointments');
@@ -8965,20 +8984,27 @@ function watchClientRdvBadge(){
       changes.forEach(function(ch){
         if(ch.type === 'removed'){ delete _seenRdvStatus[ch.doc.id]; return; }
         var d = ch.doc.data();
+        if(typeof d.date !== 'string' || d.date < today){ delete _seenRdvStatus[ch.doc.id]; return; }
         var prev = _seenRdvStatus[ch.doc.id];
         _seenRdvStatus[ch.doc.id] = d.status;
         if(!_rdvBadgeFirstSnap && prev !== d.status && d.status === 'confirme'){
           bumpClientNotif('appointments');
         }
       });
-      if(!_rdvBadgeFirstSnap && (changes.length || cached)) refreshVisibleAccountReads('appointments');
+      if(!_rdvBadgeFirstSnap && (changes.length || cached)){
+        refreshVisibleAccountReads('appointments');
+        refreshVisibleAccountReads('requests');
+      }
       cached = false;
       _rdvBadgeFirstSnap = false;
-    }, function(){
+    }, function(error){
       if(!isClientSession(session)) return;
       stopClientRdvWatch();
+      if(!withoutIndex && missingActivityIndex(error)) _clientRdvUnsub = subscribe(base,true);
       refreshVisibleAccountReads('appointments');
     });
+  }
+  _clientRdvUnsub = subscribe(base.where('date','>=',today).orderBy('date').limit(40));
 }
 function stopClientRdvWatch(){
   if(_clientRdvUnsub){ _clientRdvUnsub(); _clientRdvUnsub = null; }
@@ -9209,6 +9235,7 @@ function mountAccountPages({ container, session, sources, structuredSource, load
       const stream = selected[i];
       stream.failed = page.status === 'rejected';
       if(stream.failed){
+        console.warn('Greaz account activity read failed', page.reason?.code || 'unknown');
         if(['permission-denied','unauthenticated'].includes(page.reason?.code)){
           if(stream === linked) linkedPages.length = pollIndex = 0;
           stream.items = [];
@@ -9277,6 +9304,14 @@ function bookingPreviewItem(booking){
   };
 }
 
+function recentBookingPreviewItem(record){
+  const status = GreazRequestProgress.fromLegacyAppointment(record.status,record.mechanic_type);
+  const state = record.status === 'confirme' ? 'confirmed' : record.status === 'en_attente' || record.status === 'assigne' ? 'pending' : 'closed';
+  return { title:'Rendez-vous'+(record.mechanic_name ? ' · '+record.mechanic_name : ''),
+    meta:status.label, state, symbol:'calendar', route:'mes-rendez-vous',
+    date:typeof record.date === 'string' ? fmtRdvDate(record.date) : '' };
+}
+
 function renderAccountPreview(container,rows,emptyLabel){
   if(!rows.length){
     container.replaceChildren();
@@ -9337,6 +9372,42 @@ function requestListDate(record){
 async function accountDocumentPage(query, cursor, size){
   const page = await accountFirestorePage(query,cursor,size);
   return { items:page.docs.map(doc => ({ ...doc.data(), id:doc.id })), next:page.next };
+}
+
+function missingActivityIndex(error){
+  return error?.code === 'failed-precondition' && /index/i.test(error.message || '');
+}
+
+function accountAppointmentQuery(user){
+  return db.collection('appointments').where(GreazEnvironment.local ? 'client_uid' : 'client_email','==',
+    GreazEnvironment.local ? user.uid : user.email);
+}
+
+function accountActivitySources(base,active){
+  let fallback;
+  return (query, size, order, value, include = () => true) => async cursor => {
+    if(!fallback){
+      try { return await accountDocumentPage(query,cursor,size); }
+      catch(error){
+        if(!missingActivityIndex(error)) throw error;
+        // A missing compound index must not widen the query beyond the signed-in owner's records.
+        fallback ||= readFirestorePages(base,active).catch(failure => { fallback = null; throw failure; });
+      }
+    }
+    const compare = (a,b) => {
+      const first = value(a), second = value(b);
+      if(first !== second) return first < second ? -order : order;
+      if(a.id === b.id) return 0;
+      return a.id < b.id ? -order : order;
+    };
+    const rows = (await fallback).filter(include).sort(compare);
+    let offset = typeof cursor === 'number' ? cursor : 0;
+    if(cursor && typeof cursor !== 'number'){
+      offset = rows.findIndex(row => compare(row,{ ...cursor.data(), id:cursor.id }) > 0);
+      if(offset < 0) return { items:[], next:null };
+    }
+    return { items:rows.slice(offset,offset+size), next:rows.length > offset+size ? offset+size : null };
+  };
 }
 
 async function accountRequestPage(user, after, appointments = false, size){
@@ -9608,7 +9679,7 @@ async function renderRequestDetail(route){
   }
 }
 
-/* Les dossiers enregistrés dans le formulaire court et les anciens prospects. */
+/* Demandes structurées, anciens prospects et rendez-vous pris dans le répertoire. */
 function loadClientDemandes(targetId){
   const session = captureClientSession();
   const el = document.getElementById(targetId || 'acc-demandes');
@@ -9616,12 +9687,23 @@ function loadClientDemandes(targetId){
   const user = session.user;
   const preview = el.dataset?.preview !== undefined;
   const size = preview ? 20 : 8;
-  const legacy = db.collection('leads').where('client_uid','==',user.uid).orderBy('created_at','desc');
+  const active = () => el.isConnected && isClientSession(session);
+  const leads = db.collection('leads').where('client_uid','==',user.uid);
+  const legacy = accountActivitySources(leads,active)(leads.orderBy('created_at','desc'),size,-1,requestListDate,record => record.created_at != null);
+  const appointments = GreazEnvironment.local || user.email ? accountAppointmentQuery(user) : null;
+  const direct = appointments
+    ? accountActivitySources(appointments,active)(appointments.orderBy('created_at','desc'),size,-1,requestListDate,record => record.created_at != null)
+    : () => ({items:[],next:null});
   const metric = document.getElementById('dashboard-requests');
   if(metric) accountReadCount(metric,0,true);
 
   function renderCard(item){
-    const { record, linked, title, description, summary } = item;
+    const { record, linked, appointment, title, description, summary } = item;
+    if(appointment) return bookingCard(record,session,(_card,message) => {
+      if(!active()) return;
+      loadClientDemandes(targetId);
+      toast(message,'ok');
+    });
     if(linked){
       return requestProgressCard(title, record.public_reference, record, async function(){
         var current = await GreazRequestProgress.fetchStatus(record.request_id, user);
@@ -9645,14 +9727,16 @@ function loadClientDemandes(targetId){
 
   return mountAccountPages({
     container:el, session,
-    sources:[cursor => accountDocumentPage(legacy,cursor,size)],
+    sources:[legacy,direct],
     structuredSource:cursor => accountRequestPage(user,cursor,false,size),
     loadingLabel:'Chargement des demandes…', failedLabel:'Impossible de charger toutes les demandes pour le moment.',
     moreLabel:'Afficher plus de demandes', refresh:() => loadClientDemandes(targetId),
-    render(content, [older,recent]){
-      const count = older.items.length + recent.items.length;
-      const failed = older.failed || recent.failed;
-      const incomplete = Boolean(failed || older.next || recent.next);
+    render(content, [older,bookings,recent]){
+      const linkedBookingIds = new Set(recent.items.flatMap(record => [record.appointment_id, record.request_id]).filter(Boolean));
+      const directBookings = bookings.items.filter(record => !linkedBookingIds.has(record.id) && !linkedBookingIds.has(record.request_id));
+      const count = older.items.length + directBookings.length + recent.items.length;
+      const failed = older.failed || bookings.failed || recent.failed;
+      const incomplete = Boolean(failed || older.next || bookings.next || recent.next);
       accountReadCount(metric,count,incomplete);
       if(!metric) setAccountTabCount('requests',count,incomplete);
       if(!count){
@@ -9667,7 +9751,8 @@ function loadClientDemandes(targetId){
           +'<button class="acc-empty-btn" onclick="ccScrollToForm(\'account\')">Décris ton problème →</button></div>';
         return;
       }
-      const combined = [...recent.items.map(record => ({ record, linked:true, summary:record, ...requestDisplay(record) })),
+      const combined = [...directBookings.map(record => ({record,appointment:true})),
+        ...recent.items.map(record => ({ record, linked:true, summary:record, ...requestDisplay(record) })),
         ...older.items.map(record => {
           const problem = typeof record.problem === 'string' && record.problem !== 'Non précisé' ? record.problem : '';
           return { record, linked:false, summary:GreazRequestProgress.fromLegacyRequest(record),
@@ -9675,7 +9760,8 @@ function loadClientDemandes(targetId){
             description:[problem.length > 60 ? problem : '', record.description].filter(Boolean).join('\n') };
         })].sort((a,b) => requestListDate(b.record)-requestListDate(a.record));
       if(preview){
-        renderAccountPreview(content,combined.slice(0,3).map(requestPreviewItem));
+        renderAccountPreview(content,combined.slice(0,3).map(item => item.appointment
+          ? recentBookingPreviewItem(item.record) : requestPreviewItem(item)));
         return;
       }
       content.className = 'account-list-cards';
@@ -9881,7 +9967,7 @@ function bookingCard(record, session, onRemove){
       onRemove(card, 'Ce rendez-vous n’est plus accessible.');
       return false;
     }
-    if(GreazEnvironment.local ? data.client_uid !== uid : data.client_email !== record.client_email) throw new Error('Rendez-vous indisponible');
+    if(GreazEnvironment.local ? data.client_uid !== uid : data.client_email !== session.user.email) throw new Error('Rendez-vous indisponible');
     show(data);
   });
   return card;
@@ -9897,22 +9983,25 @@ function loadClientRdvs(targetId){
   const size = preview ? 20 : 8;
   if(metric) accountReadCount(metric,0,true);
   if(next) updateDashboardNextBooking(next,null);
-  const email = clientData?.email;
+  const email = session.user.email;
   if(!GreazEnvironment.local && !email){
     setAccountTabCount('bookings',null);
     el.replaceChildren();
-    accountReadNotice(el,'Impossible de charger tes rendez-vous sans le courriel du profil.',true);
+    accountReadNotice(el,'Impossible de charger tes rendez-vous sans le courriel de connexion.',true);
     return;
   }
   const today = GreazCivilDate.today();
-  const base = db.collection('appointments').where(GreazEnvironment.local ? 'client_uid' : 'client_email','==',GreazEnvironment.local ? session.user.uid : email);
+  const base = accountAppointmentQuery(session.user);
   const upcoming = base.where('date','>=',today).orderBy('date');
   const past = base.where('date','<',today).orderBy('date','desc');
   const emptyPast = () => ({ items:[], next:null });
+  const pages = accountActivitySources(base,() => el.isConnected && isClientSession(session));
+  const dated = record => typeof record.date === 'string';
 
   return mountAccountPages({
     container:el, session,
-    sources:[cursor => accountDocumentPage(upcoming,cursor,size), preview ? emptyPast : cursor => accountDocumentPage(past,cursor,size)],
+    sources:[pages(upcoming,size,1,record=>record.date,record=>dated(record) && record.date >= today),
+      preview ? emptyPast : pages(past,size,-1,record=>record.date,record=>dated(record) && record.date < today)],
     structuredSource:cursor => accountRequestPage(session.user,cursor,true,size),
     loadingLabel:'Chargement des rendez-vous…', failedLabel:'Impossible de charger tous les rendez-vous pour le moment.',
     moreLabel:'Afficher plus de rendez-vous', refresh:() => loadClientRdvs(targetId),

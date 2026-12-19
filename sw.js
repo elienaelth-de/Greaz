@@ -2,7 +2,7 @@
    sans réseau affichent une page de secours autonome. */
 importScripts('./greaz-notification-links.js?v=1');
 
-var CACHE_NAME = 'greaz-shell-v66';
+var CACHE_NAME = 'greaz-shell-v70';
 var CORE_ASSETS = [
   './offline.html',
   './greaz-public.js?v=1',
@@ -19,9 +19,9 @@ var CORE_ASSETS = [
   './greaz-requests.js?v=3',
   './greaz-session.js',
   './greaz-vehicles.js?v=6',
-  './greaz-dashboard.js?v=18',
-  './greaz-space.js?v=7',
-  './greaz-space.css?v=10',
+  './greaz-dashboard.js?v=21',
+  './greaz-space.js?v=9',
+  './greaz-space.css?v=12',
   './greaz-motors.jpg',
   './greaz-app-update.js?v=3',
   './greaz-accessibility.js?v=2',

@@ -61,19 +61,31 @@ test('eligible booking credits once and reverses once through the workflow',asyn
 test('crossing an odometer milestone never implies a completed service',()=>{
   const car = {vehicle_id:'test',fuel:'Essence'};
   const plan = (km,rows=[],fields={})=>D.maintenance({...car,km,...fields},rows,'2026-12-18');
-  for(const km of [89999,90000,90001]){
-    const unknown = plan(km);
-    assert.equal(unknown.due,null);
-    assert.equal(unknown.remaining,null);
-    assert.equal(unknown.status,'À vérifier');
-  }
+  assert.equal(plan(89999).due,90000);
+  assert.equal(plan(90000).due,100000);
+  assert.equal(plan(90001).status,'À vérifier');
   const last = {...car,date:'2026-10-01',scheduled_service:true,km:'80000'};
   assert.equal(plan(89999,[last]).remaining,1);
   assert.equal(plan(90000,[last]).remaining,0);
   assert.equal(plan(90001,[last]).status,'En retard');
   assert.equal(plan(90001,[{...last,next_due_km:91000}]).remaining,999);
   assert.equal(plan(90001,[last,{...last,date:'2026-12-17',km:90000}]).remaining,9999);
-  assert.equal(plan(90001,[],{last_service_km:''}).due,null);
+  assert.equal(plan(90001,[],{last_service_km:''}).due,100000);
   assert.equal(plan(90001,[],{last_service_km:80000}).remaining,-1);
   assert.equal(plan(90001,[{...last,km:null,next_due_date:'2026-12-10'}]).status,'En retard');
+});
+
+test('maintenance estimates use the next mileage milestone when there is no recorded target',()=>{
+  const car = {vehicle_id:'palisade',make:'Hyundai',model:'Palisade',year:2022,fuel:'Essence',km:'98500'};
+  const plan = (fields={}, rows=[]) => D.maintenance({...car,...fields},rows,'2026-12-18');
+  assert.equal(plan().estimated,true);
+  assert.equal(plan().due,100000);
+  assert.equal(plan().remaining,1500);
+  assert.equal(plan({km:''}).due,null);
+  assert.equal(plan({km:'invalid'}).remaining,null);
+  assert.equal(plan({schedule:{vehicle:'Hyundai|Palisade|2022|Essence',interval:12000}}).due,108000);
+  const recorded = plan({},[{vehicle_id:car.vehicle_id,date:'2026-12-10',next_due_km:98000}]);
+  assert.equal(recorded.estimated,false);
+  assert.equal(recorded.remaining,-500);
+  assert.equal(recorded.status,'En retard');
 });

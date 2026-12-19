@@ -85,7 +85,7 @@ test('requests keep the valid source and retry only the source that failed', asy
       return { requests:[{ public_reference:'GZ-test' }], next:null };
     } }
   });
-  context.accountFirestorePage = async () => { legacyReads++; return { docs:[], next:null }; };
+  context.accountFirestorePage = async query => { if(query.name === 'leads') legacyReads++; return { docs:[], next:null }; };
   const pending = context.loadClientDemandes();
   const [rows,controls] = content.get('acc-demandes').children;
   assert.match(controls.children[0].textContent,/Chargement/);
@@ -101,6 +101,35 @@ test('requests keep the valid source and retry only the source that failed', asy
   assert.equal(content.get('account-count-requests').textContent,'1');
   assert.equal(content.get('account-count-requests').parentElement.attributes['aria-label'],'Demandes · 1');
   assert.equal(rows.children[0].textContent,'GZ-test');
+});
+
+test('hosted account activity shows direct bookings when the ordered query needs an index', async () => {
+  const queryLog = [];
+  const { context,content } = app({
+    GreazEnvironment:{local:false}, clientData:{email:'contact@example.test'},
+    captureClientSession:() => ({user:{uid:'owner',email:'login@example.test'}}),
+    fmtRdvDate:date=>date, appointmentSlots:{},
+  });
+  const booking = {date:'2026-12-12',created_at:'2026-12-04',status:'en_attente',mechanic_name:'Garage Test'};
+  context.accountFirestorePage = async ({ name,filters }) => {
+    queryLog.push({name,filters});
+    if(name === 'leads') return {docs:[],next:null};
+    assert.deepEqual(filters[0],['client_email','==','login@example.test']);
+    if(queryLog.filter(query => query.name === 'appointments').length % 2 === 1){
+      throw Object.assign(new Error('The query requires an index.'),{code:'failed-precondition'});
+    }
+    assert.equal(filters.length,1);
+    return {docs:[{id:'appointment',data:()=>booking}],next:null};
+  };
+  for(const id of ['acc-demandes','acc-rdvs']) content.get(id).dataset.preview = '';
+  await context.loadClientDemandes();
+  const recent = content.get('acc-demandes').children[0].children[0].children[0].children[0];
+  assert.equal(recent.href,'#mes-rendez-vous');
+  assert.equal(recent.children.at(-2).textContent,'Rendez-vous · Garage Test');
+  await context.loadClientRdvs();
+  const upcoming = content.get('acc-rdvs').children[0].children[0].children[0].children[0];
+  assert.equal(upcoming.children.at(-2).textContent,'Garage Test');
+  assert.equal(content.get('dashboard-bookings').textContent,'1');
 });
 
 test('appointments show the empty state only after all sources respond successfully', async () => {
